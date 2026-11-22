@@ -1,0 +1,120 @@
+# ダンジョンの地形パターン設定。values/setting.ymlのdungeon.patternで選ぶ。
+# パターン名を変更して再起動すると、その地形を生成する。
+# 将来、上位プログラムが階層ごとの設定からパターンを指定する想定。
+# 「1F: 平坦な迷宮」のような階層対応表と、その選択処理は別途作成する。
+#
+# 共通の考え方:
+# - XYの2次元配列に各マスの標高を保持する、現在のマップ構造を使う。
+# - 高低差なしでも標高データは残し、全床を同じ標高にする。
+# - 壁は歩けない地形。空白は床自体が存在しない、歩けない空間。
+# - 壁なしは壁の描画だけを消す意味ではない。
+# - 空白は移動不可で描画しない。落下の仕組みは含めない。
+# - 高低差のある床は階段で接続し、全床へ到達できるようにする。
+# - 同じXYに複数の床を重ねる橋・地下通路などは想定しない。
+# - voidは内部の空白の有無。壁なし地形のマップ外周は空白の余白で囲む。
+# - 寸法・区画数・seed・階層階段はsetting.ymlのgenerationを共用する。
+# - elevated_mazeのみgeneration_mode（classic/descent/mixed）も使用する。
+# - flat_elevationはマス単位。高さ配列へ保存するときは2倍する。
+
+flat_elevation: 1
+
+patterns:
+  flat_maze:
+    generator: rooms
+    name: 平坦な迷宮
+    walls: true
+    elevation_changes: false
+    void: false
+    layout: 部屋と通路
+    description: >-
+      壁で区切られた部屋と通路を、同じ標高でつなぐ基本形。
+      曲がり角や分岐を探索し、進む経路を選ぶ。
+
+  elevated_maze:
+    generator: legacy
+    name: 立体迷宮
+    walls: true
+    elevation_changes: true
+    void: false
+    layout: 部屋と通路
+    description: >-
+      壁で区切られた部屋と通路に高低差を設け、階段でつなぐ。
+      現在の地形構成に近く、階段の位置と高さを含めて経路を考える。
+
+  open_plaza:
+    generator: open
+    name: 開けた広場
+    walls: false
+    elevation_changes: false
+    void: false
+    layout: 広い連続した床
+    description: >-
+      壁や高低差のない、見通しのよい広い床。
+      通路の探索より、敵との距離や回避する方向を選ぶ動きが中心になる。
+
+  terraces:
+    generator: terraces
+    descent_direction: east  # east / south。高い床から低い床へ向かう方向
+    name: 段丘
+    walls: false
+    elevation_changes: true
+    void: false
+    layout: 階段で接続した広い床区画
+    description: >-
+      壁のない床を複数の高さに分け、階段で接続する。
+      高台と階段の位置が見え、高さの違いによって移動経路が生まれる。
+
+  sky_walkways:
+    generator: maze
+    passage_width: 1
+    gap_width: 1
+    name: 空中回廊
+    walls: false
+    elevation_changes: false
+    void: true
+    layout: 空白に囲まれた細い通路
+    description: >-
+      細い床の通路を主体とし、その周囲には床を置かない。
+      壁がなくても足場の形で経路が制限される。空白へは移動できない。
+
+  islands_and_bridges:
+    generator: rooms
+    support_depth_tiles:  # 描画専用。床面から下へ伸びる土台の厚み（マス）
+      floor: 10  # 島の部屋は深い岩盤の塔にする
+      corridor: 1  # 橋は薄く保つ
+    corridor_width: 3
+    adjacent_probability: 0
+    name: 島と橋
+    walls: false
+    elevation_changes: false
+    void: true
+    layout: 広い床の塊と細い橋
+    description: >-
+      空白に囲まれた複数の広い床を、細い床の橋でつなぐ。
+      広い戦闘場所と狭い接続部が交互に現れる。
+      橋は通常の床として扱い、橋の下を通る構造は作らない。
+      部屋の下には深い岩盤の側面を伸ばし、塔の頂上を橋で結ぶ見た目にする。
+
+  obstacle_hall:
+    generator: obstacles
+    name: 大部屋と障害物
+    walls: true
+    elevation_changes: false
+    void: false
+    layout: 広い床に点在する壁の塊
+    description: >-
+      同じ標高の大きな床に、障害物となる壁の塊を点在させる。
+      部屋を細かく区切らず、障害物を回り込みながら移動する。
+
+  narrow_labyrinth:
+    generator: maze
+    passage_width: 3
+    gap_width: 1
+    name: 細道の迷路
+    walls: true
+    elevation_changes: false
+    void: false
+    layout: 分岐と行き止まりを持つ細い通路
+    description: >-
+      小部屋を減らし、壁で囲まれた細い通路を主体にする。
+      分岐や行き止まりが多く、ルート選択と探索が中心になる。

@@ -6,6 +6,7 @@ window:
 logging:
   detail: 1
 dungeon:
+  pattern: islands_and_bridges  # 一覧・解説はdungeon_patterns.yml。起動時にこのパターンを生成
   width: 100
   height: 100
   generation_mode: descent  # classic / descent / mixed
@@ -65,3 +66,13 @@ dungeon:
       direction: south
       visible_treads: 4
     seed: null
+
+combat_demo:
+  tick_ms: 360  # 検証APIの時間単位。行動開始を揃える周期ではない
+  arena: [11, 7]
+  player_start: [3, 3]
+  enemy_start: [7, 3]
+  player_hp: 12
+  enemy_pattern: brute  # combat.yml: brute / counter_hunter
+  dodge_ticks: 4
+  dodge_invulnerable_ticks: 2

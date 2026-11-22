@@ -1,16 +1,19 @@
 """設定と分けて、プレイ中に変化する状態をYAMLへ保存する。"""
 
 import os
+import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import yaml
 
 from system.configuration import SETTINGS_DIR
+from system.combat import TurnState
 from system.logs.tracing import trace_class
 
 
-@trace_class(info_methods=("__init__", "enter_dungeon"))
+@trace_class(info_methods=("__init__", "enter_dungeon", "save_combat_turn", "load_combat_turn", "save_character", "load_character",
+                           "save_npc", "load_npcs"))
 class SaveData:
     def __init__(self, path: Path | None = None):
         self.path = Path(path) if path is not None else SETTINGS_DIR / "savedata.yml"
@@ -27,6 +30,55 @@ class SaveData:
     def enter_dungeon(self) -> None:
         data = self.load()
         data["dungeon"] = True
+        self._save(data)
+
+    def save_combat_turn(self, state: TurnState) -> None:
+        """他のセーブ項目を維持し、検証済みのターン状態を保存する。"""
+        if not isinstance(state, TurnState):
+            raise TypeError("TurnStateを指定してください")
+        data = self.load()
+        data["combat_turn"] = json.loads(state.to_json())
+        self._save(data)
+
+    def load_combat_turn(self) -> TurnState | None:
+        data = self.load()
+        if "combat_turn" not in data:
+            return None
+        return TurnState.from_json(json.dumps(data["combat_turn"], ensure_ascii=False))
+
+    def load_character(self) -> dict[str, str] | None:
+        return self.load().get("character")
+
+    @staticmethod
+    def _check_character(character: dict[str, str]) -> None:
+        if (not isinstance(character, dict)
+                or character.keys() not in ({"body", "face", "hair"}, {"body", "face", "hair", "armor"})
+                or any(not isinstance(key, str) or not key for key in character.values())):
+            raise ValueError("キャラクターは体・顔・髪と、任意の胴装備のIDで指定してください")
+
+    def save_character(self, character: dict[str, str]) -> None:
+        self._check_character(character)
+        data = self.load()
+        data["character"] = dict(character)
+        self._save(data)
+
+    def load_npcs(self) -> dict[str, dict[str, str]]:
+        entries = self.load().get("npcs", {})
+        if not isinstance(entries, dict) or any(not isinstance(key, str) or not key for key in entries):
+            raise ValueError(f"{self.path}: npcsはIDをキーにしたマッピングにしてください")
+        for character in entries.values():
+            self._check_character(character)
+        return entries
+
+    def save_npc(self, npc_id: str, character: dict[str, str]) -> None:
+        if not isinstance(npc_id, str) or not npc_id:
+            raise ValueError("NPCのIDを指定してください")
+        self._check_character(character)
+        data = self.load()
+        entries = data.setdefault("npcs", {})
+        if not isinstance(entries, dict):
+            raise ValueError(f"{self.path}: npcsはマッピングにしてください")
+        entries[npc_id] = dict(character)
         self._save(data)
 
     def _save(self, data: dict) -> None:

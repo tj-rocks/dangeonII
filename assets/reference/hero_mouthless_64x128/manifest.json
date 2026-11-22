@@ -1,0 +1,111 @@
+{
+  "source": "../hero_mouthless_64x128.png",
+  "canvas": [
+    64,
+    128
+  ],
+  "pose": "idle",
+  "screen_direction": "SE",
+  "anchor_pixels": {
+    "neck": [
+      34,
+      40
+    ],
+    "feet": [
+      32,
+      124
+    ]
+  },
+  "draw_order": [
+    "body",
+    "face",
+    "hair"
+  ],
+  "bald_variant": {
+    "draw_order": [
+      "body.png",
+      "head_bald.png"
+    ],
+    "optional_hair": "hair.png",
+    "composite": "bald.png"
+  },
+  "idle_directions": {
+    "directory": "idle",
+    "draw_order": [
+      "body.png",
+      "head_bald.png",
+      "hair.png"
+    ],
+    "optional_layer": "hair.png",
+    "feet_anchor": [
+      32,
+      124
+    ],
+    "neck_anchors": {
+      "SE": [
+        34,
+        40
+      ],
+      "SW": [
+        29,
+        40
+      ],
+      "NW": [
+        32,
+        32
+      ],
+      "NE": [
+        31,
+        32
+      ]
+    },
+    "mirrored_from": {
+      "SW": "SE",
+      "NE": "NW"
+    }
+  },
+  "walk": {
+    "SE": {
+      "frame_duration_ms": 150,
+      "reference_parts": {
+        "body": "adventurer",
+        "face": "standard",
+        "hair": "tousled"
+      },
+      "frames": [
+        {
+          "layer": "walk_approved/SE/00.png",
+          "neck": [
+            36,
+            43
+          ],
+          "reference": "walk_approved/SE/00_reference.png"
+        },
+        {
+          "layer": "walk_approved/SE/01.png",
+          "neck": [
+            36,
+            45
+          ],
+          "reference": "walk_approved/SE/01_reference.png"
+        },
+        {
+          "layer": "walk_approved/SE/02.png",
+          "neck": [
+            37,
+            45
+          ],
+          "reference": "walk_approved/SE/02_reference.png"
+        },
+        {
+          "layer": "walk_approved/SE/03.png",
+          "neck": [
+            35,
+            46
+          ],
+          "reference": "walk_approved/SE/03_reference.png"
+        }
+      ]
+    }
+  }
+}

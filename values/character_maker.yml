@@ -1,0 +1,40 @@
+assets: assets/reference/father_leather_parts
+scale: 3
+npc_file: NPC.yml
+idle_comparison:
+  髪あり: assets/reference/father_leather_parts/SE/composite.png
+  髪なし: assets/reference/father_leather_parts/SE/bald.png
+idle:
+  frame_duration_ms: 360
+  lift_pixels: [0]
+  shoulders: {SE: [], NW: []}
+run_preview:
+  label: 手ぶらの移動
+  parts: {body: adventurer, face: standard, hair: tousled, armor: leather}
+  frame_duration_ms: 150
+  directories: {SE: unarmed_move/SE}
+  frames: [00.png, 01.png, 02.png, 03.png]
+directions: {SE: 右下, SW: 左下, NW: 左上, NE: 右上}
+default: {body: adventurer, face: standard, hair: tousled, armor: leather}
+legacy_parts:
+  face: {soft_eyes: standard}
+  armor: {none: leather}
+bodies:
+  adventurer:
+    name: 冒険者
+    layer: body.png
+    parts: {face: [standard], hair: [tousled, bald], armor: [leather]}
+faces:
+  standard: {name: 標準, layer: head_bald.png}
+hair:
+  tousled: {name: 髪あり, layer: hair.png}
+  bald: {name: 髪なし, layer: null}
+armor:
+  leather: {name: 革装備, directory: null}
+colors:
+  background: [17, 22, 30]
+  panel: [26, 34, 45]
+  stage: [33, 43, 55]
+  text: [239, 234, 222]
+  muted: [169, 180, 193]
+  accent: [233, 176, 105]

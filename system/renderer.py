@@ -3,11 +3,91 @@
 import pygame
 from collections import OrderedDict
 from pathlib import Path
+from math import cos, hypot, radians, sin, sqrt
 
 from system.dungeon import Dungeon, Player, Tile
 from system.logs.tracing import trace_class
 from system.configuration import load_settings
+from system.combat.battle import REACTION_NAMES
 from system.operate import OperateSettings
+
+
+@trace_class(info_methods=('__init__', 'face_move', 'update'))
+class PlayerSprites:
+    """方向別の待機・歩行コマと同一コマの遮蔽シルエットを保持する。"""
+
+    DIRECTIONS = {(0,-1): 'N', (1,-1): 'NE', (1,0): 'E', (1,1): 'SE',
+                  (0,1): 'S', (-1,1): 'SW', (-1,0): 'W', (-1,-1): 'NW'}
+
+    def __init__(self, settings, root, color, alpha):
+        scale = settings['scale']
+        if type(scale) is not int or scale < 1:
+            raise ValueError('player_sprite.scaleは正の整数にしてください')
+        self.direction = settings['initial_direction']
+        if self.direction not in self.DIRECTIONS.values():
+            raise ValueError('player_sprite.initial_directionが不正です')
+        source_size = settings['canvas']
+        display_size = settings['display_size']
+        if len(display_size) != 2 or any(type(v) is not int or v <= 0 for v in display_size):
+            raise ValueError('player_sprite.display_sizeは正の整数2個にしてください')
+        if source_size[0] * display_size[1] != source_size[1] * display_size[0]:
+            raise ValueError('player_sprite.display_sizeは原寸の縦横比を維持してください')
+        self.anchor = tuple(round(v * display_size[i] / source_size[i]) * scale
+                            for i, v in enumerate(settings['foot_anchor']))
+        self.animation = settings['animation']
+        self.frame_count = self.animation['frame_count'] if self.animation['enabled'] else 1
+        if type(self.frame_count) is not int or self.frame_count < 1:
+            raise ValueError('player_sprite.animation.frame_countは正の整数にしてください')
+        self.durations = self.animation['frame_duration_ms']
+        if any(type(self.durations[a]) is not int or self.durations[a] <= 0 for a in ('idle', 'walk')):
+            raise ValueError('player_sprite.animation.frame_duration_msは正の整数にしてください')
+        self.frames, self.masks = {}, {}
+        for action in ('idle', 'walk'):
+            self.frames[action], self.masks[action] = {}, {}
+            for direction in set(settings['direction_map'].values()):
+                images, shapes = [], []
+                for index in range(self.frame_count):
+                    base = Path(root) / settings['directory']
+                    path = (base / action / direction / f'{index:02}.png' if self.animation['enabled']
+                            else base / f'{direction}.png')
+                    image = pygame.image.load(str(path))
+                    if list(image.get_size()) != source_size or not image.get_masks()[3]:
+                        raise ValueError(f'{path}: 寸法またはアルファチャンネルが不正です')
+                    image = pygame.transform.scale(image, tuple(v * scale for v in display_size))
+                    images.append(image)
+                    shapes.append(pygame.mask.from_surface(image, 0).to_surface(
+                        setcolor=(*color, alpha), unsetcolor=(0, 0, 0, 0)))
+                self.frames[action][direction] = images
+                self.masks[action][direction] = shapes
+        self.direction_map = settings['direction_map']
+        if set(self.direction_map) != set(self.DIRECTIONS.values()):
+            raise ValueError('player_sprite.direction_mapは全8方向を指定してください')
+        self.action, self.frame_index, self._started_ms = 'idle', 0, None
+        self.images, self.shapes = {}, {}
+        self.update(0, False)
+        self._started_ms = None
+
+    def face_move(self, delta):
+        """マップの移動ベクトルを投影して画面方向の画像を選ぶ。"""
+        dx,dy = delta
+        sx,sy = dx-dy,dx+dy
+        vector = ((sx>0)-(sx<0), (sy>0)-(sy<0))
+        if vector != (0,0):
+            self.direction = self.DIRECTIONS[vector]
+
+    def update(self, now_ms, moving):
+        """待機・歩行を切り替え、経過時間から表示画像と遮蔽形状を同時に選ぶ。"""
+        action = 'walk' if moving else 'idle'
+        if action != self.action or self._started_ms is None:
+            self.action, self._started_ms = action, now_ms
+        self.frame_index = max(0, now_ms - self._started_ms) // self.durations[action] % self.frame_count
+        self.images = {d: self.frames[action][source][self.frame_index]
+                       for d, source in self.direction_map.items()}
+        self.shapes = {d: self.masks[action][source][self.frame_index]
+                       for d, source in self.direction_map.items()}
+
+    def rect(self, cx, cy):
+        return self.images[self.direction].get_rect(topleft=(cx-self.anchor[0],cy-self.anchor[1]))
 
 
 class TexturePalette:
@@ -105,6 +185,13 @@ class MoveAnimation:
         progress = min(1, max(0, (now_ms - self._started_ms) / self.duration_ms))
         return self._start_height + (self._end_height - self._start_height) * progress
 
+    @property
+    def direction(self):
+        """最後に開始した移動の整数ベクトル。未移動ならNone。"""
+        if self._end is None:
+            return None
+        return self._end[0]-self._start[0], self._end[1]-self._start[1]
+
 
 @trace_class(info_methods=("__init__", "draw"))
 class DungeonRenderer:
@@ -116,6 +203,10 @@ class DungeonRenderer:
         animation = self.config["move_animation"]
         self.move_animation = MoveAnimation(animation["duration_ms"])
         self.colors = self.config["colors"]
+        sprite = self.config['player_sprite']
+        self.player_sprites = (PlayerSprites(sprite,Path(__file__).resolve().parent.parent,
+                                            self.colors['player'],self.config['player_occlusion']['alpha'])
+                               if sprite['enabled'] else None)
         self.operate_settings = operate_settings if operate_settings is not None else OperateSettings.load()
         self.tile_width = self.config["tile_width"]
         self.tile_height = self.config["tile_height"]
@@ -449,6 +540,10 @@ class DungeonRenderer:
         color = self.colors["player"] if is_player else self.colors["enemy"]
         pygame.draw.ellipse(self.screen, self.colors["shadow"],
                             pygame.Rect(self.config["shadow_rect"]).move(cx, cy))
+        if is_player and self.player_sprites is not None:
+            sprites = self.player_sprites
+            self.screen.blit(sprites.images[sprites.direction],sprites.rect(cx,cy))
+            return
         pygame.draw.rect(self.screen, color,
                          pygame.Rect(self.config["body_rect"]).move(cx, cy),
                          border_radius=self.config["body_radius"])
@@ -460,6 +555,13 @@ class DungeonRenderer:
 
     def _player_visibility_snapshot(self, cx, cy):
         """主人公の形と、遮蔽物が重なる前の画素を保存する。影は含めない。"""
+        if self.player_sprites is not None:
+            sprites = self.player_sprites
+            full = sprites.rect(cx,cy)
+            rect = full.clip(self.screen.get_rect())
+            shape = pygame.Surface(rect.size,pygame.SRCALPHA)
+            shape.blit(sprites.shapes[sprites.direction],(full.x-rect.x,full.y-rect.y))
+            return rect,self.screen.subsurface(rect).copy(),shape
         body = pygame.Rect(self.config["body_rect"]).move(cx, cy)
         hx, hy = cx+self.config["head_offset"][0], cy+self.config["head_offset"][1]
         radius = self.config["head_radius"]
@@ -598,6 +700,20 @@ class DungeonRenderer:
         pygame.draw.polygon(self.screen, setting["opening_border_color"], opening,
                             setting["opening_border_width"])
 
+    def _support_faces(self, terrain, elevations, depths, x, y):
+        """基準地面より下の土台で、隣の土台に隠れない南・東面を返す。"""
+        bottom = min(0, elevations[y][x] / 2 - depths[y][x])
+        faces = []
+        for name, dx, dy in (("south", 0, 1), ("east", 1, 0)):
+            nx, ny = x + dx, y + dy
+            top = 0
+            if (0 <= ny < len(terrain) and 0 <= nx < len(terrain[0])
+                    and terrain[ny][nx] == Tile.FLOOR):
+                top = min(0, elevations[ny][nx] / 2 - depths[ny][nx])
+            if bottom < top:
+                faces.append((name, top, bottom))
+        return faces
+
     def _draw_riser(self, cx, cy, direction, drop_pixels):
         corners = self._diamond(cx, cy)
         a, b = (corners[i] for i in ((3, 2) if direction == "south" else (2, 1)))
@@ -607,6 +723,10 @@ class DungeonRenderer:
 
     def draw(self, dungeon: Dungeon, now_ms: int | None = None, *, show_hud: bool = True) -> None:
         now_ms = pygame.time.get_ticks() if now_ms is None else now_ms
+        if self.player_sprites is not None:
+            if self.move_animation.direction is not None:
+                self.player_sprites.face_move(self.move_animation.direction)
+            self.player_sprites.update(now_ms, self.move_animation.is_active(now_ms))
         self.camera = self.move_animation.position(now_ms) or dungeon.player_position
         self.camera_height = dungeon.surface_height(*self.camera) if self.camera is not None else 0
         self._prepare_fade_mask(dungeon)
@@ -614,10 +734,12 @@ class DungeonRenderer:
         terrain, actors, items = dungeon.terrain, dungeon.actors, dungeon.items
         elevations, stairs = dungeon.elevations, dungeon.stair_blocks
         floor_kinds = dungeon.floor_kinds
+        support_depths = dungeon.support_depths
         wall_profiles = self._wall_profiles(terrain, elevations, stairs)
         wall_ends = self._wall_ends(wall_profiles)
         wall_cap_ends = self._wall_cap_ends(wall_profiles)
-        vertical_extent = self.wall_height + max(max(row) for row in elevations) / 2 * self.tile_height
+        vertical_extent = (self.wall_height + (max(max(row) for row in elevations) / 2
+                           + max(max(row) for row in support_depths)) * self.tile_height)
         # 奥のマスから描くことで、手前の物体が奥の物体に重なる。
         # 画面サイズから余裕を持った探索範囲を求め、画面外を描かない。
         if self.camera is None:
@@ -658,7 +780,11 @@ class DungeonRenderer:
                     if z > neighbor:
                         commands.append((x + y + 0.5, "riser", (cx, cy, name,
                                          round((z - neighbor) * self.tile_height))))
-            else:
+                for name, top, bottom in self._support_faces(terrain, elevations, support_depths, x, y):
+                    sx, sy = self.map_to_screen(x, y, dungeon, top)
+                    commands.append((x + y + 0.5, "riser", (sx, sy, name,
+                                     round((top - bottom) * self.tile_height))))
+            elif terrain[y][x] == Tile.WALL:
                 pygame.draw.polygon(self.screen, self.colors["wall_ground"], self._diamond(cx, cy))
         for x, y in cells:
             z = elevations[y][x] / 2
@@ -727,7 +853,8 @@ class DungeonRenderer:
             f"Move: {key_name(keys.move_up)}, {key_name(keys.move_down)}, "
             f"{key_name(keys.move_left)}, {key_name(keys.move_right)} / "
             f"Quit: {key_name(keys.quit)} / Hold: repeat",
-            "Blue: Player    Gold: Item    Red: Enemy",
+            ("Sprite: Player    Gold: Item    Red: Enemy" if self.player_sprites is not None
+             else "Blue: Player    Gold: Item    Red: Enemy"),
             "Up: y-1    Down: y+1    Left: x-1    Right: x+1",
         ]
         if self.config["surface_debug"]["enabled"]:
@@ -737,3 +864,272 @@ class DungeonRenderer:
             self.screen.blit(font.render(line, True, self.colors["hud"]),
                              (self.config["hud"]["x"], self.config["hud"]["y"] +
                               index * self.config["hud"]["line_spacing"]))
+
+
+@trace_class(info_methods=('__init__', 'draw'))
+class CombatDemoRenderer:
+    """戦闘試遊の盤面、攻撃予兆、所作とtickの進捗を表示する。"""
+
+    def __init__(self, screen):
+        self.screen = screen
+        self.config = load_settings('renderer.yml')['combat_demo']
+        self.font = pygame.font.Font(self.config['font_path'], self.config['font_size'])
+        self.phase_font = pygame.font.Font(self.config['font_path'], self.config['phase_label_size'])
+        self._game = None
+        self._animations = {}
+        self._positions = {}
+
+    def draw(self, game, controls):
+        c = self.config
+        self.screen.fill(c['background'])
+        size = c['cell_pixels']
+        ox, oy = c['origin']
+
+        def cell(position):
+            x, y = position
+            return pygame.Rect(ox + x * size, oy + y * size, size, size)
+
+        def text(message, x, y, color=None):
+            self.screen.blit(self.font.render(message, True, c['text'] if color is None else color), (x, y))
+
+        now_ms = game.tick * game.config['tick_ms']
+        if self._game is not game:
+            self._game = game
+            self._animations.clear()
+            self._positions.clear()
+        for actor, kind in ((game.player, 'player'), (game.enemy, 'enemy')):
+            if kind not in self._animations:
+                self._animations[kind] = MoveAnimation(game.motion['duration_ms'])
+                self._positions[kind] = actor.position
+            if self._positions[kind] != actor.position:
+                animation = self._animations[kind]
+                start = animation.position(now_ms) or self._positions[kind]
+                animation.duration_ms = (game.motion['demo_dodge_duration_ms'] if actor.dodge_remaining
+                                         else game.motion['duration_ms'] if kind == 'player'
+                                         else game.config['move_ticks'] * game.config['tick_ms'])
+                animation.start(start, actor.position, now_ms)
+                self._positions[kind] = actor.position
+        w, h = game.config['arena']
+        for actor, kind in ((game.enemy, 'enemy'), (game.player, 'player')):
+            phase = game.phase(actor, kind)
+            if 0 <= phase <= 2:
+                for x, y in game.attack_cells(actor, kind):
+                    if 0 <= x < w and 0 <= y < h:
+                        pygame.draw.rect(self.screen, c['phase_colors'][phase], cell((x, y)).inflate(-4, -4))
+        for y in range(h):
+            for x in range(w):
+                pygame.draw.rect(self.screen, c['grid'], cell((x, y)), 1)
+        for actor, kind, label, row in ((game.player, 'player', 'Player', 50), (game.enemy, 'enemy', game.config['enemy_name'], 83)):
+            draw_position = self._animations[kind].position(now_ms) or actor.position
+            rect = cell(draw_position)
+            pygame.draw.circle(self.screen, c[kind], rect.center, size // 3)
+            dx, dy = actor.direction
+            pygame.draw.line(self.screen, c['text'], rect.center,
+                             (rect.centerx + dx * size // 3, rect.centery + dy * size // 3), 3)
+            phase = game.phase(actor, kind)
+            state = ('回避' if actor.dodge_remaining else '様子見' if kind == 'enemy' else '待機') if phase < 0 else game.phases[phase]
+            if actor.hp <= 0:
+                state = '戦闘不能'
+            state_color = c['dodge_color'] if actor.dodge_remaining else (c[kind] if phase < 0 else c['phase_colors'][phase])
+            pygame.draw.circle(self.screen, state_color, rect.center, size // 3 + 3, 3)
+            badge = self.phase_font.render(state, True, state_color)
+            self.screen.blit(badge, (rect.centerx - badge.get_width() // 2, rect.top - badge.get_height()))
+            tx, ty, tw, th = c['timeline']
+            offset = actor.elapsed
+            for index, duration in enumerate(game.config[kind + '_attack']):
+                box = pygame.Rect(tx + index * tw, ty + row - 50, tw - 4, th)
+                color = c['phase_colors'][index]
+                pygame.draw.rect(self.screen, color if index == phase else c['grid'], box, 0 if index == phase else 1)
+                phase_label = self.phase_font.render(game.phases[index] + f' {duration * game.config["tick_ms"] / 1000:.1f}s', True, c['background'] if index == phase else color)
+                self.screen.blit(phase_label, (box.x + 5, box.y + 3))
+                if index == phase:
+                    pygame.draw.rect(self.screen, c['text'], (box.x, box.bottom - 3, round(box.width * offset / duration), 3))
+                offset -= duration
+            progress = '' if phase < 0 else f"  {actor.elapsed * game.config['tick_ms'] / 1000:.1f}s"
+            text(f'{label} HP {actor.hp}   {state}{progress}', 30, row, c[kind])
+        text(f'経過 {game.tick * game.config["tick_ms"] / 1000:.1f}秒 / 個別に進行   攻撃中は移動・キャンセル不可', 30, 15)
+        text('構えたら横へ回避 → 攻撃が終わったら近づく → 残心にSpaceで反撃', 30, 113)
+        if now_ms - game.event_time * game.config['tick_ms'] <= c['feedback_ms']:
+            text(game.last_event, 170, 510, c['attack'])
+        text(f'反撃 自分 {game.counter_count} / 敵 {game.enemy_counter_count}', 655, 510)
+        names = '/'.join(pygame.key.name(k) for k in controls.directions)
+        text(f'{names}: 移動・向き  {pygame.key.name(controls.attack)}: 攻撃', 30, 550)
+        text(f'{pygame.key.name(controls.dodge)}: 回避（方向キー併用可）', 30, 575)
+        text(f'{pygame.key.name(controls.restart)}: リセット  {pygame.key.name(controls.settings.quit)}: 終了', 590, 550)
+        if game.finished:
+            result = '相打ち' if game.player.hp == game.enemy.hp == 0 else ('勝利' if game.enemy.hp == 0 else '敗北')
+            text(result + '  / リセットで再挑戦', 320, 470)
+
+
+@trace_class(info_methods=('__init__', 'draw'))
+class BattleRenderer:
+    """固定戦闘マップをクォータービューで描く。論理位置は変更しない。"""
+
+    def __init__(self, screen):
+        self.screen = screen
+        self.config = load_settings('renderer.yml')['battle']
+        angle = self.config['map_rotation_degrees']
+        if type(angle) not in (int, float) or not 0 <= angle <= 45:
+            raise ValueError('battle.map_rotation_degreesは0〜45の数値が必要です')
+        yaw = radians(angle)
+        self._screen_x = (cos(yaw) * self.config['tile_width'] / sqrt(2),
+                          -sin(yaw) * self.config['tile_width'] / sqrt(2))
+        self._screen_y = (sin(yaw) * self.config['tile_height'] / sqrt(2),
+                          cos(yaw) * self.config['tile_height'] / sqrt(2))
+        self.font = pygame.font.Font(self.config['font_path'], self.config['font_size'])
+        self.small_font = pygame.font.Font(self.config['font_path'], self.config['small_font_size'])
+        self._session = None
+        self._animations = {}
+        self._serials = {}
+
+    def _depth(self, position):
+        x, y = position
+        return x * self._screen_y[0] + y * self._screen_y[1]
+
+    def map_to_screen(self, position):
+        x, y = position
+        ox, oy = self.config['origin']
+        return round(ox + x * self._screen_x[0] + y * self._screen_x[1]), round(oy + self._depth(position))
+
+    def _tile_corners(self, position, raised=0):
+        x, y = position
+        corners = (self.map_to_screen((x + dx, y + dy))
+                   for dx, dy in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)))
+        return [(px, py - raised) for px, py in corners]
+
+    def _text(self, message, position, color=None, small=False):
+        font = self.small_font if small else self.font
+        self.screen.blit(font.render(message, True, self.config['text'] if color is None else color), position)
+
+    def _actor_position(self, battle, actor):
+        number = actor.actor_id
+        if number not in self._animations:
+            self._animations[number] = MoveAnimation(battle.motion['duration_ms'])
+            self._serials[number] = 0
+        animation = self._animations[number]
+        if self._serials[number] != actor.move_serial:
+            start = animation.position(actor.move_at) or actor.move_from
+            animation.duration_ms = actor.move_duration
+            animation.start(start, battle.position(actor), actor.move_at)
+            self._serials[number] = actor.move_serial
+        return animation.position(battle.time_ms) or battle.position(actor)
+
+    def _draw_actor(self, battle, actor, target):
+        c = self.config
+        cx, cy = self.map_to_screen(self._actor_position(battle, actor))
+        phase = battle.reaction_phase(actor) if actor is not battle.player else -1
+        alive = actor.hp > 0
+        color = c['player'] if actor is battle.player else c['enemy']
+        color = color if alive else c['dead']
+        radius = c['actor_radius']
+        # 足元がマス中心。頭と体だけを少し上へ描く。
+        pygame.draw.ellipse(self.screen, c['background'], (cx - radius, cy - radius // 2, radius * 2, radius))
+        pygame.draw.circle(self.screen, color, (cx, cy - radius), radius)
+        dx, dy = actor.direction
+        vx = dx * self._screen_x[0] + dy * self._screen_x[1]
+        vy = self._depth(actor.direction)
+        scale = radius / hypot(vx, vy)
+        forward = (round(cx + vx * scale), round(cy - radius + vy * scale))
+        pygame.draw.line(self.screen, c['text'], (cx, cy - radius), forward, 2)
+        if target is actor and alive:
+            pygame.draw.lines(self.screen, c['target'], True, self._tile_corners(battle.position(actor)), 2)
+        phase_color = c['phase_colors'][phase] if phase >= 0 else color
+        pygame.draw.circle(self.screen, phase_color, (cx, cy - radius), radius + 2, c['phase_outline'])
+        state = self._state_label(battle, actor, phase)
+        label = ('P ' if actor is battle.player else f'{actor.actor_id} ') + state
+        badge = self.small_font.render(label, True, phase_color)
+        self.screen.blit(badge, (cx - badge.get_width() // 2, cy - radius * 3))
+
+    def _state_label(self, battle, actor, phase):
+        if actor.hp <= 0:
+            return '撃破'
+        if phase >= 0:
+            return REACTION_NAMES[phase]
+        if actor.action:
+            if actor.action.interrupted:
+                return '中断'
+            if actor is battle.player:
+                attack_phase = battle.phase(actor)
+                if attack_phase == 3:
+                    return '残心'
+                if actor.action.spec is actor.attacks['charged']:
+                    return '溜め中' if attack_phase < 2 else '強攻撃'
+                return '弱攻撃'
+            return '攻撃' if battle.phase(actor) == 2 else '残心'
+        return '待機'
+
+    def _draw_hud(self, battle, controls, target):
+        c = self.config
+        x, y = c['hud_origin']
+        self._text(f'{battle.scene_title}   回避 {battle.evade_count} / カウンター {battle.counter_count}', (x, y))
+        tx, ty, tw, th = c['timeline']
+        for row, actor in enumerate(battle.actors):
+            ay = y + (row + 1) * c['hud_row_height']
+            phase = battle.reaction_phase(actor) if actor is not battle.player else -1
+            current = actor.action.spec if actor.action else actor.attacks[next(iter(actor.attacks))]
+            label = 'P 主人公' if actor is battle.player else f'{actor.actor_id} {actor.name}'
+            label += f' HP {actor.hp}/{actor.max_hp} {self._state_label(battle, actor, phase)}'
+            if actor.action and actor.action.reaction is not None and phase >= 0:
+                label += ' [Space使用済]'
+            color = c['target'] if actor is target else c['player'] if actor is battle.player else c['enemy']
+            self._text(label, (x, ay), color, small=True)
+            if actor is battle.player:
+                continue
+            elapsed = battle.time_ms - actor.action.started_ms if actor.action else -1
+            durations = battle.reaction_durations(current)
+            for index, (name, duration) in enumerate(zip(REACTION_NAMES, durations)):
+                rect = pygame.Rect(tx + index * tw, ty + row * c['hud_row_height'], tw - 4, th)
+                active = phase == index
+                pcolor = c['phase_colors'][index]
+                pygame.draw.rect(self.screen, pcolor if active else c['grid'], rect, 0 if active else 1)
+                self._text(f'{name} {duration / 1000:.2f}s', (rect.x + 3, rect.y + 2),
+                           c['background'] if active else pcolor, small=True)
+                if active:
+                    width = round(rect.width * max(0, min(1, elapsed / duration)))
+                    pygame.draw.rect(self.screen, c['text'], (rect.x, rect.bottom - 3, width, 3))
+                elapsed -= duration
+        if battle.time_ms - battle.message_at <= c['feedback_ms'] or battle.finished:
+            self._text(battle.message, c['feedback_origin'], c['target'])
+        keyname = pygame.key.name
+        if battle.finished:
+            result = '敗北' if battle.player.hp <= 0 else '勝利！'
+            self._text(f'{result}  {keyname(controls.restart_key)}で再挑戦', (325, 475), c['target'])
+        x, y = c['controls_origin']
+        reaction = keyname(controls.reaction_key)
+        self._text(f'矢印：移動   {reaction}：短押しで弱・長押しで強／正面から狙われたら反応', (x, y), small=True)
+        self._text('構え・残心：攻撃　溜め：回避　振りかぶり：カウンター　間：効果なし', (x, y + 22), small=True)
+        scenes = '/'.join(keyname(k) for k in controls.scene_keys)
+        self._text(f'{scenes}：練習切替   {keyname(controls.restart_key)}：再挑戦   '
+                   f'{keyname(controls.movement.settings.quit)}：終了', (x, y + 44), small=True)
+
+    def draw(self, battle, controls):
+        c = self.config
+        if self._session is not battle:
+            self._session = battle
+            self._animations.clear()
+            self._serials.clear()
+        self.screen.fill(c['background'])
+        target = battle.reaction_target() if battle.can_act(battle.player) else None
+        highlights = {}
+        for actor in battle.actors:
+            phase = battle.reaction_phase(actor) if actor is not battle.player else -1
+            if actor.hp > 0 and phase >= 0:
+                for position in battle.attack_cells(actor):
+                    highlights[position] = c['phase_colors'][phase]
+        terrain = battle.world.terrain
+        for x, y in sorted(((x, y) for y in range(battle.world.height) for x in range(battle.world.width)), key=self._depth):
+            points = self._tile_corners((x, y))
+            if terrain[y][x] == Tile.WALL:
+                raised = self._tile_corners((x, y), c['wall_height'])
+                visible_edges = ((3, 2), (2, 1)) if self._screen_y[0] > 0 else ((3, 2),)
+                for first, second in visible_edges:
+                    pygame.draw.polygon(self.screen, c['wall_side'],
+                                        [raised[first], raised[second], points[second], points[first]])
+                pygame.draw.polygon(self.screen, c['wall_top'], raised)
+            else:
+                color = highlights.get((x, y), c['floor_colors'][(x + y) % 2])
+                pygame.draw.polygon(self.screen, color, points)
+                pygame.draw.polygon(self.screen, c['grid'], points, 1)
+        for actor in sorted(battle.actors, key=lambda a: self._depth(self._actor_position(battle, a))):
+            self._draw_actor(battle, actor, target)
+        self._draw_hud(battle, controls, target)

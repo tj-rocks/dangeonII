@@ -12,6 +12,7 @@ from system.logs.tracing import trace_class
 class Tile(IntEnum):
     FLOOR = 0
     WALL = 1
+    VOID = 2
 
 
 @dataclass(frozen=True, eq=False)
@@ -53,7 +54,7 @@ class LevelStair:
     visible_treads: int
 
 
-@trace_class(info_methods=("__init__", "set_tile", "place", "move_player", "move_actor"))
+@trace_class(info_methods=("__init__", "set_tile", "place", "move_player", "move_actor", "apply_enemy_moves", "evade_actor", "remove_actor"))
 class Dungeon:
     """地形・キャラクター・アイテムを同じサイズの2次元配列で管理。
 
@@ -74,8 +75,11 @@ class Dungeon:
             [None for _ in range(width)] for _ in range(height)
         ]
         self._player: Player | None = None
+        self._enemy_ids: dict[Enemy, int] = {}
+        self._next_enemy_id = 1
         # 1は0.5マス。整数のハーフブロック数で高さを管理する。
         self._floor_kinds = [["floor" for _ in range(width)] for _ in range(height)]
+        self._support_depths = [[0 for _ in range(width)] for _ in range(height)]
         self._elevations = [[0 for _ in range(width)] for _ in range(height)]
         self._stair_blocks: list[list[StairBlock | None]] = [[None for _ in range(width)] for _ in range(height)]
         self._level_stairs: list[list[LevelStair | None]] = [[None for _ in range(width)] for _ in range(height)]
@@ -96,6 +100,17 @@ class Dungeon:
     def floor_kinds(self) -> list[list[str]]:
         return [row[:] for row in self._floor_kinds]
 
+    @property
+    def support_depths(self) -> list[list[int]]:
+        """床面から下へ伸ばす描画専用の土台の厚み（マス単位）。"""
+        return [row[:] for row in self._support_depths]
+
+    def set_support_depth(self, x: int, y: int, depth: int) -> None:
+        self._check_bounds(x, y)
+        if self._terrain[y][x] != Tile.FLOOR or type(depth) is not int or depth < 0:
+            raise ValueError("土台の厚みは床に0以上の整数で設定してください")
+        self._support_depths[y][x] = depth
+
     def set_floor_kind(self, x: int, y: int, kind: str) -> None:
         self._check_bounds(x,y)
         if self._terrain[y][x] != Tile.FLOOR or kind not in ("floor","corridor"):
@@ -105,6 +120,12 @@ class Dungeon:
     @property
     def actors(self) -> list[list[Player | Enemy | None]]:
         return [row[:] for row in self._actors]
+
+    @property
+    def enemies(self) -> dict[int, Enemy]:
+        """配置中の敵をフロア内固定の連番IDで返す。座標は配列が正本。"""
+        placed = {actor for row in self._actors for actor in row if isinstance(actor, Enemy)}
+        return {number: enemy for enemy, number in self._enemy_ids.items() if enemy in placed}
 
     @property
     def items(self) -> list[list[Item | None]]:
@@ -231,13 +252,15 @@ class Dungeon:
     def set_tile(self, x: int, y: int, tile: Tile) -> None:
         self._check_bounds(x, y)
         tile = Tile(tile)
-        if tile == Tile.WALL and (
+        if tile != Tile.FLOOR and (
             self._actors[y][x] is not None or self._items[y][x] is not None
         ):
-            raise ValueError("配置物のあるマスを壁にはできません")
+            raise ValueError("配置物のあるマスを壁・空白にはできません")
         self._terrain[y][x] = tile
-        if tile == Tile.WALL:
+        if tile != Tile.FLOOR:
             self._elevations[y][x], self._stair_blocks[y][x] = 0, None
+            self._level_stairs[y][x] = None
+            self._support_depths[y][x] = 0
 
     def place(self, entity: Player | Enemy | Item, x: int, y: int) -> None:
         if not isinstance(entity, (Player, Enemy, Item)):
@@ -255,6 +278,33 @@ class Dungeon:
         grid[y][x] = entity
         if isinstance(entity, Player):
             self._player = entity
+        elif isinstance(entity, Enemy) and entity not in self._enemy_ids:
+            self._enemy_ids[entity] = self._next_enemy_id
+            self._next_enemy_id += 1
+
+    def apply_enemy_moves(self, moves: dict[int, tuple[int, int]]) -> None:
+        """全移動を検証してから一括反映。開始時に占有されたマスへの移動は禁止。"""
+        enemies = self.enemies
+        accepted = []
+        targets = set()
+        for enemy_id, target in moves.items():
+            if type(enemy_id) is not int or enemy_id not in enemies:
+                raise ValueError("配置中の敵IDを指定してください")
+            if (not isinstance(target, tuple) or len(target) != 2
+                    or any(type(value) is not int for value in target)):
+                raise ValueError("移動先は整数の(x, y)で指定してください")
+            enemy = enemies[enemy_id]
+            source = self.position_of(enemy)
+            nx, ny = target
+            if (not self.can_step(*source, nx, ny) or self._actors[ny][nx] is not None
+                    or target in targets):
+                raise ValueError("敵の一括移動先が移動不能・占有中・重複しています")
+            targets.add(target)
+            accepted.append((enemy, source, target))
+        for enemy, (x, y), target in accepted:
+            self._actors[y][x] = None
+        for enemy, source, (x, y) in accepted:
+            self._actors[y][x] = enemy
 
     def move_player(self, dx: int, dy: int) -> MoveResult:
         if self._player is None:
@@ -289,6 +339,39 @@ class Dungeon:
             self._items[ny][nx] = None
         level_stair = self._level_stairs[ny][nx] if isinstance(actor, Player) else None
         return MoveResult(True, "level_stair" if level_stair is not None else "moved", item, level_stair)
+
+    def evade_actor(self, actor: Player | Enemy, dx: int, dy: int) -> MoveResult:
+        """回避専用。斜めは両側の直交経路が通れる場合のみ一括反映する。"""
+        if not isinstance(actor, (Player, Enemy)):
+            raise TypeError("回避できるのはPlayer・Enemyだけです")
+        if (dx, dy) in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            return self.move_actor(actor, dx, dy)
+        if (dx, dy) not in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+            raise ValueError('回避は隣接する1マスだけです')
+        x, y = self.position_of(actor)
+        nx, ny = x + dx, y + dy
+        paths = (((x, y), (nx, y), (nx, ny)), ((x, y), (x, ny), (nx, ny)))
+        for start, corner, end in paths:
+            if not self.can_step(*start, *corner) or not self.can_step(*corner, *end):
+                return MoveResult(False, 'diagonal_blocked')
+            if self._actors[corner[1]][corner[0]] is not None or self._actors[end[1]][end[0]] is not None:
+                return MoveResult(False, 'occupied')
+        self._actors[y][x] = None
+        self._actors[ny][nx] = actor
+        item = None
+        if isinstance(actor, Player):
+            item, self._items[ny][nx] = self._items[ny][nx], None
+        stair = self._level_stairs[ny][nx] if isinstance(actor, Player) else None
+        return MoveResult(True, 'level_stair' if stair else 'moved', item, stair)
+
+    def remove_actor(self, actor: Player | Enemy) -> None:
+        """倒れた配置物を取り除く。敵IDの採番履歴は維持する。"""
+        if not isinstance(actor, (Player, Enemy)):
+            raise TypeError("取り除けるのはPlayer・Enemyだけです")
+        x, y = self.position_of(actor)
+        self._actors[y][x] = None
+        if actor is self._player:
+            self._player = None
 
 
 @dataclass(frozen=True)
@@ -1088,6 +1171,217 @@ class DescentDungeonGenerator:
                       for x, tile in enumerate(row) if tile == Tile.FLOOR
                       and (x, y) not in (self.start, self.exit)
                       and dungeon.stair_blocks[y][x] is None]
+        if len(candidates) < len(item_names) + len(enemy_names):
+            raise ValueError("配置する敵・アイテムに対して床が足りません")
+        self.random.shuffle(candidates)
+        dungeon.place(Player(player_name), *self.start)
+        for name in item_names:
+            dungeon.place(Item(name), *candidates.pop())
+        for name in enemy_names:
+            dungeon.place(Enemy(name), *candidates.pop())
+
+
+@trace_class(info_methods=("__init__", "generate", "populate"))
+class PatternDungeonGenerator:
+    """階層に依存せず、指定されたパターンから共通のDungeonを生成する。"""
+
+    def __init__(self, world: dict, definitions: dict):
+        from copy import deepcopy
+        self.world = deepcopy(world)
+        self.pattern_id = world["pattern"]
+        if self.pattern_id not in definitions["patterns"]:
+            raise ValueError(f"不明なdungeon.pattern: {self.pattern_id}")
+        self.pattern = deepcopy(definitions["patterns"][self.pattern_id])
+        self.flat_elevation = definitions["flat_elevation"]
+        if type(self.flat_elevation) is not int or self.flat_elevation < 1:
+            raise ValueError("flat_elevationは正の整数にしてください")
+        for key in ("walls", "elevation_changes", "void"):
+            if type(self.pattern[key]) is not bool:
+                raise ValueError(f"{key}はtrue/falseにしてください")
+        self.settings = self.world["generation"]
+        self.width, self.height = world["width"], world["height"]
+        # 共用の生成設定は既存ジェネレーターの検証を通す。黙って既定値を補わない。
+        DungeonGenerator(self.width, self.height, **self.settings)
+        self.random = Random(self.settings["seed"])
+        self.start = None
+        self.generated = None
+
+    def generate(self) -> Dungeon:
+        self.start = self.generated = None
+        self.random = Random(self.settings["seed"])
+        algorithm = self.pattern["generator"]
+        if algorithm in ("rooms", "legacy"):
+            dungeon = self._rooms(algorithm == "legacy")
+        elif algorithm in ("open", "terraces", "obstacles", "maze"):
+            dungeon = self._blank(algorithm != "maze")
+            if algorithm == "terraces":
+                self._terraces(dungeon)
+            elif algorithm == "obstacles":
+                self._obstacles(dungeon)
+            elif algorithm == "maze":
+                self._maze(dungeon)
+        else:
+            raise ValueError(f"不明なパターン生成方式: {algorithm}")
+        if not self.pattern["walls"]:
+            for y, row in enumerate(dungeon.terrain):
+                for x, tile in enumerate(row):
+                    if tile == Tile.WALL:
+                        dungeon.set_tile(x, y, Tile.VOID)
+        if "support_depth_tiles" in self.pattern:
+            depths = self.pattern["support_depth_tiles"]
+            kinds = dungeon.floor_kinds
+            for y, row in enumerate(dungeon.terrain):
+                for x, tile in enumerate(row):
+                    if tile == Tile.FLOOR:
+                        dungeon.set_support_depth(x, y, depths[kinds[y][x]])
+        flat_cells = [(x, y) for y, row in enumerate(dungeon.terrain)
+                      for x, tile in enumerate(row) if tile == Tile.FLOOR
+                      and dungeon._stair_blocks[y][x] is None
+                      and dungeon._level_stairs[y][x] is None]
+        if not flat_cells:
+            raise ValueError("初期配置用の平らな床がありません")
+        if self.start not in flat_cells:
+            self.start = flat_cells[0]
+        floors = {(x, y) for y, row in enumerate(dungeon.terrain)
+                  for x, tile in enumerate(row) if tile == Tile.FLOOR}
+        if dungeon.reachable_from(self.start) != floors:
+            raise StairPlacementError("パターンの全床へ到達できません")
+        level = self.settings["level_stair"]
+        if algorithm != "legacy" and level["enabled"] and not any(
+                stair is not None for row in dungeon._level_stairs for stair in row):
+            exit_cells = [cell for cell in flat_cells if cell != self.start]
+            if not exit_cells:
+                raise ValueError("階層階段用の平らな床がありません")
+            directions = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+            dungeon.set_level_stair(*exit_cells[-1], directions[level["direction"]], level["visible_treads"])
+        self.generated = dungeon
+        return dungeon
+
+    def _rooms(self, legacy: bool) -> Dungeon:
+        settings = dict(self.settings)
+        if legacy:
+            mode = self.world["generation_mode"]
+            if mode not in ("classic", "descent", "mixed"):
+                raise ValueError("generation_modeはclassic・descent・mixedから指定してください")
+            if mode == "mixed":
+                mode = self.random.choice(("classic", "descent"))
+            if mode == "descent":
+                generator = DescentDungeonGenerator(self.width, self.height, **self.world["descent_generation"])
+                dungeon = generator.generate()
+                self.start = generator.start
+                return dungeon
+        else:
+            settings["section_elevations"] = [self.flat_elevation]
+            settings["corridor_elevation"] = self.flat_elevation
+        for key in ("corridor_width", "adjacent_probability"):
+            if key in self.pattern:
+                settings[key] = self.pattern[key]
+        generator = DungeonGenerator(self.width, self.height, **settings)
+        dungeon = generator.generate()
+        self.start = generator.rooms[0].center
+        return dungeon
+
+    def _blank(self, filled: bool) -> Dungeon:
+        dungeon = Dungeon(self.width, self.height)
+        margin = self.settings["wall_thickness"]
+        background = Tile.WALL if self.pattern["walls"] else Tile.VOID
+        for y in range(self.height):
+            for x in range(self.width):
+                if filled and margin <= x < self.width-margin and margin <= y < self.height-margin:
+                    dungeon.set_elevation(x, y, self.flat_elevation * 2)
+                else:
+                    dungeon.set_tile(x, y, background)
+        return dungeon
+
+    def _terraces(self, dungeon: Dungeon) -> None:
+        direction = self.pattern["descent_direction"]
+        if direction not in ("east", "south"):
+            raise ValueError("descent_directionはeast/southにしてください")
+        elevations = sorted(set(self.settings["section_elevations"]), reverse=True)
+        if len(elevations) < 2:
+            raise ValueError("段丘には2種類以上のsection_elevationsが必要です")
+        margin = self.settings["wall_thickness"]
+        length = (self.width if direction == "east" else self.height) - margin * 2
+        cross_length = (self.height if direction == "east" else self.width) - margin * 2
+        flat_length = length - (elevations[0] - elevations[-1])
+        landing = self.settings["stair_landing_length"]
+        if flat_length < len(elevations) * landing:
+            raise ValueError("段丘の床と階段・踊り場がマップに収まりません")
+        cursor = margin
+        for index, elevation in enumerate(elevations):
+            width = flat_length // len(elevations) + (index < flat_length % len(elevations))
+            strips = [(elevation, False)] * width
+            if index + 1 < len(elevations):
+                strips += [(base, True) for base in range(elevation - 1, elevations[index+1] - 1, -1)]
+            for base, stair in strips:
+                for cross in range(margin, margin + cross_length):
+                    x, y = (cursor, cross) if direction == "east" else (cross, cursor)
+                    if stair:
+                        dungeon.set_stair_block(x, y, base, (-1, 0) if direction == "east" else (0, -1))
+                    else:
+                        dungeon.set_elevation(x, y, base * 2)
+                cursor += 1
+
+    def _maze(self, dungeon: Dungeon) -> None:
+        passage, gap = self.pattern["passage_width"], self.pattern["gap_width"]
+        if any(type(v) is not int or v <= 0 for v in (passage, gap)):
+            raise ValueError("passage_width/gap_widthは正の整数にしてください")
+        margin, stride = self.settings["wall_thickness"], passage + gap
+        columns = (self.width - margin*2 + gap) // stride
+        rows = (self.height - margin*2 + gap) // stride
+        if columns < 1 or rows < 1:
+            raise ValueError("迷路の通路がマップに収まりません")
+        def carve(first, second):
+            for y in range(margin + min(first[1], second[1])*stride,
+                           margin + max(first[1], second[1])*stride + passage):
+                for x in range(margin + min(first[0], second[0])*stride,
+                               margin + max(first[0], second[0])*stride + passage):
+                    dungeon.set_tile(x, y, Tile.FLOOR)
+                    dungeon.set_elevation(x, y, self.flat_elevation * 2)
+                    dungeon.set_floor_kind(x, y, "corridor")
+        stack, visited = [(0, 0)], {(0, 0)}
+        carve(stack[0], stack[0])
+        while stack:
+            x, y = stack[-1]
+            neighbors = [(nx, ny) for nx, ny in ((x-1,y), (x+1,y), (x,y-1), (x,y+1))
+                         if 0 <= nx < columns and 0 <= ny < rows and (nx, ny) not in visited]
+            if not neighbors:
+                stack.pop()
+                continue
+            target = self.random.choice(neighbors)
+            carve((x, y), target)
+            visited.add(target)
+            stack.append(target)
+
+    def _obstacles(self, dungeon: Dungeon) -> None:
+        margin = self.settings["wall_thickness"]
+        rectangles = []
+        for _ in range(self.settings["max_attempts"]):
+            width, height = self.random.choice(self.settings["section_sizes"])
+            if self.width - margin*2 < width + margin*2 or self.height - margin*2 < height + margin*2:
+                continue
+            x = self.random.randint(margin*2, self.width-margin*2-width)
+            y = self.random.randint(margin*2, self.height-margin*2-height)
+            room = Room(x, y, width, height, self.flat_elevation)
+            if any(room.overlaps(other, margin) for other in rectangles):
+                continue
+            for cy in range(y, y+height):
+                for cx in range(x, x+width):
+                    dungeon.set_tile(cx, cy, Tile.WALL)
+            rectangles.append(room)
+            if len(rectangles) == self.settings["section_count"]:
+                return
+        raise StairPlacementError("指定個数の障害物と周囲の通路を確保できませんでした")
+
+    def populate(self, dungeon: Dungeon, player_name: str,
+                 item_names: list[str], enemy_names: list[str]) -> None:
+        if self.generated is not dungeon:
+            raise ValueError("先にgenerateを呼び、生成したDungeonを指定してください")
+        candidates = [(x, y) for y, row in enumerate(dungeon.terrain)
+                      for x, tile in enumerate(row) if tile == Tile.FLOOR
+                      and (x, y) != self.start and dungeon._stair_blocks[y][x] is None
+                      and dungeon._level_stairs[y][x] is None
+                      and dungeon._actors[y][x] is None and dungeon._items[y][x] is None]
         if len(candidates) < len(item_names) + len(enemy_names):
             raise ValueError("配置する敵・アイテムに対して床が足りません")
         self.random.shuffle(candidates)

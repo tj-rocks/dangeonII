@@ -1,0 +1,324 @@
+player:
+  phases_ms:
+    prepare: 360
+    charge: 360
+    attack: 360
+    recovery: 720
+  reach: 1
+  damage: 1
+  recovery_damage: 2
+enemies:
+  brute:
+    name: 大振り型
+    behavior: approach_and_attack
+    hp: 3
+    phases_ms:
+      prepare: 1080
+      charge: 4320
+      attack: 360
+      recovery: 5040
+    reach: 2
+    damage: 1
+    recovery_damage: 2
+    observe_ms: 1080
+    move_ms: 720
+    wait_ms: 2880
+    approach_steps: 2
+  counter_hunter:
+    name: 隙待ち型
+    behavior: bait_and_punish
+    hp: 3
+    phases_ms:
+      prepare: 90
+      charge: 180
+      attack: 180
+      recovery: 2160
+    reach: 1
+    damage: 1
+    recovery_damage: 2
+    observe_ms: 180
+    move_ms: 180
+    wait_ms: 1080
+    approach_steps: 1
+battle:
+  # 各技の reach は、攻撃側の正面に届く最大マス数（1以上の整数）。
+  # 壁で射程が途切れる。Spaceの受付は敵が使用中の技の reach、
+  # カウンターは player.attacks.weak.reach と、2マス先への1マス踏み込みを使う。
+  initial_scene: duo
+  minimum_damage: 1
+  player:
+    name: 主人公
+    hp: 24
+    defense: 0
+    attacks:
+      weak:
+        name: 弱攻撃
+        phases_ms:
+          prepare: 180
+          charge: 180
+          attack: 160
+          recovery: 600
+        damage: 3
+        recovery_bonus: 2
+        reach: 1
+        counter: true
+        tracking_phases: []
+        impact_delay_ms: 0
+      charged:
+        name: 溜め攻撃
+        phases_ms:
+          prepare: 180
+          charge: remaining_hold
+          attack: 220
+          recovery: 1000
+        damage: 6
+        recovery_bonus: 2
+        reach: 1
+        counter: false
+        tracking_phases: []
+        impact_delay_ms: 0
+  enemy_profiles:
+    brute:
+      name: 大振り
+      hp: 8
+      defense: 1
+      behavior: approach_and_attack
+      observe_ms: 800
+      move_ms: 650
+      wait_ms: 1400
+      approach_steps: 2
+      attack_sequence:
+      - weak
+      - strong
+      attacks:
+        weak:
+          name: 小振り
+          phases_ms:
+            prepare: 800
+            charge: 1200
+            attack: 260
+            recovery: 1800
+          damage: 2
+          recovery_bonus: 2
+          reach: 2
+          counter: false
+          tracking_phases: []
+          impact_delay_ms: 130
+        strong:
+          name: 大振り
+          phases_ms:
+            prepare: 1100
+            charge: 1700
+            attack: 320
+            recovery: 2400
+          damage: 4
+          recovery_bonus: 2
+          reach: 2
+          counter: false
+          tracking_phases: []
+          impact_delay_ms: 160
+    counter_hunter:
+      name: 隙待ち
+      hp: 7
+      defense: 1
+      behavior: bait_and_punish
+      observe_ms: 240
+      move_ms: 240
+      wait_ms: 1000
+      approach_steps: 1
+      attack_sequence:
+      - weak
+      - strong
+      attacks:
+        weak:
+          name: 差し込み
+          phases_ms:
+            prepare: 100
+            charge: 160
+            attack: 160
+            recovery: 1300
+          damage: 2
+          recovery_bonus: 2
+          reach: 1
+          counter: false
+          tracking_phases: []
+          impact_delay_ms: 80
+        strong:
+          name: 追撃
+          phases_ms:
+            prepare: 400
+            charge: 600
+            attack: 200
+            recovery: 1900
+          damage: 4
+          recovery_bonus: 2
+          reach: 1
+          counter: false
+          tracking_phases: []
+          impact_delay_ms: 100
+    tracker:
+      name: 追従
+      hp: 9
+      defense: 1
+      behavior: approach_and_attack
+      observe_ms: 700
+      move_ms: 550
+      wait_ms: 1300
+      approach_steps: 2
+      attack_sequence:
+      - weak
+      - strong
+      attacks:
+        weak:
+          name: 追従突き
+          phases_ms:
+            prepare: 1100
+            charge: 1200
+            attack: 260
+            recovery: 1800
+          damage: 2
+          recovery_bonus: 2
+          reach: 2
+          counter: false
+          tracking_phases:
+          - prepare
+          impact_delay_ms: 130
+        strong:
+          name: 追従強打
+          phases_ms:
+            prepare: 1400
+            charge: 1600
+            attack: 320
+            recovery: 2500
+          damage: 4
+          recovery_bonus: 2
+          reach: 2
+          counter: false
+          tracking_phases:
+          - prepare
+          impact_delay_ms: 160
+  evasion:
+    distance_tiles: 1
+    duration_ms: 120
+    invulnerable_ms: 0
+    frontal_phases:
+    - prepare
+    - charge
+    arrow_phases:
+    - prepare
+    - charge
+    - attack
+    counter_interrupt_phase: recovery
+    side_includes_back: false
+    stationary_lock_ms: 120
+    stationary_phases:
+    - prepare
+    - charge
+    - attack
+  scene_order:
+  - practice
+  - duo
+  - mixed
+  scenes:
+    practice:
+      name: 1体練習
+      map: &id001
+      - '#############'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#############'
+      player:
+        position:
+        - 5
+        - 5
+        direction:
+        - 1
+        - 0
+      enemies:
+      - profile: brute
+        position:
+        - 8
+        - 5
+        direction:
+        - -1
+        - 0
+        delay_ms: 1600
+    duo:
+      name: 2体で位置取り
+      map: *id001
+      player:
+        position:
+        - 5
+        - 5
+        direction:
+        - 1
+        - 0
+      enemies:
+      - profile: brute
+        position:
+        - 8
+        - 5
+        direction:
+        - -1
+        - 0
+        delay_ms: 1800
+      - profile: brute
+        position:
+        - 5
+        - 8
+        direction:
+        - 0
+        - -1
+        delay_ms: 3600
+    mixed:
+      name: 3体・応用
+      map: *id001
+      player:
+        position:
+        - 5
+        - 5
+        direction:
+        - 1
+        - 0
+      enemies:
+      - profile: brute
+        position:
+        - 8
+        - 5
+        direction:
+        - -1
+        - 0
+        delay_ms: 1800
+      - profile: counter_hunter
+        position:
+        - 5
+        - 8
+        direction:
+        - 0
+        - -1
+        delay_ms: 3600
+      - profile: tracker
+        position:
+        - 3
+        - 3
+        direction:
+        - 1
+        - 0
+        delay_ms: 5000
+  reaction:
+    weak_startup_ms: {prepare: 20, charge: 10}
+    windup_fraction: 0.35
+    gap_fraction: 0.33
+  guard:
+    damage_multiplier: 0.5
+    minimum_damage: 1
+  charge_input:
+    release_policy: cancel
+    hold_ms: 1200

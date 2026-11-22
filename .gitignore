@@ -9,3 +9,6 @@ __pycache__/
 .env.*
 
 /artifacts/stair_visibility/
+
+# PixelLab generated input/job cache (never commit source uploads or signed URLs)
+/.cache/pixellab/

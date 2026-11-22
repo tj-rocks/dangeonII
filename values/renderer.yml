@@ -1,5 +1,6 @@
 move_animation:
   duration_ms: 90
+  demo_dodge_duration_ms: 80
 tile_width: 64
 tile_height: 32
 origin_y: 130
@@ -182,3 +183,69 @@ textures:
   corridor: []
   stairs: []
 texture_cache_size: 256
+
+combat_demo:
+  cell_pixels: 56
+  origin: [170, 150]
+  font_size: 22
+  background: [19, 24, 34]
+  grid: [55, 65, 80]
+  text: [230, 235, 245]
+  player: [80, 190, 255]
+  enemy: [240, 110, 110]
+  warning: [115, 75, 40]
+  attack: [245, 185, 60]
+  phase_colors:
+    - [100, 180, 255]  # 構え
+    - [210, 130, 255]  # 溜め
+    - [255, 190, 65]   # 攻撃
+    - [130, 155, 170]  # 残心
+  dodge_color: [100, 255, 210]
+  font_path: /System/Library/Fonts/Supplemental/Arial Unicode.ttf
+  phase_label_size: 17
+  timeline: [430, 47, 120, 29]
+  feedback_ms: 2200
+
+battle:
+  tile_width: 54
+  tile_height: 26
+  map_rotation_degrees: 35
+  origin: [424, 189]
+  wall_height: 14
+  font_path: /System/Library/Fonts/Supplemental/Arial Unicode.ttf
+  font_size: 18
+  small_font_size: 15
+  background: [18, 24, 34]
+  floor_colors: [[40, 51, 63], [43, 55, 68]]
+  grid: [72, 88, 104]
+  wall_top: [85, 96, 115]
+  wall_side: [45, 55, 70]
+  text: [235, 240, 250]
+  muted: [135, 151, 170]
+  player: [75, 190, 255]
+  enemy: [235, 106, 110]
+  dead: [76, 82, 94]
+  target: [255, 246, 150]
+  phase_colors: [[100, 185, 255], [205, 140, 255], [255, 190, 65], [150, 170, 180]]
+  dodge_color: [100, 245, 200]
+  actor_radius: 11
+  phase_outline: 3
+  feedback_ms: 3500
+  hud_origin: [20, 12]
+  hud_row_height: 30
+  timeline: [420, 45, 132, 24]
+  controls_origin: [20, 532]
+  feedback_origin: [20, 503]
+player_sprite:
+  enabled: true
+  directory: assets/characters/hero_v2_animation_4frames/final4
+  canvas: [176, 176]
+  display_size: [88, 88]
+  foot_anchor: [88, 150]
+  scale: 1
+  initial_direction: SE
+  direction_map: {N: NE, NE: NE, E: SE, SE: SE, S: SE, SW: SW, W: SW, NW: NW}
+  animation:
+    enabled: true
+    frame_count: 4
+    frame_duration_ms: {idle: 180, walk: 100}

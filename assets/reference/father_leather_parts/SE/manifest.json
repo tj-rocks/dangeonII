@@ -1,0 +1,32 @@
+{
+  "source": "../../father_leather_idle_se_mouthless_64x128.png",
+  "direction": "SE",
+  "pose": "idle",
+  "canvas": [
+    64,
+    128
+  ],
+  "neck_anchor": [
+    34,
+    36
+  ],
+  "feet_anchor": [
+    32,
+    124
+  ],
+  "draw_order": [
+    "body.png",
+    "face.png",
+    "hair.png"
+  ],
+  "body_includes_outfit": true,
+  "face_includes_hidden_scalp": false,
+  "bald_variant": {
+    "draw_order": [
+      "body.png",
+      "head_bald.png"
+    ],
+    "optional_hair": "hair.png",
+    "composite": "bald.png"
+  }
+}

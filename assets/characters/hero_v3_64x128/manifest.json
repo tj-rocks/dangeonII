@@ -1,0 +1,46 @@
+{
+  "cache_key": "6452d3fd195656e56b93ad35280e627970a7d5b4838df0a4dff9ddc627ed7cfc",
+  "input_size": [
+    64,
+    128
+  ],
+  "source_sha256": "1f7078b3bad8086439437334b036eeab1c1a3ecd282ef206b55a761de501449c",
+  "estimated_generations": 1,
+  "estimated_usd": null,
+  "pricing": {
+    "checked_on": "2026-11-14",
+    "source": "https://www.pixellab.ai/pixellab-api",
+    "published_usd_examples": {
+      "64x64": 0.041,
+      "128x128": 0.042,
+      "168x168": 0.045
+    }
+  },
+  "endpoint": "/create-character-v3",
+  "directions": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "canvas": [
+    64,
+    128
+  ],
+  "foot_anchor": [
+    32,
+    120
+  ],
+  "character_id": "fed6608f-fe27-435f-bdc9-aa8c2532ac2c",
+  "diagonal_screen_to_pixellab": {
+    "SW": "W",
+    "SE": "S",
+    "NW": "N",
+    "NE": "E"
+  },
+  "diagonal_idle_directory": "idle_diagonal"
+}

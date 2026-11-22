@@ -1,0 +1,43 @@
+{
+  "canvas": [
+    64,
+    128
+  ],
+  "pose": "idle",
+  "body_includes_outfit": true,
+  "idle_directions": {
+    "directory": ".",
+    "draw_order": [
+      "body.png",
+      "head_bald.png",
+      "hair.png"
+    ],
+    "optional_layer": "hair.png",
+    "feet_anchor": [
+      32,
+      124
+    ],
+    "neck_anchors": {
+      "SE": [
+        34,
+        36
+      ],
+      "SW": [
+        29,
+        36
+      ],
+      "NW": [
+        30,
+        34
+      ],
+      "NE": [
+        33,
+        34
+      ]
+    },
+    "mirrored_from": {
+      "SW": "SE",
+      "NE": "NW"
+    }
+  }
+}

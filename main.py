@@ -1,10 +1,9 @@
 """実行: python main.py。ウィンドウを選択して矢印キーで操作。"""
 
 import argparse
-from random import Random
 import pygame
 
-from system.dungeon import DescentDungeonGenerator, DungeonGenerator
+from system.dungeon import PatternDungeonGenerator
 from system.operate import Operate
 from system.renderer import DungeonRenderer
 from system.logs.tracing import begin_trace_frame, configure_logging, logger
@@ -23,20 +22,8 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False) -> None:
         clock = pygame.time.Clock()
 
         world = settings["dungeon"]
-        mode = world["generation_mode"]
-        if mode not in ("classic", "descent", "mixed"):
-            raise ValueError("generation_modeはclassic・descent・mixedから指定してください")
-        if mode == "mixed":
-            mode = Random(world["generation"]["seed"]).choice(("classic", "descent"))
-        generator = (DungeonGenerator(world["width"], world["height"], **world["generation"])
-                     if mode == "classic" else
-                     DescentDungeonGenerator(world["width"], world["height"], **world["descent_generation"]))
-        logger.info1("ダンジョン生成方式: %s", mode)
-        if isinstance(generator, DescentDungeonGenerator):
-            logger.info1("下降マップ: 希望 %sx%s 標高%s → 採用 %sx%s 標高%s",
-                         generator.requested_width, generator.requested_height,
-                         generator.requested_elevation, generator.width,
-                         generator.height, generator.start_elevation)
+        generator = PatternDungeonGenerator(world, load_settings("dungeon_patterns.yml"))
+        logger.info1("ダンジョンパターン: %s (%s)", world["pattern"], generator.pattern["name"])
         dungeon = generator.generate()
         generator.populate(dungeon, world["player"]["name"],
                            [item["name"] for item in world["items"]],
@@ -82,5 +69,15 @@ if __name__ == "__main__":
                         help="ログの詳細度。通常1、メソッド2、座標・描画3")
     parser.add_argument("--debug", action="store_true", help="--log-detail 3と同じ")
     parser.add_argument("--debug-surfaces", action="store_true", help="壁・床側面・階段を色分けして診断表示")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--character-maker", action="store_true", help="待機絵のキャラメイク試作")
+    modes.add_argument("--combat-demo", action="store_true", help="十字キーとSpaceで操作する4段階戦闘試遊")
     args = parser.parse_args()
-    main(log_detail=3 if args.debug else args.log_detail, debug_surfaces=args.debug_surfaces)
+    if args.character_maker:
+        from system.character_maker import run_character_maker
+        run_character_maker(log_detail=3 if args.debug else args.log_detail)
+    elif args.combat_demo:
+        from system.combat.demo import run_combat_demo
+        run_combat_demo(log_detail=3 if args.debug else args.log_detail)
+    else:
+        main(log_detail=3 if args.debug else args.log_detail, debug_surfaces=args.debug_surfaces)
