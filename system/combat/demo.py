@@ -24,10 +24,13 @@ class CombatDemo:
     def __init__(self, config, combat_settings=None):
         self.config = self._resolve_settings(config, combat_settings)
         config = self.config
-        self.motion = load_settings('renderer.yml')['move_animation']
-        for key in ('duration_ms', 'demo_dodge_duration_ms'):
-            if type(self.motion[key]) is not int or self.motion[key] <= 0:
-                raise ValueError(f'move_animation.{key}は正の整数が必要です')
+        duration = load_settings('player.yml')['walk']['duration_ms']
+        dodge_duration = load_settings('renderer.yml')['move_animation']['demo_dodge_duration_ms']
+        if type(duration) is not int or duration <= 0:
+            raise ValueError('player.ymlのwalk.duration_msは正の整数が必要です')
+        if type(dodge_duration) is not int or dodge_duration <= 0:
+            raise ValueError('move_animation.demo_dodge_duration_msは正の整数が必要です')
+        self.motion = {'duration_ms': duration, 'demo_dodge_duration_ms': dodge_duration}
         for key in ('tick_ms', 'player_hp', 'enemy_hp',
                     'enemy_damage', 'enemy_counter_damage', 'counter_damage', 'enemy_approach_steps', 'dodge_ticks', 'dodge_invulnerable_ticks', 'player_reach', 'enemy_reach', 'damage'):
             if type(config[key]) is not int or config[key] <= 0:
@@ -295,7 +298,7 @@ class CombatDemo:
                         actor.cooldown = self.config['enemy_wait_ticks']
 
 
-def run_combat_demo(log_detail=None):
+def run_combat_demo(log_detail: int | None = None) -> None:
     """クォータービューの複数敵試遊。探索とは独立し、保存データを変更しない。"""
     import pygame
     from system.combat.battle import BattleSession

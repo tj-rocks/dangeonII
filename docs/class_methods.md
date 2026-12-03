@@ -287,7 +287,7 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 | 初期のプレイヤー名・敵名・アイテム名 | `values/setting.yml` → `DungeonGenerator.populate()` |
 | マス移動・衝突・取得ルール | `Dungeon.move_actor()` |
 | 長押し・キー解放・同時押し | `Operate.track_event()` / `move_held()` |
-| 移動アニメーションの速度 | `values/renderer.yml`の`move_animation` → `MoveAnimation` |
+| 移動アニメーションの速度 | `values/player.yml`の`walk.duration_ms` → `MoveAnimation` |
 | 床・キャラの色やサイズ | `values/renderer.yml` → `DungeonRenderer` |
 | 壁の段別の高さ・色 | `values/renderer.yml`の`wall_layers` |
 | 壁の見た目の薄さ | `values/renderer.yml`の`wall_cap_width_tiles` |
@@ -475,7 +475,7 @@ turns.advance_turn("enemies", 2)
 - `CombatDemo.__init__`：選択した敵パターンと設定を検証し、敵味方・観察先・接近歩数・反撃成功数・命中通知を初期化する。`finished`は決着を判定する。
 - `phase`：各技の所要時間から構え・溜め・攻撃・残心を返す。設定の`tick_ms`は時間の倍率で、行動開始を揃える周期ではない。
 - `attack`：攻撃・回避中の再行動を拒否し、攻撃を開始する。Playerの通常移動待ち時間は攻撃を妨げない。敵の待機は維持する。
-- `move`：攻撃・回避中の移動を拒否し、向きと整数マス位置を更新する。Playerの間隔は`renderer.yml: move_animation.duration_ms`、敵は`combat.yml`の`move_ms`を時間単位へ変換した間隔。待ち時間中も自由状態なら向きだけ変更できる。
+- `move`：攻撃・回避中の移動を拒否し、向きと整数マス位置を更新する。Playerの間隔は`player.yml: walk.duration_ms`、敵は`combat.yml`の`move_ms`を時間単位へ変換した間隔。待ち時間中も自由状態なら向きだけ変更できる。
 - `dodge`：入力方向（未入力なら現在の向き）へ1マス回避し、回避・無敵時間を開始する。攻撃中のキャンセル、回避中の再行動、範囲外・敵マスへの移動は禁止。
 - `attack_cells`：方向と射程から整数マスの攻撃範囲を返す。
 - `step(delta_ms)`：経過ミリ秒で各キャラの所作を独立に進める。次の所作・移動待ち・無敵終了ごとに`_advance`を呼び、長いフレームでも状態変化を飛ばさない。引数省略時は設定の時間単位1つを進める検証用。
@@ -490,7 +490,7 @@ turns.advance_turn("enemies", 2)
 - `system/renderer.py: CombatDemoRenderer.__init__`：日本語フォントと描画設定、敵味方の`MoveAnimation`管理を準備する。
 - `CombatDemoRenderer.draw`：整数の論理位置を変えず、敵味方の描画位置だけを`MoveAnimation`で補間する。再開時には補間状態を初期化する。盤面・攻撃範囲・向き・HP、頭上の所作、秒数つき4所作バー・進捗、命中通知・反撃成功数・操作案内を表示する。残心では攻撃範囲を表示しない。
 
-調整先：`setting.yml: combat_demo`は所作・敵の観察と接近・ダメージ、`renderer.yml: move_animation / combat_demo`は移動補間・表示、`operate.yml: combat_demo`はキー。
+調整先：`setting.yml: combat_demo`は所作・敵の観察と接近・ダメージ、`player.yml: walk`は主人公の移動時間、`renderer.yml: move_animation / combat_demo`は回避補間・表示、`operate.yml: combat_demo`はキー。
 キャンセル・専用パリイ／カウンター技は未実装の将来候補。
 
 ### 攻撃のかち合い
@@ -515,7 +515,7 @@ turns.advance_turn("enemies", 2)
 
 - `positive`：必須の整数設定を検証する。既定値による補完はしない。
 - `BattleAttack.from_dict`：4フェーズの名前付きミリ秒・威力・残心加算値・射程・カウンター可否・追従フェーズを検証し、技データにする。
-- `BattleAction`：選択した技、開始時刻、サイクルID、対象ごとの命中済みID、かち合い負け・中断状態を保持する。`active_at`は攻撃判定の発生予定時刻。
+- `BattleAction`：選択した技、開始時刻、サイクルID、対象ごとの命中済みID、かち合い負け・中断状態を保持する。`active_at`は攻撃フェーズの開始予定時刻。`phase_at`は指定時刻の所作を返す。
 - `BattleActor`：マップ配置物を参照し、HP・防御・向き・所作・移動と回避の終了時刻・AI・移動描画用イベントを持つ。座標の正本は保持しない。
 - `BattleSession.__init__`：YAMLの戦闘シーンをDungeonへ構築し、Playerと複数敵を作る。`_create_actor`は各設定・初期配置・技の順番を検証する。
 - `actors`：Playerと全敵を返す。`finished`：Player死亡または全敵撃破を判定する。
@@ -523,14 +523,14 @@ turns.advance_turn("enemies", 2)
 - `phase`：各攻撃の開始時刻とミリ秒経過から現在所作を返す。`can_act`：所作・回避中の再行動を拒否する。
 - `notify`：試遊の結果メッセージと発生時刻を記録する。`face`：行動可能時にPlayerの向きを更新する。
 - `attack`：技を選択して新しいサイクルIDで開始する。Playerの通常移動待ちは攻撃を妨げない。
-- `attack_cells`：向きと射程から攻撃範囲を返す。壁の先へ攻撃を通さない。
+- `attack_cells`：向きと射程から壁の手前までを攻撃範囲として返す。敵の攻撃は味方の手前で止まる。
 - `_record_move`：移動イベントの開始位置・時刻・所要時間・通し番号を記録する。`move`：通常の4方向移動をDungeon経由で実行する。
 - `select_evade_target`：こちらを狙う構え・溜め中の敵を、発動予定・距離・ID順で選ぶ。Q/E/Shiftでは正面と未使用権を条件に加える。
 - `evade`：正面への後退・横・斜め回避と、矢印方向への回避を実行する。成功した技術回避だけ`敵ID＋サイクルID`の使用権を消費する。矢印回避は別管理。
 - `move_player`：狙われていれば矢印方向へ回避、それ以外は通常移動を行う。
 - `_targets`：敵味方の命中対象を返す。`_finish_actions`：残心終了時の所作と回避権を解放し、敵の次回判断時刻を設定する。
 - `_point_towards`：位置関係から4方向を選ぶ。`_track_attacks`：許可された所作だけ敵の狙いを更新する。
-- `_enemy_decisions`：観察・接近・隙待ち・技選択を敵ごとに行う。同時刻の移動は開始時占有とID順予約で解決する。
+- `_enemy_decisions`：観察・接近・隙待ち・技選択を敵ごとに行う。`_ally_blocks_player`が同じ列の手前に味方を検出した敵は、観察間隔を空けて次の判断を行う。同時刻の移動は開始時占有とID順予約で解決する。
 - `_is_side`：防御側の向きと攻撃元の位置から真横を判定する。背後は現在の承認済み設定では通常扱い。
 - `_resolve_hits`：同時刻の命中候補を収集し、正面のかち合い・防御・側面・残心加算を解決する。弱攻撃が溜め中に命中すると敵を攻撃判定なしの残心へ移す。撃破された敵の配置と回避履歴を解除する。
 - `_next_event`：次の所作境界・敵判断・無敵終了・要求終了時刻を返す。`step`：実経過ミリ秒を受け、各境界まで独立した行動時間を進める。描画フレームの分割数で結果を変えない。
@@ -541,13 +541,26 @@ turns.advance_turn("enemies", 2)
 - `Dungeon.remove_actor`：撃破された配置物を配列から取り除く。敵IDの採番履歴は維持する。
 - `BattleOperate.__init__`：キーとシーン切替キーを読み、重複を拒否する。`track`：単発攻撃・回避・シーン操作と矢印の押下状態を管理する。キーリピートで単発操作を再発火させず、フォーカス喪失時は押下を解除する。
 - `BattleRenderer.__init__`：マップの回転角と日本語HUDを準備する。`map_to_screen`と`_tile_corners`はマス中心と四隅を同じ角度で画面へ投影する。`_depth`は投影後の奥行きを計算し、地形とキャラの描画順に使う。
-- `BattleRenderer._actor_position`：移動イベントと`MoveAnimation`から描画位置だけを補間する。`_draw_actor`：向き・所作・対象枠・撃破を描く。`_text`：設定フォントで文字を描く。`_draw_hud`：各敵のHP・技・4段階の受付進捗・回避使用済み・操作・結果を描く。`draw`：盤面・予兆・奥行き順のキャラ・HUDを組み立て、シーン変更時は補間を初期化する。
-- `run_combat_demo`：F1/F2/F3とRで戦闘シーンを作り直す。通常探索と保存データから独立する。4段階の入力と描画は下記の試遊仕様を参照。
+- `BattleRenderer._actor_position`は`MoveAnimation`で移動を補間し、`AttackStepAction.position`で敵味方の踏み込みと残心を描画位置に反映する。`_draw_actor`は向き・所作・対象枠・撃破を描く。`_draw_player_sprite`は移動中の歩行、被弾・回避の姿勢、溜め中の点滅を選び、武器の描画を`WeaponAction.draw`へ渡す。片手剣を無効にしたときは方向別の手描き戦闘コマを使う。
+- `WeaponAction`は描画と踏み込み完了割合を武器ごとのクラスに要求する。`OneHandedSwordAction`は`values/renderer.yml`の`battle.player_sprite.one_handed_sword`を読み、WALKの1コマ目で構え、踏み込みで`step_frame`に切り替える。弱攻撃と即時カウンターには`weak_swing`を使う。
+- `OneHandedSwordAction._load_poses`は体と武器腕のパーツを所作ごとに合成する。`_attachment_point`は肩と手元を表示寸法に換算し、`_lean_body`と`WaistSinkEffect.apply`は足元を基準に姿勢を変形する。`_make_sword`は剣の画像を作り、`_weapon_pose`は肩から腕を回して剣を手元に合わせる。SW・NWの重なり順やNWの腕コマは設定で指定する。
+- NWの構えでは、`_load_poses`が`free_arm_rotation`を渡し、`PlayerSprites._compose_layered_frame`が左腕を肩の座標を支点に回してから重ねる。`body_lean_excluded_directions`に含まれる向きは、上半身を前方へずらさずに合成する。
+- `OneHandedSwordAction.draw`は斬撃と残心の合成画像全体を足元を支点に回す。`player.yml`の`attack.strike.tilt_degrees`で向きごとの角度を指定する。
+- 歩行中は`BattleRenderer._draw_player_sprite`が歩行コマを描き、`WeaponAction.draw_walk`へ手持ち武器の描画を渡す。`OneHandedSwordAction._load_walk_grips`はコマごとの手元に上下動と左右反転を反映する。剣の角度は`walk.mirror_angle_folders`に含まれる背面素材でさらに反転し、`_draw_sword`は歩行と攻撃で共通の剣を描く。
+- `OneHandedSwordAction.draw`は斬撃で剣の角度を保つ。`renderer.yml`の`slash_effect.enabled`が有効なら、踏み込み後の経過時間と手元を`SlashEffect.draw`に渡す。剣跡の色・寸法・表示時間は同じ設定で調整する。
+- `tools.sword_tuner.run_sword_tuner`は`main.py --sword-tuner`で武器の調整画面を開く。`SwordTuner.handle_event`は向き・所作・技とスライダーを操作し、`draw`は`OneHandedSwordAction`と`PlayerSprites`で現在値を描く。`_save_values`は編集した数値だけを`renderer.yml`へ反映する。
+- `battle_sprite_assets`は戦闘試遊と武器調整画面で共通の装備設定を読み、髪・胴体と攻撃時の上半身を選ぶ。
+- `SwordTuner._controls`は選択方向の`direction_tuning`を表示する。`_slider_values`と`_set_slider`は連動時に全方向へ同じ変更量を適用し、個別時は選択方向だけを更新する。`OneHandedSwordAction`は方向別に剣の長さと剣・腕の角度を選び、剣の画像を長さごとに共有する。
+- 片手剣は`player.yml`の`attack.prepare`・`attack.charge`・`attack.recovery`の各`crouch_pixels`で腰と手元の高さを調整する。斬撃開始時は元の高さに戻る。溜め・斬撃・残心には5コマ目を使う。
+- SE・SWの構えでは、`_weapon_pose`が剣を持つ腕を前へ向け、回転後の手元に剣を合わせる。5コマ目は胴体と武器腕を別々に書き出し、`drawn_arm_angles_degrees`で溜め・斬撃・残心の腕を肩から回す。剣の手元も同じ角度で回す。
+- `OneHandedSwordAction._load_poses`は`drawn_strikes`に登録された向きの斬撃絵を読み込む。`draw`は溜めから斬撃・残心の終了までその絵を足元へ合わせ、向きごとに設定した手元に剣を描く。前後の攻撃絵から胴体と武器腕を読み、`drawn_strikes.legs`で指定した左右の脚を胴体の下に重ねる。SWとNEは反対の脚を出すコマを選んでから左右反転する。
+- `BattleRenderer._text`は文字を描き、`_draw_hud`はHP、技、4所作の進捗、操作、結果を表示する。`draw`は盤面・予兆・キャラ・HUDを組み立て、描画位置を奥行き順と表示で共有する。シーン変更時は補間を初期化する。
+- `run_combat_demo`：F1/F2/F3とRで戦闘シーンを作り直す。通常探索と保存データから独立する。所作に応じた入力と描画は下記の試遊仕様を参照。
 - 旧`CombatDemo`・`CombatDemoOperate`・`CombatDemoRenderer`と旧YAML項目は1体試作の比較テスト用に残す。前節の旧起動経路の記述はこの現在の起動経路に置き換わる。
 
 ### 設定とテスト
 
-`combat.yml: battle`が技・AI・回避・固定シーン、`operate.yml: battle`が入力、`renderer.yml: battle / move_animation`が描画と通常移動時間。
+`combat.yml: battle`が技・AI・回避・固定シーン、`operate.yml: battle`が入力、`renderer.yml: battle`が描画、`player.yml`が主人公の移動・呼吸・攻撃姿勢。
 詳細検証は`tests/full/test_battle.py`、従来の移動回帰2件は増やさず維持する。
 
 
@@ -590,13 +603,13 @@ turns.advance_turn("enemies", 2)
 
 - Playerの技を`weak`と`charged`へ変更。敵の`strong`は維持する。`_create_actor`は`charged.phases_ms.charge`の明示参照`remaining_hold`を、`charge_input.hold_ms - prepare`で計算して技を構築する。Nが構え以下ならエラー。
 - `BattleSession.press_attack`はSpace押下で`charged`を開始し、そのサイクルを`held_attack_cycle`に記録する。押しっぱなしの再発動を拒否する。
-- `release_attack(tap_ms)`は短押し解放で通常攻撃へ移り、それ以上N秒前の解放は確認済みの`release_policy: cancel`で溜め失敗にする。発動後は解放しても所作を中断せず、追加の通常攻撃も出さない。
+- `release_attack(tap_ms)`は短押し解放で通常攻撃へ移り、短押しの境界を超えても溜め完了前の解放は`release_policy: weak`で弱攻撃に切り替える。発動後は解放しても所作を中断せず、追加の通常攻撃も出さない。
 - `cancel_attack_input`はフォーカス喪失時に未発動の溜めと入力サイクルを解除する。発動済みの攻撃は中断しない。
 - `BattleOperate`は`attack_tap_ms`を読み、Space押下を`attack_press`、解放を`attack_release`として返す。リピートと重複KEYDOWNを抑止する。Shiftとの同時押しを強攻撃へ変換する処理は廃止し、Shift解放時の回避抑止だけを維持する。
 - `reset`はSpaceの押下状態も解除する。`track`はフォーカス喪失で`focus_lost`を返す。
 - `run_combat_demo`は上記の押下・解放・フォーカス喪失を戦闘へ渡し、短押し境界がN未満であることを検証する。
 - `BattleRenderer`は溜め中の残り秒数を頭上に出し、Space短押し／長押しの操作を表示する。旧Shift＋Space強攻撃の案内は外す。
-- Nは`combat.yml: battle.charge_input.hold_ms`、途中解放は`release_policy`（現在cancel）、短押し境界は`operate.yml: battle.attack_tap_ms`で指定する。強攻撃キーに関する前節はこの現在仕様に置き換わる。
+- Nは`combat.yml: battle.charge_input.hold_ms`、途中解放は`release_policy`（現在weak）、短押し境界は`operate.yml: battle.attack_tap_ms`で指定する。強攻撃キーに関する前節はこの現在仕様に置き換わる。
 
 
 ### Playerの構え時点からの回避・敵へ向いたステップ
@@ -607,127 +620,48 @@ turns.advance_turn("enemies", 2)
 - `evade('stationary')`は構え時点からその場回避を受付する。カウンターは溜め中への通常攻撃命中だけ、防御は長押しのまま。
 - `BattleRenderer`とREADMEの案内を構えからの回避に更新する。敵AIは変更しない。
 
-## 独立PixelLab素材生成ツール（ゲームからは呼び出さない）
-
-`system/pixellab/tool.py`。設定は`values/pixellab.yml`、手順・API調査は`docs/pixellab.md`。
-
-| クラス・関数 | 役割・呼び出し |
-|---|---|
-| `read_png` | PNGの復号・透過・非空検証 |
-| `make_plan` | 入力→送信パラメータ・消費見積・キャッシュキー。通信しない |
-| `PixelLab.__init__` | 環境変数→公式SDK Clientの認証設定 |
-| `PixelLab.request` | タイムアウト付きv2 HTTP、再試行なし |
-| `PixelLab.balance` | request→v2残高・認証確認 |
-| `PixelLab.generate` | 送信前記録→POST→ジョブ保存→有限ポーリング→キャラクター詳細取得。既存ジョブ再開 |
-| `place` | 元ドットを拡縮せず透過キャンバスへ足元合わせ |
-| `export` | 公開URL取得・元PNGキャッシュ→place→方向別保存→validate |
-| `validate` | 全8方向のPNG・RGBA・寸法・透過・底中央基準を検証 |
-| `preview` | 方向ラベル付き一覧PNG |
-| `cache_lock` | 同一入力設定の並列生成を排他制御 |
-| `main` | CLI→設定・.env→任意の残高確認→ドライラン。明示execute時のみbalance→generate→export→preview |
-
-`system/pixellab/prepare.py`の`prepare(source, destination)`は、ユーザー承認済みの
-スクリーンショット前処理。外周につながる暗い背景を透過し、最大連結成分を残して
-周囲のノイズを除去する。`values/pixellab.yml`の`preprocess`に従い整数倍率で
-等方縮小し、`place`で足元を揃える。元画像を維持し、透過原寸・入力PNG・確認用画像を保存する。
-
-`system/pixellab/pygame_sample.py`はゲームから独立したPygame読み込みサンプル。
-`load_sprites`はdisplay初期化後に全方向を検証してconvert_alpha付きで読み込む。
-`draw_at_feet`は保存済み足元基準を任意の画面座標へ合わせてblitする。
-`main`は設定に従う原寸一覧ビューアで、ウィンドウを閉じると終了する。
-
-`PixelLab.main`は`--config`でvalues内の設定YAMLを選択可能。
-`values/pixellab_32x64.yml`は32×64・足元(16,60)・別出力hero_32x64用。
-
-`prepare`は`config_filename`で前処理設定を選択可能。
-`pygame_sample.load_sprites`も設定名を受け取り、サンプル`main`は`--config`を渡す。
-32×64版は`pixellab_32x64.yml`を指定する。
-
-## 実験キャラクターの独立移動デモ
-
-`system/pixellab/movement_demo.py`は`values/pixellab_demo.yml`で見た目・速度を設定する。
-`project`は床の座標をクォータービュー画面へ投影、`move`は画面方向の入力を等速化して
-逆投影し、床範囲内へ制限する。`main`は既存operate.ymlのキー設定を読み、
-押下状態を毎フレーム確認し、フォーカス喪失時は停止、床→影→キャラ→操作案内を描く。
-方向画像は画面方向に対応し、歩行アニメーションはない。`--smoke-test PATH`で一枚描画し終了する。
-ゲーム本体からは呼び出さない。
-
 ## ダンジョン主人公のスプライト表示
 
-`system/renderer.py`の`PlayerSprites`は生成ツールやSDKに依存せず、Pygameだけで8方向PNGを読む。
-`__init__`はrenderer.ymlのplayer_spriteを検証して画像と輪郭シルエットを保持する。
+`system/renderer.py`の`PlayerSprites`は前後のパーツ画像を合成し、反転設定と合わせて画面上の8方向へ割り当てる。
+`__init__`はrenderer.ymlのplayer_spriteを検証し、合成した画像と遮蔽シルエットを保持する。
 `face_move`はマップベクトル(dx,dy)を画面ベクトル(dx-dy,dx+dy)へ投影して方向を選ぶ。
 `rect`は足元座標から画像の配置矩形を返す。
 `MoveAnimation.direction`は最後の移動ベクトルを返す。
-`DungeonRenderer.__init__`は設定有効時にPlayerSpritesを作り、`draw`は移動方向を反映する。
+`DungeonRenderer.__init__`は設定有効時に`player_sprite.parts`から`PlayerSprites`を作る。`draw`は移動方向を反映する。
 `_draw_actor`は主人公のみスプライトで描き、敵と影は従来どおり。
 `_player_visibility_snapshot`は主人公画像のアルファ輪郭を使うため、隠れた部分のシルエットと
 同標高床による上書き復元にも対応する。地形の描画順・マップデータ・移動ルールは変えない。
 
 
-## PixelLab 4方向アニメーション素材出力
-
-`system/pixellab/animation_batch.py`と`system/pixellab/animation_export.py`。
-設定は`values/pixellab_v2_animation.yml`。ゲームからは呼び出さない。
-
-| 関数 | 役割 |
-|---|---|
-| `AnimationBatch.encode` / `decode` | PNGとAPI用base64を変換 |
-| `AnimationBatch.submit` | POST前に排他的記録を作成し、既存結果を再利用。返答不明時は再送しない |
-| `AnimationBatch.jobs` | ジョブ状態をGETしてキャッシュ。完了済みは再問い合わせしない |
-| `AnimationBatch.main` | prepare/character/animate/downloadの段階実行 |
-| `AnimationExport.read_frame` | 完全透明画素と可視画素を持つRGBA PNGを検証 |
-| `AnimationExport.load_clips` | group IDで対象4方向クリップを特定し、認証なしの公開HTTPS GETで取得・キャッシュ |
-| `AnimationExport.pad_clips` | クリップのキャンバス単位で同一余白を追加。コマ内の動きを維持 |
-| `AnimationExport.export` | 4コマ原本・選択3コマ・24コマシート・一覧・GIF・manifestを保存 |
-| `AnimationExport.main` | 設定読込とキャッシュロックの下でexportを実行 |
-
-
-`AnimationExport.export`は`directions`（API名）と`display_directions`（画面上の向き）を
-対応付け、出力フォルダ・ラベル・manifestには画面上の向きを使う。
-metadata検索とAPIキャッシュはAPI名を保持する。今回の対応はsouth→SE、west→SW、east→NE、north→NW。
-
-AnimationExport.exportは選択コマ数に応じてfinalN・2N列のシート・NコマGIFを出力する。4コマ版設定はvalues/pixellab_v2_animation_4frames.yml、出力はassets/characters/hero_v2_animation_4frames/。
-
-
 ### 主人公4方向アニメーション（2026-11-16）
 
-`PlayerSprites.__init__`はrenderer.ymlのplayer_spriteからidle/walk各4コマ、方向マッピング、
-原寸・表示寸法・足元基準を読み込み、全コマの画像と遮蔽用シルエットを事前生成する。
+`PlayerSprites.__init__`は`renderer.yml`からコマ数、原寸、足元基準、方向割り当て、表示寸法を読み、`player.yml`から歩行・待機の呼吸設定を読み、画像と遮蔽用シルエットを事前生成する。
+
+`PlayerSprites._compose_layered_frame`は前後の歩行で胴体の1コマ目を共有する。歩行用の合成では`player.yml`の`walk.breathing.offsets_y`に従い、胴体・腕・頭・目・髪を同じ量だけ上下させる。左右の脚は各コマの原画位置で、`draw_order_by_folder`に従って重ねる。片手剣描画を無効にした場合の戦闘コマは、`combat_leg_sources`で指定した左右の脚と、`combat_hair_sources`で指定した背面の共通髪を読む。
+
+通常起動と`main.py --preview-walk`は同じ`player_sprite.parts`を使う。歩行コマ間隔は`player.yml`の`walk.breathing.frame_duration_ms`、試遊の移動時間は`walk.preview_duration_ms`で指定する。`PlayerSprites._compose_layered_frame`は`assets/characters/man/<パーツ>/<front|back>/`から、設定のパーツ名とコマ番号に対応するPNGを読み、描画順に重ねる。歩行時の左右反転は`walk_flip_sources`で指定し、下操作（画面SW）はSE、上操作（画面NE）はSWを反転する。待機時は各方向の歩行1コマ目と、`PlayerSprites._squash_upper_half`で下半分を固定したまま上半分を縮めたコマを交互に表示する。縮める原寸ピクセル数は`player.yml`の`idle.breathing.squash_pixels`で指定し、遮蔽用シルエットは各コマに合わせる。`PlayerSprites.update`が移動中に設定された歩行コマを切り替える。
 `face_move`は従来どおり整数マップベクトルを画面方向へ変換する。
 `update(now_ms, moving)`は待機/歩行を選び、切替時だけ位相をリセットし、経過時間から
 同じコマの画像・シルエットを同時更新する。連続移動中はタイルを跨いでも位相を維持する。
 `DungeonRenderer.draw`は移動補間のactive状態でupdateを呼び、その後の描画・遮蔽判定に使う。
-原寸176×176をnearest-neighborで88×88へ表示し、原寸足元(88,150)は表示(44,75)。
-設定animation.enabled=falseならdirection.png形式の静止画像を読み込める。
+原寸64×128をnearest-neighborで34×68へ表示し、原寸足元(32,124)は表示(17,66)。
+`animation.enabled=false`のときは各方向の最初の待機コマを使う。
 
 
-### Spaceによる4段階戦闘試遊
+### Spaceのタイミングで反応が変わる戦闘試遊
 
 - `BattleReactionOperate.__init__`と`track`はキー設定を検証し、十字キーの押下状態とSpaceの新規押下を記録する。`Operate.held_direction`は最後に押した移動方向を返す。
-- `BattleSession.reaction_durations`と`reaction_phase`は既存の攻撃時間から構え・溜め・振りかぶり・間の受付時間を計算する。
-- `BattleSession.reaction_target`は主人公の正面を`_is_in_front`で判定し、射程内に主人公を捉えている未使用の攻撃を命中予定時刻と敵ID順で選ぶ。振りかぶり中は主人公の弱攻撃の射程か、`_can_counter_step`で1マスの踏み込みが成立するかを確認する。正面判定は従来の回避選択と防御にも使う。`react`は対象の`BattleAction.reaction`に最初の反応を記録する。
-- `BattleSession._resolve_hits`は攻撃に記録された回避を命中時に適用する。`_apply_hits`は通常命中と即時カウンターのダメージ・撃破・中断を処理する。
-- `run_combat_demo`は4段階試遊を起動し、Spaceを`press_space`、十字キーを通常移動に渡す。反応専用の試遊では隙待ち型も射程内から攻撃を始める。
+- `BattleSession.reaction_phase`は斬撃の命中直前までの反応受付を返す。HUDは`BattleAttack.phases_ms`の所作時間を直接表示する。
+- `BattleSession.reaction_target`は主人公の正面を`_is_in_front`で判定し、射程内に主人公を捉えている未使用の攻撃を命中予定時刻と敵ID順で選ぶ。溜め中は主人公の弱攻撃の射程か、`_can_counter_step`で1マスの踏み込みが成立するかを確認する。正面判定は従来の回避選択と防御にも使う。`react`は対象の`BattleAction.reaction`に最初の反応を記録する。
+- `BattleSession._resolve_hits`は攻撃に記録された回避を命中時に適用する。`last_evade_at`に成立時刻を記録し、`BattleRenderer._draw_player_sprite`が足元を固定した回避姿勢を選ぶ。`EvadeEffect.progress`は表示の残り時間を判定し、`EvadeEffect.position`は成立時の向きを基準に主人公を描画上だけ半歩後退させて戻す。`EvadeEffect.draw`は主人公の左右に広がって消える残光を描く。`_apply_hits`は通常命中と即時カウンターのダメージ・撃破・中断を処理する。被弾側の命中時刻と向きを記録する。`HitFlashEffect`は被弾したキャラの表示色を点滅させ、描画位置を後退させて戻す。`HitFlashEffect.is_flashing`は敵味方で点灯するタイミングを共通化し、`tint`は主人公の合成済みスプライトを輪郭に沿って点滅色にする。`BattleRenderer._draw_battle_marker`は被弾中に`WaistSinkEffect.apply`で腰を沈める。主人公の被弾姿勢と回避姿勢もこの縮小処理を使う。また、即時カウンターには描画専用の所作を記録する。`BattleRenderer._visual_action`は通常の所作とこの描画専用所作を選ぶ。`BattleSession.visual_time_ms`で決着後も斬撃と残心の表示を完了させる。
+- `run_combat_demo`は戦闘試遊を起動し、Spaceを`press_space`、十字キーを通常移動に渡す。反応専用の試遊では隙待ち型も射程内から攻撃を始める。
 - `BattleRenderer._state_label`と`_draw_hud`は受付段階・使用済み表示・操作を描く。`draw`は反応対象を強調する。
 
 
-- `BattleSession._threatens_player`は正面の敵から届く進行中の攻撃を検出する。`press_space`は脅威があれば`react`へ渡し、それ以外では`_start_attack_input`を使う。構え中の`react`も同じ処理で溜めを始める。試遊の`_resolve_hit_priority`は実際に命中した攻撃から先着・相打ちを判断し、`_interrupt_attack`で後続の攻撃を残心へ移す。強攻撃の溜めは射程差や向きに関係なく被弾で中断し、`_interrupt_attack`はその入力の保持も解除する。カウンターも同じ中断処理を使う。
+- `BattleSession._threatens_player`は正面の敵から届く進行中の攻撃を検出する。`press_space`は脅威があれば`react`へ渡し、それ以外では`_start_attack_input`を使う。構え中の`react`は主人公の攻撃を中断し、敵が`reaction.retreat_ms`だけ後退してから斬撃を開始する。後退と踏み返しは`AttackStepAction`が描画位置に反映する。溜め中は即時カウンター、斬撃の命中前はその場回避を予約する。試遊の`_resolve_hit_priority`は実際に命中した攻撃から先着・相打ちを判断し、`_interrupt_attack`で後続の攻撃を残心へ移す。強攻撃の溜めは射程差や向きに関係なく被弾で中断し、`_interrupt_attack`はその入力の保持も解除する。カウンターも同じ中断処理を使う。
 - `BattleReactionOperate.track`はSpaceの解放とフォーカス喪失も通知する。`run_combat_demo`は`release_attack`と`cancel_attack_input`へ渡す。`_create_actor`は試遊用の弱攻撃の予備動作時間を読み込む。
 
+## キャラクター構成の保存
 
-## キャラメイク試作
-
-- `run_character_maker`は独立したPygame画面と入力ループを起動する。
-- `CharacterMaker.__init__`は素材マニフェストと選択肢、表示設定を読み、保存したパーツIDを検証して復元する。`_layer`は指定方向の透過PNGを読み込み、キャンバス寸法を確認して保持する。
-- `CharacterMaker.compose`は体、任意の胴装備、顔、任意の髪の順に合成する。目元の座標差分は描画用の顔コピーに適用し、反転方向にも対応する。
-- `CharacterMaker.handle_event`は向き・顔・髪・胴装備の選択と保存を操作する。`_select`は構成を切り替えると比較を閉じる。`draw`は構成とコマごとの合成画像を再利用し、足元の基準に置く。`_text`は日本語の案内とボタンを描く。
-- `CharacterMaker._save`は構成IDを`SaveData.save_character`へ渡す。`SaveData.load_character`は構成を読み出し、保存時には既存のセーブ項目を保持する。胴装備のない旧セーブは装備なしで表示する。
-- `CharacterMaker._idle_body`は待機時だけYAMLで指定した範囲内の肩の上端を動かす。`compose`は待機中の顔と髪を固定し、`draw`はYAMLの待機コマの周期で合成済みの画像を切り替える。
-- `CharacterMaker._draw_idle_comparison`は右下向きの髪ありと髪なしを同じ倍率で並べる。`handle_event`で比較表示を開閉する。
-- `CharacterMaker._can_preview_run`は走り素材がある体と向きを判定する。走り用の体・顔・髪・装備の組み合わせと向きが揃った場合のみ再生する。`handle_event`で再生を切り替え、`draw`で経過時間からループするコマを選ぶ。移動プレビューは設定の表示名を使い、装備込みの完成絵をそのまま描く。
-- `CharacterMaker._parts`は設定に登録されたパーツIDを検証し、`_current_parts`は選択中の構成を取り出す。`_open_target`は主人公とNPCの間で編集内容を切り替え、未保存の選択を同じセッション内で保持する。
-- `CharacterMaker._new_npc`は未使用IDを採番し、`_next_npc`は登録済みのNPCを巡回する。`_draw_target_picker`は編集対象を表示し、`_save`は編集中の対象に応じて保存先を選ぶ。
-- `SaveData._check_character`は保存形式を検証する。`load_npcs`はNPCのIDと構成を読み、`save_npc`は指定IDの構成だけを書き換える。
-- `CharacterMaker._compatible_parts`と`_available_options`は体に合う顔・髪・胴装備へ絞り込む。`_select`で体を変更すると対応パーツの初期値へ切り替わり、`_sync_pages`が選択中のパーツのページを表示する。
-- `CharacterMaker._parts`は旧パーツIDを現在の対応IDとして読み込む。基本の革装備は体のPNGに含まれ、胴装備の追加レイヤーを必要としない。
+- `SaveData.load_character`と`save_character`は主人公の構成を読み書きし、保存時には既存のセーブ項目を保持する。
+- `SaveData._check_character`は頭部IDと任意のヒゲIDを含む保存形式と、髪IDを使う旧形式を検証する。`load_npcs`はNPCのIDと構成を読み、`save_npc`は指定IDの構成だけを書き換える。

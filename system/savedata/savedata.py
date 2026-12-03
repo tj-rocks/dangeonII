@@ -52,9 +52,11 @@ class SaveData:
     @staticmethod
     def _check_character(character: dict[str, str]) -> None:
         if (not isinstance(character, dict)
-                or character.keys() not in ({"body", "face", "hair"}, {"body", "face", "hair", "armor"})
+                or not {"body", "face"} <= character.keys()
+                <= {"body", "head", "face_base", "face", "hair", "beard", "armor", "outline"}
+                or not ({"head", "hair"} & character.keys())
                 or any(not isinstance(key, str) or not key for key in character.values())):
-            raise ValueError("キャラクターは体・顔・髪と、任意の胴装備のIDで指定してください")
+            raise ValueError("キャラクターの体・頭部・目元・ヒゲ・胴装備のIDを確認してください")
 
     def save_character(self, character: dict[str, str]) -> None:
         self._check_character(character)

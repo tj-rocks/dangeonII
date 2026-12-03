@@ -1,4 +1,0 @@
-# Optional standalone asset tool; independent of the game runtime.
-pixellab==1.0.5
-Pillow>=12,<14
-PyYAML>=6,<7

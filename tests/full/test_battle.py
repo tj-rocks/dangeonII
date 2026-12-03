@@ -31,6 +31,38 @@ def active(session, actor, age=0, key='weak'):
     actor.cycle = 1
 
 
+def test_rear_enemy_waits_for_next_observation_when_an_ally_blocks_the_player():
+    session = make('duo', reaction_only=True)
+    front, rear = session.enemies
+    place(session, front, (6, 5))
+    place(session, rear, (7, 5))
+    rear.think_at = 0
+    session.step(0)
+    assert rear.action is None
+    assert session.position(rear) == (7, 5)
+    assert rear.approach_left == 0
+    next_thought = rear.profile['observe_ms']
+    assert rear.think_at == next_thought
+
+    place(session, front, (6, 6))
+    session.step(next_thought - 1)
+    assert rear.action is None
+    session.step(1)
+    assert rear.action is not None
+
+
+def test_enemy_attack_already_started_cannot_hit_through_an_ally():
+    session = make('duo', reaction_only=True)
+    front, rear = session.enemies
+    aim(session, rear, (7, 5))
+    assert session.position(session.player) in session.attack_cells(rear)
+    place(session, front, (6, 5))
+    assert session.position(session.player) not in session.attack_cells(rear)
+    hp = session.player.hp
+    session.step(sum(rear.action.spec.phases_ms))
+    assert session.player.hp == hp
+
+
 def test_multiple_enemies_have_independent_timing_and_attack_sequences():
     session = make('duo')
     first, second = session.enemies
@@ -594,19 +626,19 @@ def test_short_space_release_attacks_and_can_counter_charge():
     assert enemy.action.interrupted
 
 
-def test_early_release_after_tap_window_fails_without_normal_attack():
+def test_release_during_charge_after_tap_window_starts_weak_attack():
     session = make()
     enemy = session.enemies[0]
     place(session, enemy, (6, 5))
     assert session.press_attack()
     session.step(500)
     assert session.release_attack(180)
-    assert session.player.action is None
+    weak = session.player.attacks['weak']
+    assert session.player.action.spec is weak
     assert session.held_attack_cycle is None
-    session.step(1500)
-    assert enemy.hp == enemy.max_hp
-    assert session.events == []
-    assert session.move_player((0, -1))
+    session.step(sum(weak.phases_ms[:2]))
+    assert enemy.hp == enemy.max_hp - (weak.damage - enemy.defense)
+    assert len(session.events) == 1
 
 
 def test_release_after_auto_fire_does_not_cancel_or_add_weak_attack():
@@ -678,50 +710,43 @@ def test_arrow_side_step_turns_to_enemy_even_when_it_was_behind():
     assert session.player.direction == (-1, 0)
 
 
-@pytest.mark.parametrize(('phase', 'reaction'), [(0, 'attack'), (1, 'evade'),
-                                                (2, 'counter'), (3, 'gap')])
+@pytest.mark.parametrize(('phase', 'reaction'), [(0, 'retaliate'), (1, 'counter'), (2, 'evade')])
 def test_space_reaction_is_consumed_once_and_resolved_at_impact(phase, reaction):
     session = make(reaction_only=True)
     enemy = session.enemies[0]
     aim(session, enemy)
     action = enemy.action
-    start = sum(session.reaction_durations(action.spec)[:phase])
-    if phase:
-        session.step(start - 0.01)
-        assert session.reaction_phase(enemy) == phase - 1
-    session.step(start - session.time_ms)
+    session.step(sum(action.spec.phases_ms[:phase]))
     assert session.reaction_phase(enemy) == phase
     player_hp, enemy_hp = session.player.hp, enemy.hp
-    assert session.react()
+    assert session.press_space()
     assert action.reaction == reaction
     assert not session.react()
-    if phase == 0:
-        assert session.release_attack(180)
-    if phase == 2:
+    if phase == 1:
         assert enemy.hp < enemy_hp
         assert action.interrupted and session.counter_count == 1
+        assert session.evade_count == 0
     else:
+        assert session.player.hp == player_hp
+        if phase == 0:
+            assert session.player.action.interrupted
+            assert action.active_at == session.time_ms + session.retreat_ms
         session.step(action.impact_at - session.time_ms)
-        assert not session.react()
-        if phase == 1:
+        if phase == 2:
             assert session.player.hp == player_hp and session.evade_count == 1
-        elif phase == 0:
-            assert session.player.hp == player_hp and action.interrupted
         else:
-            assert session.player.hp < player_hp
-            assert not session.events[-1]['guarded']
+            assert session.player.hp < player_hp and enemy.hp == enemy_hp
+            assert len(session.events) == 1
 
 
-def test_space_is_closed_during_attack_before_impact():
+def test_space_is_closed_during_slash_after_impact():
     session = make()
     enemy = session.enemies[0]
     aim(session, enemy)
-    session.step(enemy.action.active_at)
-    assert session.time_ms < enemy.action.impact_at
-    assert session.reaction_phase(enemy) == -1
-    assert not session.react()
+    session.step(enemy.action.impact_at)
+    assert session.phase(enemy) == 2 and session.reaction_phase(enemy) == -1
+    assert not session.press_space()
     assert enemy.action.reaction is None
-    session.step(enemy.action.impact_at - session.time_ms)
     assert not session.events[-1]['guarded']
 
 
@@ -765,14 +790,14 @@ def test_space_targets_only_enemies_in_front_whose_attacks_reach_player(
     aim(session, enemy, position, direction)
     assert session.reaction_target() is (enemy if accepted else None)
     assert session.react() is accepted
-    assert enemy.action.reaction == ('attack' if accepted else None)
+    assert enemy.action.reaction == ('retaliate' if accepted else None)
 
 
 def test_enemy_with_longer_reach_can_be_evaded_without_moving():
     session = make(reaction_only=True)
     enemy = session.enemies[0]
     aim(session, enemy, position=(7, 5))
-    session.step(enemy.action.spec.phases_ms[0])
+    session.step(enemy.action.active_at)
     assert session.press_space()
     assert enemy.action.reaction == 'evade'
     player_hp = session.player.hp
@@ -793,12 +818,12 @@ def test_counter_steps_exactly_one_tile_only_through_an_open_cell(obstacle):
     elif obstacle == 'step':
         session.world.set_elevation(6, 5, 2)
     aim(session, enemy, position=(7, 5))
-    session.step(sum(session.reaction_durations(enemy.action.spec)[:2]))
+    session.step(enemy.action.spec.phases_ms[0])
     before = session.world.actors
     accepted = session.press_space()
-    assert accepted is (obstacle in (None, 'wall'))
-    if obstacle == 'wall':
-        # 壁で敵の攻撃が届かないため、Spaceは通常攻撃になる。
+    assert accepted is (obstacle in (None, 'wall', 'enemy'))
+    if obstacle in ('wall', 'enemy'):
+        # 壁や手前の敵で奥の敵の攻撃が遮られ、Spaceは通常攻撃になる。
         assert session.release_attack(180)
         assert session.player.action.spec is session.player.attacks['weak']
     if obstacle is None:
@@ -814,13 +839,13 @@ def test_counter_steps_exactly_one_tile_only_through_an_open_cell(obstacle):
 @pytest.mark.parametrize(('impact_delay', 'attackers'), [
     (5, [1]), (10, [0, 1]), (20, [0]),
 ])
-def test_space_during_prepare_prioritizes_actual_hit_and_ties_trade(impact_delay, attackers):
+def test_overlapping_attacks_prioritize_actual_hit_and_ties_trade(impact_delay, attackers):
     session = make(reaction_only=True)
     enemy = session.enemies[0]
     aim(session, enemy)
     enemy.action.spec = replace(enemy.action.spec, phases_ms=(10, 10, 200, 500),
                                 impact_delay_ms=impact_delay)
-    assert session.press_space() and session.release_attack(180)
+    assert session.attack(session.player, 'weak')
     session.step(500)
     assert [event['attacker'] for event in session.events] == attackers
 
@@ -858,11 +883,11 @@ def test_space_does_not_fall_back_to_attack_during_a_committed_enemy_cycle():
     session = BattleSession('practice', reaction_only=True)
     enemy = session.enemies[0]
     aim(session, enemy)
-    session.step(enemy.action.spec.phases_ms[0])
+    session.step(enemy.action.active_at)
     assert session.press_space()
     assert enemy.action.reaction == 'evade'
     assert not session.press_space()
-    session.step(sum(enemy.action.spec.phases_ms[1:3]))
+    session.step(enemy.action.spec.phases_ms[2])
     assert session.phase(enemy) == 3
     assert session.press_space() and session.release_attack(180)
     assert session.player.action.spec is session.player.attacks['weak']

@@ -1,18 +1,22 @@
 """複数敵が独立した時間で行動する、描画から独立したマス戦闘。"""
 from dataclasses import dataclass, field
 from math import ceil, isfinite
+from typing import Any, TypeAlias
 
 from system.configuration import load_settings
 from system.dungeon import Dungeon, Enemy, Player, Tile
 from system.logs.tracing import trace_class
 
+BattleConfig: TypeAlias = dict[str, Any]
+GridPoint: TypeAlias = tuple[int, int]
+
 DIRECTIONS = ((0, -1), (1, 0), (0, 1), (-1, 0))
 PHASE_KEYS = ('prepare', 'charge', 'attack', 'recovery')
 PHASE_NAMES = ('構え', '溜め', '攻撃', '残心')
-REACTION_NAMES = ('構え', '溜め', '振りかぶり', '間')
+REACTION_NAMES = ('構え', '溜め', '斬撃', '残心')
 
 
-def positive(value, label, allow_zero=False):
+def positive(value: object, label: str, allow_zero: bool = False) -> int:
     if type(value) is not int or value < (0 if allow_zero else 1):
         raise ValueError(f'{label}は{0 if allow_zero else 1}以上の整数が必要です')
     return value
@@ -30,7 +34,7 @@ class BattleAttack:
     impact_delay_ms: int
 
     @classmethod
-    def from_dict(cls, data):
+    def from_dict(cls, data: BattleConfig) -> "BattleAttack":
         phases = data['phases_ms']
         if set(phases) != set(PHASE_KEYS):
             raise ValueError('phases_msには構え・溜め・攻撃・残心が必要です')
@@ -62,12 +66,22 @@ class BattleAction:
     reaction: str | None = None
 
     @property
-    def impact_at(self):
+    def impact_at(self) -> float:
         return self.active_at + self.spec.impact_delay_ms
 
     @property
-    def active_at(self):
+    def active_at(self) -> float:
         return self.started_ms + sum(self.spec.phases_ms[:2])
+
+    def phase_at(self, now_ms: float) -> int:
+        """指定時刻の所作番号を返し、終了後は-1を返す。"""
+        elapsed = now_ms - self.started_ms
+        end = 0
+        for index, duration in enumerate(self.spec.phases_ms):
+            end += duration
+            if elapsed < end - 1e-7:
+                return index
+        return -1
 
 
 @dataclass
@@ -94,16 +108,22 @@ class BattleActor:
     move_from: tuple[int, int] | None = None
     move_at: float = 0
     move_duration: int = 0
+    last_hit_at: float | None = None
+    last_hit_direction: tuple[int, int] = (0, 0)
+
+
+HitResult: TypeAlias = tuple[BattleActor, BattleActor, int, bool, bool, bool, bool]
 
 
 @trace_class(info_methods=('__init__', 'attack', 'move', 'step', 'evade', 'react', 'press_space'))
 class BattleSession:
     """位置の正本はDungeon。戦闘状態・攻撃サイクルはキャラごとに保持。"""
 
-    def __init__(self, scene_name=None, settings=None, *, reaction_only=False):
+    def __init__(self, scene_name: str | None = None, settings: BattleConfig | None = None,
+                 *, reaction_only: bool = False) -> None:
         self.reaction_only = reaction_only
         self.settings = load_settings('combat.yml')['battle'] if settings is None else settings
-        self.motion = load_settings('renderer.yml')['move_animation']
+        self.motion = load_settings('player.yml')['walk']
         positive(self.motion['duration_ms'], '移動時間')
         try:
             scene_name = self.settings['initial_scene'] if scene_name is None else scene_name
@@ -130,16 +150,20 @@ class BattleSession:
             if not self.enemies:
                 raise ValueError('戦闘シーンには敵が必要です')
             self.time_ms = 0.0
+            self._finished_elapsed_ms = 0.0
             self.defeated_positions = {}
             self.used_evades = set()
             self.guarded_attacks = set()
             self.avoided_attacks = set()
             self.evade_count = 0
+            self.last_evade_at: float | None = None
+            self.last_evade_direction = self.player.direction
             self.guard_held = False
             self.guard_at = 0
             self.guard_count = 0
             self.held_attack_cycle = None
             self.counter_count = 0
+            self.counter_motion: tuple[BattleAction, tuple[int, int]] | None = None
             self.enemy_punishes = 0
             self.side_count = 0
             self.recovery_count = 0
@@ -148,12 +172,7 @@ class BattleSession:
                 self.message = 'Spaceで攻撃。正面から狙われたら、敵の動きに合わせて反応。'
             self.message_at = 0
             self.events = []
-            self.windup_fraction = self.settings['reaction']['windup_fraction']
-            if type(self.windup_fraction) not in (int, float) or not 0 < self.windup_fraction < 1:
-                raise ValueError('windup_fractionは0より大きく1未満の数値が必要です')
-            self.gap_fraction = self.settings['reaction']['gap_fraction']
-            if type(self.gap_fraction) not in (int, float) or not 0 < self.gap_fraction < 1:
-                raise ValueError('gap_fractionは0より大きく1未満の数値が必要です')
+            self.retreat_ms = positive(self.settings['reaction']['retreat_ms'], 'reaction.retreat_ms')
             positive(self.settings['minimum_damage'], 'minimum_damage', True)
             if self.settings['charge_input']['release_policy'] not in ('cancel', 'weak', 'finish'):
                 raise ValueError('charge_input.release_policyが不正です')
@@ -178,7 +197,8 @@ class BattleSession:
         except (KeyError, TypeError) as error:
             raise ValueError(f'combat.yml: battleの設定が不足または不正です: {error}') from error
 
-    def _create_actor(self, number, entity, profile, spawn):
+    def _create_actor(self, number: int, entity: Player | Enemy, profile: BattleConfig,
+                      spawn: BattleConfig) -> BattleActor:
         hp = positive(profile['hp'], 'hp')
         defense = positive(profile['defense'], 'defense', True)
         direction = tuple(spawn['direction'])
@@ -221,56 +241,41 @@ class BattleSession:
         return BattleActor(number, entity, profile['name'], hp, hp, defense, direction, attacks, profile)
 
     @property
-    def actors(self):
+    def actors(self) -> list[BattleActor]:
         return [self.player, *self.enemies]
 
     @property
-    def finished(self):
+    def finished(self) -> bool:
         return self.player.hp <= 0 or all(e.hp <= 0 for e in self.enemies)
 
-    def position(self, actor):
+    def position(self, actor: BattleActor) -> GridPoint:
         if actor.actor_id in self.defeated_positions:
             return self.defeated_positions[actor.actor_id]
         return self.world.position_of(actor.entity)
 
-    def phase(self, actor):
-        if actor.action is None:
-            return -1
-        elapsed = self.time_ms - actor.action.started_ms
-        end = 0
-        for index, duration in enumerate(actor.action.spec.phases_ms):
-            end += duration
-            if elapsed < end - 1e-7:
-                return index
-        return -1
+    def phase(self, actor: BattleActor) -> int:
+        return actor.action.phase_at(self.time_ms) if actor.action is not None else -1
 
-    def reaction_durations(self, spec):
-        """従来の振りかぶり時間の末尾を効果なしの間に割り当てる。"""
-        prepare, charge, _, _ = spec.phases_ms
-        windup = charge * self.windup_fraction
-        gap = windup * self.gap_fraction
-        return prepare, charge - windup, windup - gap, gap
+    @property
+    def visual_time_ms(self) -> float:
+        """決着後も残っている描画の時間を進める。"""
+        return self.time_ms + self._finished_elapsed_ms
 
-    def reaction_phase(self, enemy):
-        """敵の構えから攻撃開始前までのSpace受付段階を返す。"""
+    def reaction_phase(self, enemy: BattleActor) -> int:
+        """敵の構えから斬撃の命中直前までのSpace受付段階を返す。"""
         action = enemy.action
         if enemy.hp <= 0 or action is None or action.suppressed:
             return -1
-        elapsed = self.time_ms - action.started_ms
-        end = 0
-        for index, duration in enumerate(self.reaction_durations(action.spec)):
-            end += duration
-            if elapsed < end - 1e-7:
-                return index
-        return -1
+        phase = self.phase(enemy)
+        return phase if phase in (0, 1, 2) and self.time_ms < action.impact_at - 1e-7 else -1
 
-    def _threatens_player(self, enemy):
+    def _threatens_player(self, enemy: BattleActor) -> bool:
         return (enemy.hp > 0 and self.phase(enemy) in (0, 1, 2)
                 and not enemy.action.suppressed
                 and self._is_in_front(enemy, self.player)
                 and self.position(self.player) in self.attack_cells(enemy))
 
-    def press_space(self):
+    def press_space(self) -> bool:
         """正面から狙われていれば反応し、それ以外では通常攻撃を始める。"""
         if not self.can_act(self.player):
             return False
@@ -278,7 +283,7 @@ class BattleSession:
             return self.react()
         return self._start_attack_input()
 
-    def _start_attack_input(self):
+    def _start_attack_input(self) -> bool:
         if self.reaction_only:
             if not self.press_attack():
                 return False
@@ -289,7 +294,7 @@ class BattleSession:
         self.notify('通常攻撃')
         return True
 
-    def _can_counter_step(self, enemy):
+    def _can_counter_step(self, enemy: BattleActor) -> bool:
         """2マス先の敵に対し、間の1マスだけ踏み込めるか判定する。"""
         x, y = self.position(self.player)
         dx, dy = self.player.direction
@@ -298,7 +303,7 @@ class BattleSession:
         nx, ny = x + dx, y + dy
         return self.world.can_step(x, y, nx, ny) and self.world.actors[ny][nx] is None
 
-    def reaction_target(self):
+    def reaction_target(self) -> BattleActor | None:
         """主人公の正面から届く未使用の攻撃を、命中予定時刻と敵ID順に選ぶ。"""
         player = self.player
         counter_cells = self.attack_cells(player, player.attacks['weak'])
@@ -309,14 +314,14 @@ class BattleSession:
                 continue
             if not self._threatens_player(enemy):
                 continue
-            if (phase == 2 and self.position(enemy) not in counter_cells
+            if (phase == 1 and self.position(enemy) not in counter_cells
                     and not self._can_counter_step(enemy)):
                 continue
             candidates.append(enemy)
         return min(candidates, key=lambda enemy: (enemy.action.impact_at, enemy.actor_id),
                    default=None)
 
-    def react(self):
+    def react(self) -> bool:
         """最初のSpace押下で対象の攻撃に対する反応を確定する。"""
         if not self.can_act(self.player):
             return False
@@ -324,10 +329,13 @@ class BattleSession:
         if enemy is None:
             return False
         action = enemy.action
-        reaction = ('attack', 'evade', 'counter', 'gap')[self.reaction_phase(enemy)]
-        if reaction == 'attack':
-            if not self._start_attack_input():
+        reaction = ('retaliate', 'counter', 'evade')[self.reaction_phase(enemy)]
+        if reaction == 'retaliate':
+            if not self.attack(self.player, 'weak'):
                 return False
+            self._interrupt_attack(self.player)
+            action.started_ms = self.time_ms + self.retreat_ms - sum(action.spec.phases_ms[:2])
+            self.notify('攻撃をかわされた！ 敵が反撃する')
         elif reaction == 'evade':
             self.notify('回避待ち')
         elif reaction == 'counter':
@@ -337,50 +345,49 @@ class BattleSession:
                 if not self.world.move_actor(self.player.entity, *self.player.direction).moved:
                     return False
                 self._record_move(self.player, before, self.motion['duration_ms'])
-            self.evade_count += 1
             damage = max(self.settings['minimum_damage'], spec.damage - enemy.defense)
             self._apply_hits([(self.player, enemy, damage, False, False, True, False)])
-        else:
-            self.notify('間で押した：効果なし')
         action.reaction = reaction
         return True
 
-    def notify(self, message):
+    def notify(self, message: str) -> None:
         self.message, self.message_at = message, self.time_ms
 
-    def can_act(self, actor):
+    def can_act(self, actor: BattleActor) -> bool:
         return (not self.finished and actor.hp > 0 and actor.action is None
                 and self.time_ms >= actor.dodge_until - 1e-7)
 
-    def set_guard(self, held, delay_ms=0):
+    def set_guard(self, held: bool, delay_ms: float = 0) -> None:
         if not isinstance(delay_ms, (int, float)) or not isfinite(delay_ms) or delay_ms < 0:
             raise ValueError('防御の開始待ちは有限の0以上の数値が必要です')
         self.guard_held = bool(held)
         self.guard_at = self.time_ms + delay_ms
 
     @property
-    def guarding(self):
+    def guarding(self) -> bool:
         return self.guard_held and self.time_ms >= self.guard_at - 1e-7 and self.can_act(self.player)
 
-    def face(self, direction):
+    def face(self, direction: GridPoint) -> None:
         if direction not in DIRECTIONS:
             raise ValueError('向きは上下左右です')
         if self.can_act(self.player):
             self.player.direction = direction
 
-    def attack(self, actor, attack_name='weak'):
+    def attack(self, actor: BattleActor, attack_name: str = 'weak') -> bool:
         if attack_name not in actor.attacks:
             raise ValueError(f'未定義の攻撃です: {attack_name}')
         if not self.can_act(actor):
             return False
         if actor is not self.player and self.time_ms < actor.ready_at - 1e-7:
             return False
+        if actor is self.player:
+            self.counter_motion = None
         actor.cycle += 1
         actor.action = BattleAction(actor.attacks[attack_name], self.time_ms, actor.cycle)
         actor.target = None
         return True
 
-    def press_attack(self):
+    def press_attack(self) -> bool:
         """Space押下で溜め動作へ入り、離すまで自動再発動を許可しない。"""
         if self.held_attack_cycle is not None:
             return False
@@ -389,7 +396,7 @@ class BattleSession:
         self.held_attack_cycle = self.player.cycle
         return True
 
-    def release_attack(self, tap_ms):
+    def release_attack(self, tap_ms: int) -> bool:
         """短押しは通常攻撃。溜め途中の解放はYAMLの指定に従う。"""
         positive(tap_ms, 'attack_tap_ms')
         action = self.player.action
@@ -400,24 +407,22 @@ class BattleSession:
         if self.phase(self.player) >= 2:
             return True  # 発動後は解放しても攻撃・残心をやり切る。
         elapsed = self.time_ms - action.started_ms
-        if elapsed < tap_ms:
+        policy = self.settings['charge_input']['release_policy']
+        if elapsed < tap_ms or policy == 'weak':
             self.player.action = None
             started = self.attack(self.player, 'weak')
             if started and self.reaction_only:
                 self.notify('弱攻撃')
             return started
-        policy = self.settings['charge_input']['release_policy']
         if policy == 'finish':
             return True
         self.player.action = None
-        if policy == 'weak':
-            return self.attack(self.player, 'weak')
         if policy == 'cancel':
             self.notify('溜め失敗：発動前にSpaceを離した')
             return True
         raise ValueError('未知の溜め解除ルールです')
 
-    def cancel_attack_input(self):
+    def cancel_attack_input(self) -> None:
         """フォーカス喪失時、未発動の押しっぱなしだけを解除する。"""
         action = self.player.action
         if action and action.cycle == self.held_attack_cycle and self.phase(self.player) < 2:
@@ -425,7 +430,8 @@ class BattleSession:
             self.notify('入力解除：溜めを中止')
         self.held_attack_cycle = None
 
-    def attack_cells(self, actor, spec=None):
+    def attack_cells(self, actor: BattleActor, spec: BattleAttack | None = None) -> list[GridPoint]:
+        """壁までの床を返す。敵の攻撃は味方の手前まで届く。"""
         spec = actor.action.spec if spec is None and actor.action else spec
         if spec is None:
             return []
@@ -436,15 +442,17 @@ class BattleSession:
             cell = x + dx * n, y + dy * n
             if not self.world.in_bounds(*cell) or self.world.terrain[cell[1]][cell[0]] != Tile.FLOOR:
                 break
+            if actor is not self.player and isinstance(self.world.actors[cell[1]][cell[0]], Enemy):
+                break
             result.append(cell)
         return result
 
-    def _record_move(self, actor, before, duration):
+    def _record_move(self, actor: BattleActor, before: GridPoint, duration: int) -> None:
         actor.move_serial += 1
         actor.move_from, actor.move_at, actor.move_duration = before, self.time_ms, duration
         actor.ready_at = self.time_ms + duration
 
-    def move(self, actor, direction):
+    def move(self, actor: BattleActor, direction: GridPoint) -> bool:
         if direction not in DIRECTIONS:
             raise ValueError('通常移動は上下左右の1マスだけです')
         if not self.can_act(actor):
@@ -459,14 +467,15 @@ class BattleSession:
             self._record_move(actor, before, duration)
         return result.moved
 
-    def select_evade_target(self, frontal=True, unused=True, stationary=False):
+    def select_evade_target(self, frontal: bool = True, unused: bool = True,
+                            stationary: bool = False) -> BattleActor | None:
         """狙われている攻撃から発動時刻・距離・ID順に選ぶ。技術回避は正面限定。"""
         player_position = self.position(self.player)
         phase_key = 'stationary_phases' if stationary else 'frontal_phases' if frontal else 'arrow_phases'
-        phases = self.settings['evasion'][phase_key]
+        phases = {PHASE_KEYS.index(phase) for phase in self.settings['evasion'][phase_key]}
         candidates = []
         for enemy in self.enemies:
-            if enemy.hp <= 0 or not enemy.action or self.phase(enemy) not in [PHASE_KEYS.index(p) for p in phases]:
+            if enemy.hp <= 0 or not enemy.action or self.phase(enemy) not in phases:
                 continue
             if (self.player.actor_id in enemy.action.hit_ids or enemy.action.suppressed):
                 continue
@@ -481,7 +490,7 @@ class BattleSession:
             candidates.append((enemy.action.active_at, abs(dx) + abs(dy), enemy.actor_id, enemy))
         return min(candidates, key=lambda item: item[:3])[3] if candidates else None
 
-    def evade(self, kind, direction=None):
+    def evade(self, kind: str, direction: GridPoint | None = None) -> bool:
         """Q/E/Shiftは正面の敵の攻撃ごとに1回。矢印回避は別管理。"""
         actor = self.player
         if not self.can_act(actor) or (kind != 'stationary' and self.time_ms < actor.ready_at - 1e-7):
@@ -529,7 +538,7 @@ class BattleSession:
         self.notify(f'{target.actor_id}番の攻撃を{step_name}')
         return True
 
-    def move_player(self, direction):
+    def move_player(self, direction: GridPoint) -> bool:
         """矢印のみ。狙われていれば方向回避、それ以外は通常移動。"""
         if direction not in DIRECTIONS:
             raise ValueError('矢印は上下左右です')
@@ -537,10 +546,10 @@ class BattleSession:
             return self.evade('arrow', direction)
         return self.move(self.player, direction)
 
-    def _targets(self, actor):
+    def _targets(self, actor: BattleActor) -> list[BattleActor]:
         return self.enemies if actor is self.player else [self.player]
 
-    def _finish_actions(self):
+    def _finish_actions(self) -> None:
         for actor in self.actors:
             if actor.action and self.phase(actor) < 0:
                 self.used_evades.discard((actor.actor_id, actor.action.cycle))
@@ -550,19 +559,34 @@ class BattleSession:
                 if actor is not self.player:
                     actor.think_at = self.time_ms + actor.profile['wait_ms']
 
-    def _point_towards(self, actor, target):
+    def _point_towards(self, actor: BattleActor, target: GridPoint) -> GridPoint:
         x, y = self.position(actor)
         dx, dy = target[0] - x, target[1] - y
         if dx == dy == 0:
             return actor.direction
         return ((1 if dx > 0 else -1), 0) if abs(dx) >= abs(dy) else (0, (1 if dy > 0 else -1))
 
-    def _track_attacks(self):
+    def _track_attacks(self) -> None:
         for enemy in self.enemies:
             if enemy.hp > 0 and enemy.action and self.phase(enemy) in enemy.action.spec.tracking_phases:
                 enemy.direction = self._point_towards(enemy, self.position(self.player))
 
-    def _enemy_decisions(self):
+    def _ally_blocks_player(self, enemy: BattleActor, player_position: GridPoint) -> bool:
+        """プレイヤーと同じ列にいる味方が間に入っているかを調べる。"""
+        x, y = self.position(enemy)
+        px, py = player_position
+        if x != px and y != py:
+            return False
+        dx, dy = self._point_towards(enemy, player_position)
+        for n in range(1, abs(px - x) + abs(py - y)):
+            cx, cy = x + dx * n, y + dy * n
+            if self.world.terrain[cy][cx] != Tile.FLOOR:
+                return False
+            if isinstance(self.world.actors[cy][cx], Enemy):
+                return True
+        return False
+
+    def _enemy_decisions(self) -> None:
         """同時刻の判断は開始時の占有を参照し、移動先をID順に予約する。"""
         occupied = {self.position(a) for a in self.actors if a.hp > 0}
         reserved = set()
@@ -575,6 +599,8 @@ class BattleSession:
             spec = enemy.attacks[key]
             enemy.think_at = self.time_ms + profile['observe_ms']
             player_position = self.position(self.player)
+            if self._ally_blocks_player(enemy, player_position):
+                continue
             if profile['behavior'] == 'bait_and_punish':
                 pphase = self.phase(self.player)
                 if pphase in (0, 1, 2):
@@ -607,21 +633,21 @@ class BattleSession:
             if self.move(enemy, direction):
                 reserved.add(destination)
 
-    def _is_in_front(self, actor, observer):
+    def _is_in_front(self, actor: BattleActor, observer: BattleActor) -> bool:
         ax, ay = self.position(actor)
         ox, oy = self.position(observer)
         dx, dy = ax - ox, ay - oy
         fx, fy = observer.direction
         return dx * fy - dy * fx == 0 and dx * fx + dy * fy > 0
 
-    def _is_side(self, attacker, defender):
+    def _is_side(self, attacker: BattleActor, defender: BattleActor) -> bool:
         ax, ay = self.position(attacker)
         dx, dy = self.position(defender)
         vx, vy = ax - dx, ay - dy
         dot = vx * defender.direction[0] + vy * defender.direction[1]
         return dot <= 0 if self.settings['evasion']['side_includes_back'] else dot == 0
 
-    def _resolve_hits(self):
+    def _resolve_hits(self) -> None:
         """開始状態から候補を集める。同時命中は反映順に依存させない。"""
         candidates = []
         for actor in self.actors:
@@ -637,6 +663,8 @@ class BattleSession:
                     self.guarded_attacks.discard(token)
                     self.avoided_attacks.add(token)
                     self.evade_count += 1
+                    self.last_evade_at = self.time_ms
+                    self.last_evade_direction = other.direction
                     self.notify(f'その場回避成功！ {actor.actor_id}番の攻撃を見切った')
                     continue
                 if (other.hp > 0 and other.actor_id not in actor.action.hit_ids
@@ -661,7 +689,7 @@ class BattleSession:
             suppressed.add(loser.actor_id)
             if any(a is loser for a, _ in candidates):
                 self.notify('かち合い負け' if loser is player else f'{enemy.actor_id}番の敵とのかち合い勝ち')
-        results = []
+        results: list[HitResult] = []
         for actor, other in candidates:
             if actor.actor_id in suppressed or actor.action.suppressed:
                 continue
@@ -682,7 +710,7 @@ class BattleSession:
             self._resolve_hit_priority(results)
         self._apply_hits(results)
 
-    def _resolve_hit_priority(self, results):
+    def _resolve_hit_priority(self, results: list[HitResult]) -> None:
         """強攻撃の溜めを被弾で中断し、相互射程の攻撃は先着を優先する。"""
         hits = {(actor.actor_id, other.actor_id) for actor, other, *_ in results}
         for actor, other, *_ in results:
@@ -698,7 +726,7 @@ class BattleSession:
                 continue
             self._interrupt_attack(other)
 
-    def _interrupt_attack(self, actor):
+    def _interrupt_attack(self, actor: BattleActor) -> None:
         action = actor.action
         action.suppressed = True
         action.interrupted = True
@@ -707,11 +735,13 @@ class BattleSession:
         self.guarded_attacks.discard((actor.actor_id, action.cycle))
         action.started_ms = self.time_ms - sum(action.spec.phases_ms[:3])
 
-    def _apply_hits(self, results):
+    def _apply_hits(self, results: list[HitResult]) -> None:
         for actor, other, damage, side, recovery, counter, guarded in results:
             if actor.action is not None:
                 actor.action.hit_ids.add(other.actor_id)
             other.hp = max(0, other.hp - damage)
+            other.last_hit_at = self.time_ms
+            other.last_hit_direction = actor.direction
             self.events.append({'at': self.time_ms, 'attacker': actor.actor_id,
                                 'target': other.actor_id, 'damage': damage,
                                 'side': side, 'recovery': recovery, 'counter': counter, 'guarded': guarded})
@@ -725,6 +755,10 @@ class BattleSession:
             if counter:
                 self.counter_count += 1
                 self._interrupt_attack(other)
+                if actor is self.player and actor.action is None:
+                    spec = actor.attacks['weak']
+                    visual = BattleAction(spec, self.time_ms - sum(spec.phases_ms[:2]), actor.cycle)
+                    self.counter_motion = visual, actor.direction
             label = ('防御！ ' if guarded else '') + ('カウンター成功・攻撃中断！ ' if counter else '')
             label += ('側面・' if side else '') + ('残心に反撃' if recovery else '命中')
             self.notify(f'{actor.name} → {other.name}：{label} {damage}ダメージ')
@@ -736,7 +770,7 @@ class BattleSession:
                 self.guarded_attacks = {key for key in self.guarded_attacks if key[0] != enemy.actor_id}
                 self.avoided_attacks = {key for key in self.avoided_attacks if key[0] != enemy.actor_id}
 
-    def _next_event(self, target):
+    def _next_event(self, target: float) -> float:
         times = [target]
         if self.guard_held and self.guard_at > self.time_ms + 1e-7:
             times.append(self.guard_at)
@@ -760,7 +794,7 @@ class BattleSession:
                     times.append(when)
         return min(times)
 
-    def step(self, delta_ms):
+    def step(self, delta_ms: float) -> None:
         if not isinstance(delta_ms, (int, float)) or not isfinite(delta_ms) or delta_ms < 0:
             raise ValueError('経過時間は有限の0以上の数値が必要です')
         target = self.time_ms + delta_ms
@@ -772,3 +806,5 @@ class BattleSession:
             if self.time_ms >= target - 1e-7 or self.finished:
                 break
             self.time_ms = self._next_event(target)
+        if self.finished:
+            self._finished_elapsed_ms += target - self.time_ms

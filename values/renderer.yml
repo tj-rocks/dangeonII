@@ -1,5 +1,4 @@
 move_animation:
-  duration_ms: 90
   demo_dodge_duration_ms: 80
 tile_width: 64
 tile_height: 32
@@ -236,16 +235,217 @@ battle:
   timeline: [420, 45, 132, 24]
   controls_origin: [20, 532]
   feedback_origin: [20, 503]
+  attack_step_tiles: 0.5
+  hit_flash:
+    duration_ms: 240
+    interval_ms: 60
+    color: [255, 245, 215]
+    retreat_tiles: 0.25
+    waist_sink_pixels: 3
+  evade_effect:
+    duration_ms: 220
+    retreat_tiles: 0.5
+    retreat_peak: 0.35
+    waist_sink_pixels: 8
+    color: [134, 236, 219]
+    size_pixels: [90, 38]
+    height_pixels: 28
+    spread_pixels: 9
+    strokes: [[12, 2, 12], [16, -5, 8]]
+  player_sprite:
+    outfit: pilgrim_armor
+    outfits:
+      pilgrim_armor:
+        parts: {body: pilgrim_armor, hair: pilgrim_armor}
+        strike_upper:
+          front: assets/characters/man/attack/pilgrim_armor_front_05_upper.png
+          back: assets/characters/man/attack/pilgrim_armor_back_05_upper.png
+    phase_frames:
+      SE: [front/combat/01, front/combat/02, front/combat/03, front/combat/03]
+      NE: [back/combat/right/01, back/combat/right/02, back/combat/right/03, back/combat/right/04]
+      NW: [back/combat/left/01, back/combat/left/02, back/combat/left/03, back/combat/left/04]
+    flip_sources: {SW: SE}
+    charge_blink: {interval_ms: 100, dim_alpha: 80}
+    one_handed_sword:
+      enabled: true
+      blade_length_pixels: 22
+      blade_color: [166, 196, 216]
+      edge_color: [231, 245, 251]
+      handle_color: [77, 48, 36]
+      guard_color: [190, 142, 64]
+      slash_effect:
+        enabled: false
+        duration_ms: 100
+        radius_pixels: 32
+        width_pixels: 15
+        height_scale: 0.82
+        angles_degrees: [-155, -13]
+        color: [255, 236, 181]
+        edge_color: [255, 250, 225]
+      angles_degrees: [-16, -100, 70]
+      walk:
+        angle_degrees: -5
+        mirror_angle_folders: [back]
+        hand_anchors:
+          front: {'01': [15, 82], '02': [15, 82], '03': [13, 81], '04': [13, 81]}
+          back: {'01': [14, 88], '02': [14, 88], '03': [17, 88], '04': [17, 88]}
+      arm_part: left_arm
+      arm_part_overrides: {SW: right_arm, NW: right_arm}
+      arm_frame_overrides: {NW: 1}
+      arm_behind_body: [SW, NW]
+      free_arm_rotation:
+        NW: {part: left_arm, shoulder: [21, 55], degrees: -14}
+      drawn_strikes:
+        SE:
+          image: assets/characters/man/attack/front_05_upper.png
+          legs: front/05
+          legs_offset_y: 0
+          arm: assets/characters/man/attack/front_05_arm.png
+          flip: false
+          arm_behind_body: false
+          shoulder: [21, 55]
+          hand: [13, 80]
+        SW:
+          image: assets/characters/man/attack/front_05_upper.png
+          legs: front/02
+          legs_offset_y: 9
+          arm: assets/characters/man/attack/front_05_arm.png
+          flip: true
+          arm_behind_body: false
+          shoulder: [43, 55]
+          hand: [51, 80]
+        NW:
+          image: assets/characters/man/attack/back_05_upper.png
+          legs: back/05
+          legs_offset_y: 0
+          arm: assets/characters/man/attack/back_05_arm.png
+          flip: false
+          arm_behind_body: true
+          shoulder: [44, 49]
+          hand: [37, 77]
+        NE:
+          image: assets/characters/man/attack/back_05_upper.png
+          legs: back/04
+          legs_offset_y: -4
+          arm: assets/characters/man/attack/back_05_arm.png
+          flip: true
+          arm_behind_body: true
+          shoulder: [20, 49]
+          hand: [27, 77]
+      step_frame: 2
+      plant_at: 0.35
+      swing_end_at: 0.82
+      lean_waist_y: 88
+      ready_lean_pixels: 3
+      step_lean_pixels: 6
+      body_lean_excluded_directions: [SE, SW, NW, NE]
+      arm_angles_degrees: [0, -140, -25]
+      drawn_arm_angles_degrees: [0, 0, 0]
+      forward_arm_angles_degrees: {SE: -90, SW: -90}
+      forward_arm_blend: 0.35
+      weak_swing:
+        angles_degrees: [-16, 8]
+        arm_angles_degrees: [-48, -32]
+        drawn_arm_angles_degrees: [0, 0, 0]
+      direction_tuning:
+        SE:
+          blade_length_pixels: 30
+          walk: {angle_degrees: -5}
+          angles_degrees: [-16, -100, 70]
+          arm_angles_degrees: [0, -140, -25]
+          drawn_arm_angles_degrees: [0, 0, 0]
+          weak_swing:
+            angles_degrees: [12, 180]
+            arm_angles_degrees: [-47, -32]
+            drawn_arm_angles_degrees: [-65, -92, 65]
+        SW:
+          blade_length_pixels: 24
+          walk: {angle_degrees: -5}
+          angles_degrees: [-16, -100, 70]
+          arm_angles_degrees: [0, -140, -25]
+          drawn_arm_angles_degrees: [0, 0, 0]
+          weak_swing:
+            angles_degrees: [147, 27]
+            arm_angles_degrees: [-67, -32]
+            drawn_arm_angles_degrees: [21, -145, 5]
+        NW:
+          blade_length_pixels: 24
+          walk: {angle_degrees: -5}
+          angles_degrees: [-16, -100, 70]
+          arm_angles_degrees: [0, -140, -25]
+          drawn_arm_angles_degrees: [0, 0, 0]
+          weak_swing:
+            angles_degrees: [147, 27]
+            arm_angles_degrees: [-67, -32]
+            drawn_arm_angles_degrees: [21, -145, 5]
+        NE:
+          blade_length_pixels: 24
+          walk: {angle_degrees: -5}
+          angles_degrees: [-16, -100, 70]
+          arm_angles_degrees: [0, -140, -25]
+          drawn_arm_angles_degrees: [0, 0, 0]
+          weak_swing:
+            angles_degrees: [147, 27]
+            arm_angles_degrees: [-67, -32]
+            drawn_arm_angles_degrees: [-21, 145, -5]
+      left_facing: [SW, W, NW]
+      shoulder_anchors:
+        SE: [23, 55]
+        SW: [21, 51]
+        NE: [49, 57]
+        NW: [44, 49]
+      hand_anchors:
+        SE: [15, 82]
+        SW: [13, 78]
+        NE: [53, 85]
+        NW: [37, 77]
 player_sprite:
   enabled: true
-  directory: assets/characters/hero_v2_animation_4frames/final4
-  canvas: [176, 176]
-  display_size: [88, 88]
-  foot_anchor: [88, 150]
+  display_size: [34, 68]
   scale: 1
   initial_direction: SE
-  direction_map: {N: NE, NE: NE, E: SE, SE: SE, S: SE, SW: SW, W: SW, NW: NW}
   animation:
     enabled: true
-    frame_count: 4
-    frame_duration_ms: {idle: 180, walk: 100}
+  parts:
+    directory: assets/characters/man
+    canvas: [64, 128]
+    feet_anchor: [32, 124]
+    draw_order: [right_arm, left_leg, right_leg, body, left_arm, head, eyes, hair]
+    draw_order_by_folder:
+      front: [right_arm, left_leg, right_leg, body, left_arm, head, eyes, hair]
+      back: &back_draw_order [right_arm, right_leg, left_leg, body, left_arm, head, eyes, hair]
+      back/combat/left: *back_draw_order
+      back/combat/right: *back_draw_order
+    leg_parts: [right_leg, left_leg]
+    combat_leg_sources:
+      front/combat:
+        flip: false
+        frames: {'01': front/01, '02': front/02, '03': front/05}
+      back/combat/left:
+        flip: false
+        frames: {'01': back/01, '02': back/02, '03': back/05, '04': back/01}
+      back/combat/right:
+        flip: true
+        frames: {'01': back/01, '02': back/04, '03': back/04, '04': back/01}
+    part_prefixes:
+      right_arm: standard
+      left_leg: standard
+      right_leg: standard
+      body: adventures
+      left_arm: standard
+      head: standard
+      eyes: standard
+      hair: standard
+    combat_hair_sources:
+      back/combat/left: {frame: back/01, flip: false}
+      back/combat/right: {frame: back/01, flip: true}
+    walk_upper_body:
+      parts: [right_arm, body, left_arm, head, eyes, hair]
+      shared_parts: [body]
+      shared_folders: [front, back]
+    frames:
+      walk:
+        SE: [front/01, front/02, front/03, front/04]
+        SW: [back/01, back/02, back/03, back/04]
+    walk_flip_sources: {SW: SE, NE: SW}
+    direction_map: {N: SW, NE: SE, E: SE, SE: SE, S: SE, SW: SW, W: SW, NW: SW}

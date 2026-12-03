@@ -1,9 +1,8 @@
 """Sprite integration: projected facing and exact occlusion shape."""
 import pygame
 import pytest
-from pathlib import Path
 from system.configuration import load_settings
-from system.renderer import PlayerSprites, DungeonRenderer
+from system.renderer import DungeonRenderer, PlayerSprites
 from system.dungeon import Player
 
 
@@ -33,11 +32,11 @@ def test_snapshot_matches_visible_sprite_pixels_and_excludes_shadow(renderer):
     renderer._draw_actor(Player(),160,120)
     rect,original,shape=renderer._player_visibility_snapshot(160,120)
     image=renderer.player_sprites.images[renderer.player_sprites.direction]
-    assert rect == pygame.Rect(116,45,88,88)
-    for y in range(88):
-        for x in range(88):
+    assert rect == pygame.Rect(143,54,34,68)
+    for y in range(rect.height):
+        for x in range(rect.width):
             assert bool(shape.get_at((x,y)).a) == bool(image.get_at((x,y)).a)
-    assert renderer.player_sprites.rect(160,120).move(44,75).topleft == (160,120)
+    assert renderer.player_sprites.rect(160,120).move(17,66).topleft == (160,120)
 
 
 def test_partial_offscreen_sprite_snapshot_is_clipped(renderer):
@@ -49,15 +48,44 @@ def test_partial_offscreen_sprite_snapshot_is_clipped(renderer):
 
 def test_idle_walk_frames_and_silhouettes_advance_together(renderer):
     sprites = renderer.player_sprites
-    for moving, action, duration in ((False, 'idle', 180), (True, 'walk', 100)):
+    player = load_settings('player.yml')
+    for moving, action, duration in (
+        (False, 'idle', player['idle']['breathing']['frame_duration_ms']),
+        (True, 'walk', player['walk']['breathing']['frame_duration_ms']['dungeon']),
+    ):
         sprites.update(1000, moving)
         assert sprites.action == action and sprites.frame_index == 0
         sprites.update(1000 + duration, moving)
-        assert sprites.frame_index == 1
-        assert sprites.images['SE'] is sprites.frames[action]['SE'][1]
-        assert sprites.shapes['SE'] is sprites.masks[action]['SE'][1]
-        sprites.update(1000 + duration * 4, moving)
+        next_index = 1 % sprites.frame_counts[action]
+        assert sprites.frame_index == next_index
+        assert sprites.images['SE'] is sprites.frames[action]['SE'][next_index]
+        assert sprites.shapes['SE'] is sprites.masks[action]['SE'][next_index]
+        sprites.update(1000 + duration * sprites.frame_counts[action], moving)
         assert sprites.frame_index == 0
     sprites.update(2000, False)
     assert sprites.action == 'idle' and sprites.frame_index == 0
     assert sprites.direction == 'SE'
+
+
+@pytest.mark.parametrize(('direction', 'source', 'flipped'), [
+    ('SE', 'SE', False),
+    ('SW', 'SE', True),
+    ('NW', 'SW', False),
+    ('NE', 'SW', True),
+])
+def test_game_and_preview_share_the_current_parts(renderer, direction, source, flipped):
+    config = load_settings('renderer.yml')['player_sprite']['parts']
+    offsets = load_settings('player.yml')['walk']['breathing']['offsets_y']
+    preview = DungeonRenderer(renderer.screen, preview_walk=True).player_sprites
+    game = renderer.player_sprites
+    for index, filename in enumerate(config['frames']['walk'][source]):
+        actual = game.frames['walk'][direction][index]
+        original = PlayerSprites._compose_layered_frame(config, filename, tuple(config['canvas']), walk_offsets=offsets)
+        expected = pygame.transform.scale(original, actual.get_size())
+        if flipped:
+            expected = pygame.transform.flip(expected, True, False)
+        assert pygame.image.tobytes(actual, 'RGBA') == pygame.image.tobytes(expected, 'RGBA')
+        assert pygame.image.tobytes(actual, 'RGBA') == pygame.image.tobytes(
+            preview.frames['walk'][direction][index], 'RGBA'
+        )
+    assert game.frames['idle'][direction][0] is game.frames['walk'][direction][0]
