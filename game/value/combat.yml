@@ -1,0 +1,253 @@
+battle:
+  # 各技の reach は、攻撃側の正面に届く最大マス数（1以上の整数）。
+  # 壁で射程が途切れ、敵の攻撃は味方にも遮られる。Spaceの受付は敵が使用中の技の reach、
+  # カウンターは player.attacks.weak.reach と、2マス先への1マス踏み込みを使う。
+  initial_scene: duo
+  minimum_damage: 1
+  player:
+    name: 主人公
+    hp: 24
+    defense: 0
+    attacks:
+      weak:
+        name: 弱攻撃
+        phases_ms:
+          prepare: 20
+          charge: 10
+          attack: 160
+          recovery: 500
+        damage: 3
+        recovery_bonus: 2
+        reach: 1
+        tracking_phases: []
+        impact_delay_ms: 0
+      charged:
+        name: 溜め攻撃
+        phases_ms:
+          prepare: 180
+          charge: remaining_hold
+          attack: 220
+          recovery: 1000
+        damage: 6
+        recovery_bonus: 2
+        reach: 2
+        tracking_phases: []
+        impact_delay_ms: 0
+  enemy_profiles:
+    brute:
+      name: 大振り
+      hp: 8
+      defense: 1
+      behavior: approach_and_attack
+      observe_ms: 800
+      move_ms: 650
+      wait_ms: 1400
+      approach_steps: 2
+      attack_sequence:
+      - weak
+      - strong
+      attacks:
+        weak:
+          name: 小振り
+          phases_ms:
+            prepare: 800
+            charge: 1200
+            attack: 490
+            recovery: 1800
+          damage: 2
+          recovery_bonus: 2
+          reach: 2
+          tracking_phases: []
+          impact_delay_ms: 360
+        strong:
+          name: 大振り
+          phases_ms:
+            prepare: 1100
+            charge: 1700
+            attack: 610
+            recovery: 2400
+          damage: 4
+          recovery_bonus: 2
+          reach: 2
+          tracking_phases: []
+          impact_delay_ms: 450
+    counter_hunter:
+      name: 隙待ち
+      hp: 7
+      defense: 1
+      behavior: bait_and_punish
+      observe_ms: 240
+      move_ms: 240
+      wait_ms: 1000
+      approach_steps: 1
+      attack_sequence:
+      - weak
+      - strong
+      attacks:
+        weak:
+          name: 差し込み
+          phases_ms:
+            prepare: 100
+            charge: 160
+            attack: 380
+            recovery: 1300
+          damage: 2
+          recovery_bonus: 2
+          reach: 1
+          tracking_phases: []
+          impact_delay_ms: 300
+        strong:
+          name: 追撃
+          phases_ms:
+            prepare: 400
+            charge: 600
+            attack: 460
+            recovery: 1900
+          damage: 4
+          recovery_bonus: 2
+          reach: 1
+          tracking_phases: []
+          impact_delay_ms: 360
+    tracker:
+      name: 追従
+      hp: 9
+      defense: 1
+      behavior: approach_and_attack
+      observe_ms: 700
+      move_ms: 550
+      wait_ms: 1300
+      approach_steps: 2
+      attack_sequence:
+      - weak
+      - strong
+      attacks:
+        weak:
+          name: 追従突き
+          phases_ms:
+            prepare: 1100
+            charge: 1200
+            attack: 490
+            recovery: 1800
+          damage: 2
+          recovery_bonus: 2
+          reach: 2
+          tracking_phases:
+          - prepare
+          impact_delay_ms: 360
+        strong:
+          name: 追従強打
+          phases_ms:
+            prepare: 1400
+            charge: 1600
+            attack: 610
+            recovery: 2500
+          damage: 4
+          recovery_bonus: 2
+          reach: 2
+          tracking_phases:
+          - prepare
+          impact_delay_ms: 450
+  evasion:
+    side_includes_back: false
+  scene_order:
+  - practice
+  - duo
+  - mixed
+  scenes:
+    practice:
+      name: 1体練習
+      map: &id001
+      - '#############'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#...........#'
+      - '#############'
+      player:
+        position:
+        - 5
+        - 5
+        direction:
+        - 1
+        - 0
+      enemies:
+      - profile: brute
+        position:
+        - 8
+        - 5
+        direction:
+        - -1
+        - 0
+        delay_ms: 1600
+    duo:
+      name: 2体で位置取り
+      map: *id001
+      player:
+        position:
+        - 5
+        - 5
+        direction:
+        - 1
+        - 0
+      enemies:
+      - profile: brute
+        position:
+        - 8
+        - 5
+        direction:
+        - -1
+        - 0
+        delay_ms: 1800
+      - profile: brute
+        position:
+        - 5
+        - 8
+        direction:
+        - 0
+        - -1
+        delay_ms: 3600
+    mixed:
+      name: 3体・応用
+      map: *id001
+      player:
+        position:
+        - 5
+        - 5
+        direction:
+        - 1
+        - 0
+      enemies:
+      - profile: brute
+        position:
+        - 8
+        - 5
+        direction:
+        - -1
+        - 0
+        delay_ms: 1800
+      - profile: counter_hunter
+        position:
+        - 5
+        - 8
+        direction:
+        - 0
+        - -1
+        delay_ms: 3600
+      - profile: tracker
+        position:
+        - 3
+        - 3
+        direction:
+        - 1
+        - 0
+        delay_ms: 5000
+  reaction:
+    retreat_ms: 120
+  charge_input:
+    release_policy: weak
+    hold_ms: 1200

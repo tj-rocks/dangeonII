@@ -1,0 +1,12 @@
+defaults: {body: adventures, hair: standard, face: standard, armor_color: original}
+aliases:
+  body: {adventurer: adventures}
+  hair: {tousled: standard}
+armor_colors:
+  pilgrim_armor:
+    source_hue: 0
+    hue_radius: 14
+    min_saturation: 45
+    min_value: 18
+    choices:
+      blue: 218

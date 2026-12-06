@@ -1,0 +1,67 @@
+"""前後の素材と色設定から主人公・NPCの見た目を組み立てる。"""
+
+from pathlib import Path
+
+import pygame
+
+from game.system.configuration import SETTINGS_DIR, load_settings
+
+
+class CharacterAppearance:
+    def __init__(self, parts: dict) -> None:
+        self.parts = parts
+        self.config = load_settings('character_appearance.yml')
+        root = SETTINGS_DIR.parent / Path(parts['directory'])
+        self.options = {}
+        for part in ('body', 'hair'):
+            sides = [
+                {path.stem.removesuffix('_01') for path in (root / part / side).glob('*_01.png')}
+                for side in ('front', 'back')
+            ]
+            default = self.config['defaults'][part]
+            shared = sides[0] & sides[1]
+            if default not in shared:
+                raise ValueError(f'{part}: 前後の既定素材が見つかりません')
+            self.options[part] = [default, *sorted(shared - {default})]
+
+    def colors(self, body: str) -> list[str]:
+        palette = self.config['armor_colors'].get(body)
+        return ['original', *palette['choices']] if palette else ['original']
+
+    def resolve(self, saved: dict | None) -> dict[str, str]:
+        result = dict(self.config['defaults'])
+        if saved:
+            for part, options in self.options.items():
+                value = saved.get(part)
+                value = self.config['aliases'][part].get(value, value)
+                if value in options:
+                    result[part] = value
+            color = saved.get('armor_color')
+            if color in self.colors(result['body']):
+                result['armor_color'] = color
+        return result
+
+    def sprite_parts(self, choice: dict[str, str]) -> dict:
+        options = self.resolve(choice)
+        parts = {**self.parts, 'outfit_parts': {key: options[key] for key in self.options}}
+        if options['armor_color'] != 'original':
+            palette = self.config['armor_colors'][options['body']]
+            parts['body_tint'] = {**palette, 'target_hue': palette['choices'][options['armor_color']]}
+        return parts
+
+    @staticmethod
+    def tint_body(image: pygame.Surface, palette: dict) -> None:
+        """布の赤系の画素だけを色相置換し、明暗と透過を引き継ぐ。"""
+        for y in range(image.get_height()):
+            for x in range(image.get_width()):
+                color = image.get_at((x, y))
+                if not color.a:
+                    continue
+                hue, saturation, value, _ = color.hsva
+                distance = abs((hue - palette['source_hue'] + 180) % 360 - 180)
+                if (distance <= palette['hue_radius'] and saturation >= palette['min_saturation']
+                        and value >= palette['min_value']):
+                    alpha = color.a
+                    color.hsva = (palette['target_hue'], saturation, value, 100)
+                    color.a = alpha
+                    image.set_at((x, y), color)
