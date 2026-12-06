@@ -29,51 +29,127 @@ python main.py
 ```
 
 Windowsでの仮想環境有効化は`.venv\Scripts\activate`です。
-画面に表示されたキーで操作します。初期設定は矢印キーで移動、Escで終了です。
+画面に表示されたキーで操作します。初期設定は矢印キーで移動、Escで終了です。`game/value/setting.yml` の `dungeon.zoom` で探索画面の倍率を調整できます。画面左上の操作表示のサイズと、ウィンドウの大きさはそのままです。
 
 ## テスト
 
 ```bash
-python -m pip install -r tests/requirements-dev.txt
+python -m pip install -r test/requirements-dev.txt
 
-# 回帰用（CI対象）
-python -m pytest -c tests/pytest.ini tests/regression -v
+# 通常・CI用（ユースケースと基本回帰）
+python -m pytest -c test/pytest.ini test/use_cases test/regression -v
 
 # 全数用
-python -m pytest -c tests/pytest.ini tests -v
+python -m pytest -c test/pytest.ini test -v
 ```
 
 ## 構成
 
 ```text
-main.py                  起動とゲームループ
-system/
-  operate.py             キー設定と入力
-  renderer.py            描画と移動アニメーション
-  dungeon/dungeon.py     マップ・配置・移動ルール・生成
-  savedata/savedata.py   現在地などの保存
-  logs/tracing.py        ログ
-  configuration.py      YAML読み込み
-values/                  ゲーム・操作・描画の設定とセーブデータ
-tests/                   回帰用・全数用テスト
-docs/class_methods.md    クラス・メソッドの役割一覧
+main.py                         起動コマンドの入口
+game/
+  main.py                       探索のゲームループ
+  assets/                       ゲーム用の画像素材
+  system/
+    operate.py                  キー設定と入力
+    renderer.py                 描画と移動アニメーション
+    character_appearance.py     主人公・NPCの外見素材
+    gameplay/
+      exploration.py            主人公の探索の進行
+      dungeon/                  地形と移動、生成、初期配置
+      combat/                   戦闘ルールと固定試遊シーン
+      enemy/                    敵の行動選択
+    configuration.py            YAML読み込み
+    logs/                       ログ
+  save/
+    save_logic.py               保存と読み込み
+    savedata.yml                主人公・NPCの外見などのセーブ
+  value/                        ゲームと描画の設定
+tool/                           キャラメイク、武器調整、階段診断
+test/                           自動テスト
+tmp_sprites/                    Aseprite原稿
+docs/                           設計とクラス・メソッド一覧
 ```
 
-設定は`values/setting.yml`、`values/operate.yml`、`values/renderer.yml`で変更します。
-`values/savedata.yml`は起動時にダンジョン滞在フラグを保存するため更新されます。
-ログファイルは`system/logs/game.log`へ出力され、起動ごとに上書きされます。
+設定は`game/value/setting.yml`、`game/value/operate.yml`、`game/value/renderer.yml`で変更します。
+`game/save/savedata.yml`は起動時にダンジョン滞在フラグを保存するため更新されます。
+ログファイルは`game/system/logs/game.log`へ出力され、起動ごとに上書きされます。
 
-詳しくは[役割一覧](docs/class_methods.md)、[テスト手順](tests/README.md)、[開発ルール](AGENTS.md)を参照してください。
+詳しくは[役割一覧](docs/class_methods.md)、[テスト手順](test/README.md)、[開発ルール](AGENTS.md)を参照してください。
 仮想環境・キャッシュ・実行ログ・ローカルのバックアップZIPはGit管理に含めません。
 
 
 ## 階段の見え方を判定する
 
 ```bash
-python tools/check_stairs.py --seeds 0 1 42
+python tool/check_stairs.py --seeds 0 1 42
 ```
 
 生成結果は変えず、壁の透過・主人公を除いた状態で踏み面の可視率を測ります。
 `artifacts/stair_visibility/`にseed別JSON、番号付き全体画像、見えにくい階段の拡大画像を出します。
-赤は完全に隠れる、黄は可視率が閾値未満、緑は閾値以上です。既定の閾値は35%で、`values/stair_visibility.yml`から変更できます。
+赤は完全に隠れる、黄は可視率が閾値未満、緑は閾値以上です。既定の閾値は35%で、`game/value/stair_visibility.yml`から変更できます。
 これは描画順に沿った画素の計測です。プレイヤーが階段だと認識できるかは画像で確認し、段差をなくす基準を決めます。地形の平坦化はまだ行いません。
+
+
+## 地形パターンの切り替え
+
+`game/value/setting.yml`の`dungeon.pattern`を書き換えて起動します。階層の対応表は不要です。
+
+```yaml
+dungeon:
+  pattern: flat_maze
+```
+
+| 指定名 | 地形 |
+|---|---|
+| `flat_maze` | 平坦な迷宮 |
+| `elevated_maze` | 立体迷宮（既存の`generation_mode`も使用） |
+| `open_plaza` | 開けた広場 |
+| `terraces` | 段丘 |
+| `sky_walkways` | 空中回廊 |
+| `islands_and_bridges` | 島と橋 |
+| `obstacle_hall` | 大部屋と障害物 |
+| `narrow_labyrinth` | 細道の迷路 |
+
+解説とパターン別の調整は`game/value/dungeon_patterns.yml`にあります。共通の広さ・区画数・サイズ・seed等は従来の`game/value/setting.yml`を使います。`obstacle_hall`では区画数とサイズを障害物の個数とサイズに使います。`terraces`では標高候補を高い順に帯状に配置し、帯の幅はマップ幅（south指定時は高さ）から算出します。
+
+高低差なしのパターンも高さ配列を持ち、`flat_elevation`の同じ標高を使います。空白は歩けず、落下しません。壁のない地形では外周に空白の余白を確保します。階層ごとのパターン指定と階層切り替えは未実装です。
+
+### 戦闘の試遊
+
+```bash
+.venv/bin/python main.py --combat-demo
+```
+
+通常起動は、キャラメイクで保存した主人公で生成ダンジョンを探索します。設定した距離の平床に敵が湧き、矢印で移動、Spaceで攻撃・回避・カウンターができます。Xは直接攻撃を始め、現在の設定では1.2秒長押しすると強攻撃になります。敵を倒した後も同じマップで探索を続けられます。主人公から上下左右の距離で20マスを超えた敵は消え、空いた枠には通常の増援間隔の2.5秒後に近くのスライムが1体湧きます。敵を倒した場合は、最後の撃破から3秒以上空けて増援を出します。上限は `game/value/enemies.yml` の `encounter.respawn` の基準値に、階層の深さに応じた増加数を足して決めます。通常起動は深さ0から始まります。同ファイルの `encounter` で出現と反応の距離を調整します。初期配置と増援は、主人公から同じ高さの床を歩いて10〜15マスの空き床を使います。敵は同じ高さで主人公との上下左右の距離が6マス以内になると動き始めます。出現候補がない場合は増援の次の機会を待ちます。`--combat-demo`は固定の戦闘マップを35度振った見下ろし視点で起動し、保存データは変更しません。
+
+戦闘試遊の回転角は `game/value/renderer.yml` の `battle.map_rotation_degrees` で調整できます。
+
+十字キーで4方向に移動し、Spaceで正面へ攻撃します。正面の敵から攻撃を受ける範囲にいるときは、敵の所作に応じた反応になります。
+
+| 敵の動き | Spaceの反応 |
+|---|---|
+| 構え | 敵がこちらの攻撃をかわして反撃 |
+| 溜め | 敵は即座に斬撃へ進み、主人公は回避を始める |
+| 斬撃 | 命中前に1回押すとカウンター |
+| 残心 | 短押しで弱攻撃、長押しで強攻撃 |
+
+Spaceで反応する対象は、主人公の正面にいて攻撃が届く敵。カウンターは斬撃の命中前に受け付ける。溜め中に回避を選んだ場合は、その攻撃には回避を続ける。複数の候補では命中予定の早い敵を優先する。通常攻撃が互いに届くときは、実際に先に命中した側が相手の攻撃を中断し、同時なら相打ちになる。
+
+短押しはSpaceを離すと弱攻撃に入り、試遊では30ms後に判定が出ます。長押しは1.2秒で強攻撃が発動します。短押しの受付時間（現在180ms）を過ぎて溜め切る前に離すと中断します。溜め中に被弾した場合も中断します。
+
+カウンターは主人公の弱攻撃が届けばその場で成立する。正面2マス先の敵には、間のマスへ通常移動できる場合に限って1マス踏み込む。壁や段差、別の敵で塞がっていれば踏み込めない。
+
+回避またはカウンターの後、Spaceをいったん離し、最初の押下から230ms以内にもう一度押すと、後ろの空き平床へ1マスバックステップします。回避だけなら半マス引いて元へ戻ります。Spaceで回避を始めてから半マス引くまでは他の敵の攻撃も回避します。Shiftを押しながら方向キーを1回押すと、その場で向きだけを変えます。押し直しの受付が切れるか、Shiftを離した時点で向きが変わります。受付内に同じ方向キーをもう1回押すと、元の向きのまま空き平床へ1マスステップします。Shiftステップには無敵時間がありません。最初に押した方向キーだけをダブルタップの受付対象にし、ステップ中は着地まで次の操作を受け付けません。ダブルタップ受付中は対応するキーだけを受け付けます。受付終了後も行動中であれば、新しいキー入力は行動が終わるまで受け付けません。通常攻撃の入力では、ダブルタップすると正面の空き平床へダッシュし、着地後に弱攻撃を出します。ダブルタップの受付時間は `game/value/setting.yml` の `battle_input.double_tap_ms` で共通です。ダッシュとバックステップの距離は `game/value/player.yml` の `combat_movement` で調整できます。
+
+F1〜F3で練習シーンを切り替え、Rで再挑戦、Escで終了します。F5/F6で戦闘試遊を減速・加速できます。初期速度は0.5倍で、主人公の各段階は画面上部のタイムラインで確認できます。速度の候補と初期値は`game/value/setting.yml`の`battle_playtest`で調整できます。
+
+振りかぶりと間の合計時間は、各技の溜め時間に `game/value/combat.yml` の `battle.reaction.windup_fraction` を掛けた値です。その末尾の `battle.reaction.gap_fraction`（現在33%）を間に割り当てます。敵が攻撃を始めるとその攻撃への反応受付が閉じます。
+
+## 主人公の描画素材
+
+ゲーム本編は `game/assets/characters/man` のパーツを `game/value/renderer.yml` の設定で合成します。
+
+`python main.py --character-maker` で主人公とNPCの髪・胴装備・配色を選び、4方向の待機・歩行を確認できます。**Player** の **Save** は次回のダンジョン起動に反映されます。**NPC** ではIDを入力して **Save** すると、同じIDで後から開けます。保存済みNPCは **Browse saved NPCs** で選べます。
+
+戦闘時の剣の長さと剣・腕の角度は、`python -m tool.sword_tuner` で4方向それぞれをプレビューしながら調整できます。**Linked** では4方向をまとめて調整し、**Individual** では選んだ方向だけを調整できます。**Screen hand** の Auto / Left / Right で、選んだ向きについて画面から見た持ち手を指定できます。手動指定中の斬撃・残心は、選んだ腕を分割パーツから描きます。**Sword layer** の Auto / Top / Bottom で、同じ向きの剣を腕と身体に対してどこに重ねるかも選べます。**Save** で変更した値を `game/value/renderer.yml` の `direction_tuning` に反映します。腕の角度は待機・構え・溜め・斬撃・残心で調整できます。溜めでは構えと同じ腕と手元を使います。剣の角度は所作ごとに保存され、Arm offsetで構えからの腕角度の差を調整できます。Strikeの腕と剣の角度はWeakとChargedで共通で、Chargedには剣跡が出ます。斬撃・残心では手描きの攻撃コマから分けた腕を回し、剣も手元に追従します。

@@ -1,0 +1,18 @@
+bindings:
+  move_up: up
+  move_down: down
+  move_left: left
+  move_right: right
+  quit: escape
+battle:
+  reaction: space
+  step_modifiers: [left shift, right shift]
+  exploration_attack: x
+  slower: f5
+  faster: f6
+  restart: r
+  scenes:
+  - f1
+  - f2
+  - f3
+  attack_tap_ms: 180

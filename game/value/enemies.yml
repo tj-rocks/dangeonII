@@ -1,0 +1,15 @@
+initial:
+  - name: スライム
+
+encounter:
+  enemy_profile: brute
+  spawn_min_distance_tiles: 10
+  spawn_radius_tiles: 15
+  activate_radius_tiles: 6
+  despawn_distance_tiles: 20
+  respawn:
+    delay_ms: 2500
+    defeat_cooldown_ms: 3000
+    enemy_name: スライム
+    base_max_alive: 5
+    extra_per_depth: 1

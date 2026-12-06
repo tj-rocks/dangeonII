@@ -1,0 +1,29 @@
+hit_stun_ms: 160  # 被弾後に新しい攻撃を出せない時間。0で無効
+combat_movement:
+  dash_tiles: 1
+  backstep_tiles: 1
+
+walk:
+  duration_ms: 90  # 1マスの移動時間。短いほど速い
+  preview_duration_ms: 200
+  breathing:
+    frame_duration_ms: {dungeon: 45, preview: 100, battle: 45}
+    offsets_y:  # 原寸のドット数。正の値で上半身が下がる
+      front: {'03': 5, '04': 5}
+      back: {'03': 5, '04': 5}
+
+idle:
+  breathing:
+    frame_duration_ms: 280
+    squash_pixels: 1  # 原寸のドット数。0で呼吸による伸縮を止める
+
+attack:
+  prepare:
+    crouch_pixels: 5
+  charge:
+    crouch_pixels: 5
+  strike:
+    # 足元を支点に回転。残心でも同じ角度を使う
+    tilt_degrees: {SE: 15, SW: -15, NW: -15, NE: 15}
+  recovery:
+    crouch_pixels: 0

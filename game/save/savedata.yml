@@ -1,0 +1,5 @@
+dungeon: true
+character:
+  body: adventurer
+  face: standard
+  hair: tousled

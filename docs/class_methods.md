@@ -9,12 +9,13 @@
 | ファイル | 担当 |
 |---|---|
 | `main.py` | 起動・各機能の接続・ゲームループ |
-| `system/dungeon/dungeon.py` | 地形・配置・移動ルール・自動生成 |
-| `system/operate.py` | キー設定・押下状態・移動指示 |
-| `system/renderer.py` | 座標変換・描画・移動アニメーション・壁の透過 |
-| `system/configuration.py` | YAMLの共通読み込み |
-| `system/savedata/savedata.py` | 現在地など、プレイ中に変わる状態の保存 |
-| `system/logs/tracing.py` | ログ出力・メソッド呼び出しの記録 |
+| `game/system/gameplay/dungeon/dungeon.py` | 地形・配置・敵ID・移動ルール・自動生成 |
+| `game/system/gameplay/combat/` | Player側と敵側の行動権、敵の同時移動予約と競合解決 |
+| `game/system/operate.py` | キー設定・押下状態・移動指示 |
+| `game/system/renderer.py` | 座標変換・描画・移動アニメーション・壁の透過 |
+| `game/system/configuration.py` | YAMLの共通読み込み |
+| `game/save/save_logic.py` | 現在地など、プレイ中に変わる状態の保存 |
+| `game/system/logs/tracing.py` | ログ出力・メソッド呼び出しの記録 |
 
 座標の正本はDungeon内の2次元配列です。座標指定は`(x, y)`、配列参照は`[y][x]`です。
 キャラクター自体には座標を持たせません。Rendererの小数座標は描画専用で、論理座標を書き換えません。
@@ -22,7 +23,7 @@
 階段は床の半段とは別の`StairBlock`で、1ブロックが標高を1マスつなぎます。階段マスの高さ配列は中央の標高を保持します。
 ダンジョンの階層番号（将来の0〜99F）とは別の値です。現在の高台の下には入れません。
 
-入力は`system/operate.py`、描画は`system/renderer.py`、マップ本体は`system/dungeon/`に置いています。
+入力は`game/system/operate.py`、描画は`game/system/renderer.py`、マップ本体は`game/system/gameplay/dungeon/`に置いています。
 Rendererは自動生成処理を呼びません。同じDungeonデータを作れば、街・固定マップにも利用できます。
 現在、街や固定マップのロード機能自体は未実装です。
 
@@ -31,14 +32,12 @@ Rendererは自動生成処理を呼びません。同じDungeonデータを作�
 ```mermaid
 flowchart TD
     A[main: イベント取得] --> B[Operate.track_event: 押下状態を記録]
-    B --> C{MoveAnimation.is_active: 移動中か}
-    C -->|移動中ではない| D[Operate.move_held]
-    D --> E[Operate.handle_event]
-    E --> F[Dungeon.move_player / move_actor]
+    B --> C[Operate.held_direction: 移動方向を取得]
+    C --> D[Exploration.move: 次回移動時刻を確認]
+    D --> F[Dungeon.move_player / move_actor]
     F --> G{移動成功か}
     G -->|成功| H[MoveAnimation.start]
-    C -->|移動中| I[DungeonRenderer.draw]
-    G -->|失敗または入力なし| I
+    G -->|入力なし・待機中・失敗| I[DungeonRenderer.draw]
     H --> I
     I --> J[MoveAnimation.position: 描画位置を補間]
     J --> K[壁面・キャラ・透過を描画]
@@ -53,17 +52,17 @@ flowchart TD
 |---|---|---|
 | `main(log_detail)` | 設定・ログ・Pygameを初期化。地形生成、初期配置、入力、移動開始、描画、FPS制御、終了を接続する | `None` |
 
-`log_detail=None`ならYAMLの設定値を使用します。`generation_mode`が`classic`なら従来の`DungeonGenerator`、`descent`なら`DescentDungeonGenerator`、`mixed`なら起動時に2方式から抽選します。生成・初期配置が成功した後、`SaveData.enter_dungeon()`で現在地フラグを保存します。移動アニメーション中もキー解放・終了は処理し、次のマスへの移動は到着後に開始します。階層移動階段へ到達した場合は`MoveResult.level_stair`を検知してログへ記録します。実際の次階層生成・切り替えは未実装です。
+`log_detail=None`ならYAMLの設定値を使用します。`setting.yml`の`dungeon.pattern`と`dungeon_patterns.yml`を`PatternDungeonGenerator`へ渡し、指定パターンの生成・初期配置を行います。`elevated_maze`では従来の`generation_mode`（`classic`・`descent`・`mixed`）も使用します。他のパターンは`generation_mode`に依存しません。生成・初期配置成功後に`SaveData.enter_dungeon()`で現在地フラグを保存します。移動アニメーション中もキー解放・終了を処理し、次の移動は到着後に開始します。階層階段への到達はログへ記録し、実際の階層切り替えは行いません。
 
-## system/dungeon/dungeon.py
+## game/system/gameplay/dungeon/dungeon.py
 
 ### データの型
 
 | 型 | 役割・保持する値 |
 |---|---|
-| `Tile` | 地形の識別子。`FLOOR=0`、`WALL=1` |
+| `Tile` | 地形の識別子。`FLOOR=0`、`WALL=1`、`VOID=2`（床が存在せず移動不可、描画しない空白） |
 | `Player` | プレイヤーの名前。座標は持たない |
-| `Enemy` | 敵の名前。座標は持たない |
+| `Enemy` | 敵の名前。座標とフロア内IDはDungeonで管理する |
 | `Item` | アイテムの名前。座標は持たない |
 | `MoveResult` | 移動結果。`moved`（成否）、`reason`（理由）、`item`（取得物または`None`）、`level_stair`（到達した階層階段または`None`） |
 | `StairBlock` | 専用の階段ブロック。下端標高`base_height`と上り方向`up_direction`を持ち、上端は下端＋1マス |
@@ -75,11 +74,10 @@ flowchart TD
 |---|---|---|
 | `__init__(width, height)` | 指定サイズの地形・配置配列を作る。初期地形は全て床 | `None` |
 | `width` / `height` | マップの幅・高さを読む | 整数 |
-| `terrain` | 床・壁の配列を読む。内部を直接変更できないようコピーを返す | 2次元配列 |
+| `terrain` | 床・壁・空白の配列を読む。内部を直接変更できないようコピーを返す | 2次元配列 |
 | `actors` | プレイヤー・敵の配置を読む。空きは`None`。配列はコピー | 2次元配列 |
 | `items` | アイテム配置を読む。空きは`None`。配列はコピー | 2次元配列 |
 | `elevations` | 各床・階段中央の高さを0.5マス単位の整数で読む。配列はコピー | 2次元配列 |
-| `stair_axes` | 階段ブロックから軸を導出する。`x`・`y`・階段でない場所は`None` | 2次元配列 |
 | `stair_blocks` | 各マスの専用階段ブロックを読む。空きは`None`、配列はコピー | 2次元配列 |
 | `level_stairs` | 階層移動階段の開口部を読む。空きは`None`、配列はコピー | 2次元配列 |
 | `floor_height(x, y)` | 指定マスの高さを通常のマス単位へ変換する | `float` |
@@ -94,7 +92,7 @@ flowchart TD
 | `_check_bounds(x, y)` | 範囲外なら`ValueError`を送出する | `None` |
 | `position_of(entity)` | 配列から指定オブジェクトの位置を探す。未配置ならエラー | `(x, y)` |
 | `player_position` | プレイヤーの現在の論理座標を読む | `(x, y)`、未配置なら`None` |
-| `set_tile(x, y, tile)` | 地形を変更する。配置物のあるマスを壁にはできない | `None` |
+| `set_tile(x, y, tile)` | 地形を変更する。配置物のあるマスを壁・空白にはできない。床以外へ変更すると標高・標高用階段・階層階段を解除する | `None` |
 | `place(entity, x, y)` | 床に配置する。二重配置やプレイヤーの複数配置などを拒否する | `None` |
 | `move_player(dx, dy)` | 配置済みプレイヤーの移動を`move_actor`へ委譲する | `MoveResult` |
 | `move_actor(actor, dx, dy)` | 上下左右1マスの移動を検証し、移動元・先の配列を更新する | `MoveResult` |
@@ -119,7 +117,7 @@ flowchart TD
 
 `room`は高さを持つ部屋、`run`は入口から通常通路への中心線、`protected`は階段・踊り場と壁際の予約範囲、`area`は通路幅を含む進入部分、`stair_area`は階段を置いてよい座標です。全て部屋の採用前に決めます。後から置く部屋も、既存の計画と衝突できません。`DungeonGenerator.entrance_plans`には採用した全区画の計画が部屋と同じ順番で入ります。
 
-### DungeonGenerator：地形生成と初期配置
+### generation.py の DungeonGenerator：地形生成と初期配置
 
 | メソッド | 役割 | 戻り値 |
 |---|---|---|
@@ -144,7 +142,7 @@ flowchart TD
 `StairPlacementError`は区画配置・階段用の空間不足・接続不成立を表す`ValueError`の派生クラスです。
 seedを固定すると区画・標高・階段・初期配置を再現できます。
 
-### DescentDungeonGenerator：区画を下っていく別の生成方式
+### generation.py の DescentDungeonGenerator：区画を下っていく別の生成方式
 
 `descent_generation`の設定を使います。希望マップサイズを`limits`の20〜100へ補正し、標高も8〜20かつ1区画5マス以上に収まる偶数へ補正します。標高差2なら20×20は4×4区画で標高8→6→4→2、100×100は10×10区画で20→18→…→2です。部屋の幅・高さは`room_coverage`からそれぞれ独立に選ぶ割合で変えます。1.0なら区画外周1マスを除くほぼ全面を部屋にし、広い区画には重ならない場合のみ小部屋も置きます。5〜7マスの狭い区画は幅1通路と小部屋・接続点にします。区画間は到達済み区画の境界からランダムに伸ばす全域木でつなぎ、`minimum_branches`個以上の3方向以上の分岐を保証します。標高境界の低い側に差分と同じ数の`StairBlock`を連ねます。高い床が北・西、低い床が東・南になるため、段差は見える側に限られます。同じXYに床を重ねず、既存の`Dungeon`と`DungeonRenderer`を使います。次階層への階段は最も低い標高の主部屋に置きます。
 
@@ -159,7 +157,7 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 `directions`は`east`（左から右）、`south`（奥から手前）、`corner`（左奥から右手前）から抽選します。`corner`では区画の行番号と列番号の和を最後の標高帯で止めます。`generation_mode: mixed`は、従来方式と下降方式の両方を起動ごとに使います。下降方式の`seed`を固定すると部屋・通路・階段を再現できます。希望値と採用値は`main`でログに記録します。
 
-## system/operate.py
+## game/system/operate.py
 
 ### OperateSettings：操作設定
 
@@ -167,20 +165,24 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 | メソッド | 役割 | 戻り値 |
 |---|---|---|
-| `load()` | `values/operate.yml`を読み、`from_dict`へ渡す | `OperateSettings` |
+| `load()` | `game/value/operate.yml`を読み、`from_dict`へ渡す | `OperateSettings` |
 | `from_dict(data)` | キー名をキーコードへ変換し、不足・不正な名前・重複割り当てを拒否する | `OperateSettings` |
 
 ### Operate：キー入力から移動指示へ
 
 | メソッド | 役割 | 戻り値 |
 |---|---|---|
-| `__init__(dungeon, settings)` | 対象マップ、操作設定、方向ベクトル、押下中のキー一覧を準備する | `None` |
+| `__init__(settings)` | 操作設定、方向ベクトル、押下中のキー一覧を準備する | `None` |
 | `track_event(event)` | 押下・解放を記録する。フォーカスを失ったら押下状態を解除 | `None` |
-| `move_held()` | 押下中のキーのうち最後に押した方向を`handle_event`へ渡す | `MoveResult`、入力なしなら`None` |
+| `held_direction` | 押下中のキーのうち最後に押した方向を返す | 方向ベクトル、入力なしなら`None` |
 | `is_quit_event(event)` | ウィンドウを閉じる操作、または設定された終了キーか確認する | `bool` |
-| `handle_event(event)` | 移動キーのKEYDOWNを方向へ変換して`Dungeon.move_player`を呼ぶ。座標・取得物のログも出す | `MoveResult`、対象外なら`None` |
 
-## system/renderer.py
+## game/system/gameplay/exploration.py
+
+- `Exploration.__init__`は主人公の探索中のマップと1マスの移動時間を受け取る。`move`は入力から受け取った方向を`Dungeon.move_player`に渡し、成功時だけ次回移動時刻を更新する。描画は返った移動結果を受けて補間を始める。
+- `Exploration._start_battle`は生成済みのマップと配置済みキャラを戦闘へ渡す。`step`は戦闘時間を進め、`take_move`は通常移動と踏み込みを一度だけ描画へ伝える。敵が全滅した後は同じマップの通常移動を使う。
+
+## game/system/renderer.py
 
 ### MoveAnimation：描画専用の移動補間
 
@@ -201,14 +203,14 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 | `_prepare_fade_mask(dungeon)` | 補間済みプレイヤー位置に円形マスクを配置する | `None` |
 | `map_to_screen(x, y, dungeon, elevation)` | 整数または小数のマップ座標を、高さとカメラを考慮した画面座標へ変換する | ピクセル座標 |
 | `_diamond(cx, cy)` | 床タイルのひし形の4頂点を計算する | 頂点のリスト |
-| `wall_faces(terrain, x, y)` | 床の隣が壁または範囲外になっている境界を列挙する。床同士・壁内部には面を作らない | `(方向名, dx, dy)`のリスト |
+| `wall_faces(terrain, x, y)` | 床の隣が壁または範囲外になっている境界を列挙する。床同士・壁内部・空白との境界には壁面を作らない | `(方向名, dx, dy)`のリスト |
 | `_wall_profiles(terrain, elevations, stairs)` | 各壁面の両端の床標高を求める。階段は方向と下端・上端から傾斜を計算し、地形が同じ間は結果を再利用する | 壁面座標・方向ごとの両端標高 |
 | `_wall_join_posts(profiles)` | 別の床マスの2壁面が同じ標高で直角に接する角を特定する。`_wall_ends`と共有の頂点照合で計算・キャッシュ | `(x, y, 標高, 奥行き, 透過対象, 左端判定)`のタプル列 |
 | `_draw_wall_join_post(cx, cy, elevation, fade, left_corner=False)` | 別マス間の角へ設定幅の細い柱を重ねる。各段・支持部は壁色、上端は天面色とし、壁と同じ透過を使う | `None` |
 | `_paint_wall_post(target, cx, cy, elevation, side)` | 柱本体の各段・支持部と、壁より高い丸い柱頭を共通描画する。壁の段境界を保ち、追加の高さは上段へ加える | `None` |
 | `_draw_post_cap(target, cx, cy, side)` | 円形の柱頭を斜めから見た楕円と厚みを描く。同じ床の角・別マス間の角で共用 | `None` |
 | `_draw_wall_face(cx, cy, direction, dx, dy, endpoint_heights=(0, 0), exposed_ends=(), support_depths=(0, 0), cap_ends=())` | 境界の両端標高から薄い2段の壁面と細い天端を描く。階段沿いは上端・段の境目も斜めになる。接続する角の天端は縦の輪郭に揃える。南・東の手前面だけ円形透過を適用 | `None` |
-| `_draw_actor(actor, cx, cy)` | プレイヤー・敵の仮の図形、影、識別文字を描く | `None` |
+| `_draw_actor(actor, cx, cy, pose, color)` | プレイヤー・敵の描画、影、識別文字を描く | `None` |
 | `_draw_floor(cx, cy, raised, parity, elevation=0, cliff_edges=())` | 地上・段床の上面を色分けして描く | `None` |
 | `_draw_stair_block(x, y, block, dungeon)` | 1マス高の専用階段を複数の踏み段と側面で描く。段数はYAMLで指定 | `None` |
 | `_draw_level_stair(cx, cy, stair)` | 床下へ続く階層移動階段の暗い開口部と踏み段を描く。設定は`level_stairs`から読む | `None` |
@@ -223,28 +225,28 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 `MoveAnimation.height()`も一般的な高さ補間用に残していますが、現在のプレイヤー描画は地形の傾斜を優先します。
 壁の2段は維持し、床の側面（高台の土台）とダンジョンの壁は別の描画として扱います。
 
-## system/configuration.py
+## game/system/configuration.py
 
 | 関数 | 役割 | 戻り値 |
 |---|---|---|
-| `load_settings(filename)` | プロジェクトの`values/`からYAMLを安全に読み込む。最上位が辞書でなければエラー | `dict` |
+| `load_settings(filename)` | プロジェクトの`game/value/`からYAMLを安全に読み込む。最上位が辞書でなければエラー | `dict` |
 
 実行ディレクトリには依存しません。設定不足をコード内の既定値で補う機能はありません。
 
-## system/savedata/savedata.py
+## game/save/save_logic.py
 
 ### SaveData：現在地などの保存
 
-保存先は`values/savedata.yml`。現在の内容は`dungeon: true`だけです。街への移動・階層の保存・現在地による操作切り替えは未実装です。
+保存先は`game/save/savedata.yml`。ダンジョン滞在フラグと主人公・NPCの外見を保存します。街への移動・階層の保存・現在地による操作切り替えは未実装です。
 
 | メソッド | 役割 | 戻り値 |
 |---|---|---|
-| `__init__(path)` | 保存先を指定する。省略時はプロジェクトの`values/savedata.yml` | `None` |
+| `__init__(path)` | 保存先を指定する。省略時はプロジェクトの`game/save/savedata.yml` | `None` |
 | `load()` | 保存したマッピングを読む。未作成なら空の辞書。不正な形式ならエラー | `dict` |
 | `enter_dungeon()` | 既存のキーを残しつつ`dungeon`を`true`にして保存する | `None` |
 | `_save(data)` | 同じフォルダの一時ファイルにYAMLを書き、保存先を置換する | `None` |
 
-## system/logs/tracing.py
+## game/system/logs/tracing.py
 
 ### DetailLogger：重大度と詳細度の制御
 
@@ -260,7 +262,7 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 | 関数 | 役割 | 戻り値 |
 |---|---|---|
-| `configure_logging(detail)` | 詳細度と出力形式を設定。ターミナルと`system/logs/game.log`へ出す。ファイルは起動ごとに上書き | `None` |
+| `configure_logging(detail)` | 詳細度と出力形式を設定。ターミナルと`game/system/logs/game.log`へ出す。ファイルは起動ごとに上書き | `None` |
 | `reset_trace_calls()` | 呼び出しログの重複抑制状態をリセットする | `None` |
 | `begin_trace_frame()` | フレーム開始を記録。前フレームと今フレームの呼び出しを比較できる状態にする | `None` |
 | `trace_method(method, detail)` | 呼び出し開始・引数・戻り値・例外を記録するラッパーを作る。元の戻り値・例外は呼び出し元へ伝える | ラッパー関数 |
@@ -274,23 +276,23 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 | 変更したいこと | 設定・実装 |
 |---|---|
-| キー割り当て | `values/operate.yml` → `OperateSettings` |
-| 現在ダンジョンにいるか | `values/savedata.yml`の`dungeon` → `SaveData` |
-| 画面サイズ・FPS・ログ初期値 | `values/setting.yml` → `main()` |
-| マップ寸法・区画数・定型サイズ・通路幅・壁厚・seed | `values/setting.yml` → `DungeonGenerator` |
-| 区画の標高・隣接確率・通路標高 | `values/setting.yml`の`section_elevations`・`adjacent_probability`・`corridor_elevation` |
+| キー割り当て | `game/value/operate.yml` → `OperateSettings` |
+| 現在ダンジョンにいるか | `game/save/savedata.yml`の`dungeon` → `SaveData` |
+| 画面サイズ・FPS・ログ初期値 | `game/value/setting.yml` → `main()` |
+| マップ寸法・区画数・定型サイズ・通路幅・壁厚・seed | `game/value/setting.yml` → `DungeonGenerator` |
+| 区画の標高・隣接確率・通路標高 | `game/value/setting.yml`の`section_elevations`・`adjacent_probability`・`corridor_elevation` |
 | 高さ・階段・崖の移動制限 | `Dungeon.set_elevation()` / `set_stair_block()` / `can_step()` |
-| 階段ブロック内の描画上の踏み段数 | `values/renderer.yml`の`stairs.treads_per_block` |
-| 初期のプレイヤー名・敵名・アイテム名 | `values/setting.yml` → `DungeonGenerator.populate()` |
+| 階段ブロック内の描画上の踏み段数 | `game/value/renderer.yml`の`stairs.treads_per_block` |
+| 初期のプレイヤー名・敵名・アイテム名 | `game/value/setting.yml` → `DungeonGenerator.populate()` |
 | マス移動・衝突・取得ルール | `Dungeon.move_actor()` |
-| 長押し・キー解放・同時押し | `Operate.track_event()` / `move_held()` |
-| 移動アニメーションの速度 | `values/renderer.yml`の`move_animation` → `MoveAnimation` |
-| 床・キャラの色やサイズ | `values/renderer.yml` → `DungeonRenderer` |
-| 壁の段別の高さ・色 | `values/renderer.yml`の`wall_layers` |
-| 壁の見た目の薄さ | `values/renderer.yml`の`wall_cap_width_tiles` |
-| 円形透過の半径・柔らかさ・透明度 | `values/renderer.yml`の`wall_occlusion` |
+| 長押し・キー解放・同時押し | `Operate.track_event()` / `held_direction` |
+| 移動アニメーションの速度 | `game/value/player.yml`の`walk.duration_ms` → `MoveAnimation` |
+| 床・キャラの色やサイズ | `game/value/renderer.yml` → `DungeonRenderer` |
+| 壁の段別の高さ・色 | `game/value/renderer.yml`の`wall_layers` |
+| 壁の見た目の薄さ | `game/value/renderer.yml`の`wall_cap_width_tiles` |
+| 円形透過の半径・柔らかさ・透明度 | `game/value/renderer.yml`の`wall_occlusion` |
 
-テストの分類と実行コマンドは[tests/README.md](../tests/README.md)、開発ルールは[AGENTS.md](../AGENTS.md)を参照してください。
+テストの分類と実行コマンドは[test/README.md](../test/README.md)、開発ルールは[AGENTS.md](../AGENTS.md)を参照してください。
 
 階段の踏み面・縁・側面は、床と共通の`platform_even` / `platform_odd`・`grid`・`platform_side_left` / `platform_side_right`を使います。`stairs.treads_per_block`は現在2です。高い地形の画面外判定にも標高を加味します。
 
@@ -298,7 +300,7 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 ### 主人公が地形に隠れた場合
 
-`DungeonRenderer._player_visibility_snapshot(cx, cy)`は主人公描画直後の画素と頭・体の形を保存します（影は除外）。`_draw_occluded_player(snapshot)`は地形描画完了後に画素を比較し、後から覆われた部分だけに主人公色のシルエットを重ねます。見えている部分は変更しません。設定は`values/renderer.yml`の`player_occlusion.enabled`と`alpha`です。壁・床の当たり判定や透過対象の方向は変えません。
+`DungeonRenderer._player_visibility_snapshot(cx, cy, pose)`は主人公描画直後の画素と頭・体の形を保存します（影は除外）。`_draw_occluded_player(snapshot)`は地形描画完了後に画素を比較し、後から覆われた部分だけに主人公色のシルエットを重ねます。見えている部分は変更しません。設定は`game/value/renderer.yml`の`player_occlusion.enabled`と`alpha`です。壁・床の当たり判定や透過対象の方向は変えません。
 
 床側面の描画では、隣の階段の横面に出入口がない（`edge_height`が`None`）場合も標高0とは扱いません。階段上端（`base_height + 1`）まで地形があるものとして側面を短く描き、階段の踏み面への不要な重なりを減らします。横入り禁止の移動判定は維持します。これは最小の描画補正で、階段の細かな形状に合わせた側面分割は行っていません。
 
@@ -306,7 +308,7 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 `python main.py --debug-surfaces`で、その起動だけ面を色分けします。`main`の`debug_surfaces`引数が描画設定の診断フラグを有効にします。`DungeonRenderer._surface_color(kind, normal)`は通常表示では元の色、診断表示では`surface_debug.colors`の色を返します。壁＝ピンク、床側面＝オレンジ、階段側面＝紫、踏み面＝緑、床＝灰です。診断時だけ壁面の透過を止め、HUDに凡例を追加します。地形・配置・移動・描画順は変わりません。YAMLの`surface_debug.enabled`でも切り替えられます。
 
-## system/diagnostics/stair_visibility.py
+## tool/stair_visibility.py
 
 階段判定はゲーム起動と分け、地形生成・セーブデータに変更を加えません。
 
@@ -322,23 +324,23 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 | `save_overview(geometry, report, path, settings)` | 通常色のマップに判定番号・可視率を重ねる。閾値未満の階段は拡大画像も保存する | `None` |
 
 `DungeonRenderer.draw(..., show_hud=False)`は診断用にHUDを省きます。通常起動は従来通りHUDを表示します。
-`tools/check_stairs.py`の`main()`がseedごとの生成・判定・JSON/PNG出力を行います。設定は`values/stair_visibility.yml`です。
+`tool/check_stairs.py`の`main()`がseedごとの生成・判定・JSON/PNG出力を行います。設定は`game/value/stair_visibility.yml`です。
 可視率は「後の地形に上書きされずに残った踏み面画素数 / 階段単体を描いた直後の踏み面画素数」です。壁は不透明として測り、カメラ位置による透過や画面端による欠けは含めません。組単位の可視率は画素数で重み付けし、マス単位の結果もJSONへ残します。生成時の段差削除にはまだ接続していません。
 
 
-階段の接続側は`values/setting.yml`の`dungeon.generation.stair_sides`（現在`[east, south]`）で指定します。これは高い床から見た側です。低い床から高い床への候補ベクトルはeast→`(-1, 0)`、south→`(0, -1)`となります。部屋の横向き階段も、踏み段の向きではなく高い床への接続境界で判定します。部屋の標高は変更せず、許可側で移動できる配置だけを返します。平床間の段差も`cliff_sides`で制限します。
+階段の接続側は`game/value/setting.yml`の`dungeon.generation.stair_sides`（現在`[east, south]`）で指定します。これは高い床から見た側です。低い床から高い床への候補ベクトルはeast→`(-1, 0)`、south→`(0, -1)`となります。部屋の横向き階段も、踏み段の向きではなく高い床への接続境界で判定します。部屋の標高は変更せず、許可側で移動できる配置だけを返します。平床間の段差も`cliff_sides`で制限します。
 
 階段用の予約範囲は`DungeonGenerator._corridor_stair_area`で管理します。未生成の固定マップ検証では`None`とし、従来の階段接続も検証できます。自動生成では階段の必要マス数に加え、`stair_landing_length`の平らな踊り場を下端に取り、他の通路幅・横の壁際も考慮して合流を避けます。部屋を採用する前に高さから予約範囲を決め、他の部屋・計画と衝突する候補を却下します。`_layout_spacing`による生成後の間隔補正は削除しました。区画数や標高を黙って減らすことはありません。
 
 ### 移動中の床と主人公の描画順
 
 `DungeonRenderer.draw`は床・壁・側面を常に奥行き順で描きます。主人公の標高に合わせて床を先に描く方式は、階段の出入りで奥の壁の重なりまで切り替わるため使用しません。
-`_restore_player_over_floor(snapshot, cx, cy, cliff_edges=())`は、同じ高さの床が主人公の描画後に重なった場合、その床の塗りとマス目の範囲にある頭・体の画素だけを元に戻します。地形全体の描画順や、異なる標高の床・壁・段差側面による遮蔽は変えません。
+`_restore_actor_over_floor(snapshot, cx, cy, cliff_edges=())`は、同じ高さの床がキャラクターの描画後に重なった場合、その床の塗りとマス目の範囲にある頭・体の画素だけを元に戻します。`_marker_visibility_snapshot`は仮マーカーの頭と体を保存します。敵は同じ高さの床に対して足元の影も復元し、主人公の遮蔽シルエットには影を含めません。地形全体の描画順や、異なる標高の床・壁・段差側面による遮蔽は変えません。
 
 ### 標高の見分け方
 
 `_floor_color(raised, parity, elevation)`は標高に応じて床を明るくします。階段の踏み面も同じ計算を使います。`_cliff_edges(terrain, elevations, stairs, x, y)`は隣の床より高い境界を返し、`_draw_floor`が通常のマス目より太い縁取りを描きます。同標高の境界・壁との境界・階段上端につながる入口には線を追加しません。Playerの画素保護は縁取りの描画範囲にも対応します。描画順・地形・移動判定は変えません。
-調整値は`values/renderer.yml`の`elevation_style`です。基準標高1から1段ごとにRGBへ12を足し、加算上限36、縁取り幅3pxとしています。診断表示は従来の種類別色を優先します。
+調整値は`game/value/renderer.yml`の`elevation_style`です。基準標高1から1段ごとにRGBへ12を足し、加算上限36、縁取り幅3pxとしています。診断表示は従来の種類別色を優先します。
 
 ### 見えない側の平床間の段差を生成しない
 
@@ -362,7 +364,7 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 階段周囲の余白は`dungeon.generation.stair_clearance`（現在2マス）です。`_plan_entrance`は既存の予約範囲をこの値だけ広げ、入口から通常通路までの長さにも反映します。別の部屋・進入部・通路が階段や踊り場の近くへ寄ることを防ぎます。新しい描画・後補正処理は追加していません。
 
-角の縦柱は`values/renderer.yml`の`wall_corner_post`で切り替え・調整します。現在は`enabled: true`、柱幅13px、柱頭は`cap_width_pixels: 17`×`cap_depth_pixels: 8`の楕円、厚みは`cap_height_pixels: 3`です。`height_offset_pixels: 8`で壁より高くし、丸柱として描きます。画面上で左端になる柱は右隣の壁面と同じ`right`色に揃え、それ以外は`color_side: left`（縦方向の壁色）を使います。壁の各段と下側の支持面に同じ段の色を使い、壁面の共有頂点に沿って地面まで描きます。同じ床マスの角は`_draw_wall_corner`、別マスの壁が直角に接する角は`_wall_join_posts`で特定して`_draw_wall_join_post`で描きます。直線の継ぎ目・標高が一致しない接点・4面の交差には柱を追加しません。柱は接する壁面の後に奥行き順で描画し、円形透過も共有します。
+角の縦柱は`game/value/renderer.yml`の`wall_corner_post`で切り替え・調整します。現在は`enabled: true`、柱幅13px、柱頭は`cap_width_pixels: 17`×`cap_depth_pixels: 8`の楕円、厚みは`cap_height_pixels: 3`です。`height_offset_pixels: 8`で壁より高くし、丸柱として描きます。画面上で左端になる柱は右隣の壁面と同じ`right`色に揃え、それ以外は`color_side: left`（縦方向の壁色）を使います。壁の各段と下側の支持面に同じ段の色を使い、壁面の共有頂点に沿って地面まで描きます。同じ床マスの角は`_draw_wall_corner`、別マスの壁が直角に接する角は`_wall_join_posts`で特定して`_draw_wall_join_post`で描きます。直線の継ぎ目・標高が一致しない接点・4面の交差には柱を追加しません。柱は接する壁面の後に奥行き順で描画し、円形透過も共有します。
 
 角の天面は面取りでつなぎます。2方向の厚みを加算した外側頂点は作らず、各壁の外縁同士を三角形で結び、左右の角が尖って張り出すのを防ぎます。壁面・切り口・下側の支持面には変更しません。
 
@@ -371,3 +373,147 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 `_wall_cap_ends(profiles)`は、同じ標高の共有頂点から全ての壁辺が画面の同じ横方向へ伸びる角を返します。`_wall_ends`で開放端と一緒に計算・キャッシュし、`draw`から`_draw_wall_face`の`cap_ends`へ渡します。別々の床マスに属する壁が通路の開口部でつながる角も対象です。直線の継ぎ目は左右へ辺が続くので切りません。
 
 `_trim_wall_cap_end(points, boundary, keep_right)`は、接続する角や端面がカメラに向かない開放端で、天面を縦面の端点位置へ切り揃えます。斜めの天面も交点を補間し、縁だけが左右へ飛び出すのを防ぎます。開放端のうち端面が見える側は、既存の厚みを持つ切り口を維持します。
+
+
+### generation.py の PatternDungeonGenerator：起動時の地形パターン
+
+上位処理が選んだパターン名を含む設定を受け取り、既存と同じ`Dungeon`を返します。階層番号は扱いません。
+
+| メソッド | 役割 | 戻り値 |
+|---|---|---|
+| `__init__(world, definitions)` | ダンジョン設定とパターン定義をコピーして検証。未知のパターンや不足設定を拒否する | `None` |
+| `generate()` | seedを初期化し、パターンごとの生成を呼ぶ。壁なし地形の壁を空白へ変換し、全床への到達を検証。平床に初期位置と階層階段を確保する | `Dungeon` |
+| `_rooms(legacy)` | 平坦な部屋・通路、または既存のclassic/descent/mixedによる立体迷宮を生成する。島と橋は隣接確率と橋幅も適用する | `Dungeon` |
+| `_blank(filled)` | 外周の余白を確保し、内部が平床または未掘削の基礎マップを用意する | `Dungeon` |
+| `_terraces(dungeon)` | 広い帯状の床を東または南へ低くし、帯の横幅全体に専用階段を置く。標高差分の階段と平らな踊り場を確保する | `None` |
+| `_maze(dungeon)` | 深さ優先探索で分岐と行き止まりのある通路を掘る。通路幅と通路間隔はパターン設定を使う | `None` |
+| `_obstacles(dungeon)` | 大きな床の内側に、互いと外周から離した壁の塊を指定個数配置する。配置不能時はエラー | `None` |
+| `populate(dungeon, player_name, item_names, enemy_names)` | 生成済みマップの平床に主人公・アイテム・敵を配置。標高用階段と階層階段は除外する | `None` |
+
+Rendererは空白に壁下地を描かず、空白に面した床にも壁面を立てません。床の側面・奥行き順・主人公の遮蔽処理は共通です。
+
+
+### 島の描画専用の土台
+
+- `Dungeon.support_depths`：床面から下へ伸びる土台の厚みを2次元配列のコピーで返す。初期値は0で、移動・標高には使わない。
+- `Dungeon.set_support_depth(x, y, depth)`：床へ0以上の整数の厚みを設定する。壁・空白へ変更すると厚みも解除する。
+- `PatternDungeonGenerator.generate()`：パターンの`support_depth_tiles`がある場合、床種別ごとの厚みをマップへ設定する。
+- `DungeonRenderer._support_faces(terrain, elevations, depths, x, y)`：基準地面より下の支持面のうち、隣の土台に隠れない南・東面の上端・下端を列挙する。同じ厚みの部屋内部には面を作らず、薄い橋との接続部には橋の下から側面を伸ばす。
+- `DungeonRenderer.draw()`：土台の厚みも画面内判定の余白に含め、支持面を通常の側面と同じ奥行き順で描く。色は既存の高台側面色を共用する。
+
+`game/value/dungeon_patterns.yml`の`islands_and_bridges.support_depth_tiles`で部屋（`floor`、現在10マス）と橋（`corridor`、現在1マス）の厚みを調整する。歩ける床面の高さは変更しない。
+
+## 複数敵の戦闘試遊（現在の`--combat-demo`起動経路）
+
+### `game/system/gameplay/combat/battle.py`
+
+- `positive`：必須の整数設定を検証する。既定値による補完はしない。
+- `BattleAttack.from_dict`：4フェーズの名前付きミリ秒・威力・残心加算値・射程・追従フェーズを検証し、技データにする。
+- `BattleAction`：選択した技、開始時刻、サイクルID、対象ごとの命中済みID、かち合い負け・中断状態を保持する。`active_at`は攻撃フェーズの開始予定時刻。`phase_at`は指定時刻の所作を返す。
+- `BattleActor`：マップ配置物を参照し、HP・防御・向き・所作・次回移動可能時刻・AI・移動描画用イベントを持つ。座標の正本は保持しない。
+- `BattleSession.__init__`は配置済みの`BattleScene`を受け取り、`_create_actor`でHP・向き・技を検証して戦闘状態を作る。シーン名から起動する場合は`load_battle_scene`に固定マップの準備を渡す。
+- `actors`：Playerと全敵を返す。`finished`：Player死亡または全敵撃破を判定する。
+- `position`：Dungeonから整数座標を取得する。撃破済み敵のみ描画用の最終位置を返す。
+- `phase`：各攻撃の開始時刻とミリ秒経過から現在所作を返す。`can_act`：所作・回避中の再行動を拒否する。
+- `notify`：試遊の結果メッセージと発生時刻を記録する。
+- `attack`：技を選択して新しいサイクルIDで開始する。Playerの通常移動待ちは攻撃を妨げない。
+- `attack_cells`：向きと射程から壁の手前までを攻撃範囲として返す。敵の攻撃は味方の手前で止まる。
+- `_record_move`：移動イベントの開始位置・時刻・所要時間・通し番号を記録する。`move`：通常の4方向移動をDungeon経由で実行する。
+- `_targets`：敵味方の命中対象を返す。`_finish_actions`：残心終了時の所作と反応履歴を解除し、敵の次回判断時刻を設定する。
+- `_track_attacks`は追従を許可した所作だけ、`point_towards`で敵の狙いを更新する。
+- `_enemy_decisions`は行動可能な敵の指示を`choose_enemy_action`から受け取り、移動と技を実行する。同時刻の移動は開始時の占有とID順の予約で解決する。`BattleSession.move`は敵の移動先を予約し、`_advance_enemy_moves`は`BattleActor.move_midpoint_at`で敵の占有マスを切り替え、到着時刻までは攻撃開始を待つ。`_next_event`は中間と到着の両方を処理時刻に含める。`reserved_enemy_cells`は移動・踏み込み・増援の空き判定で使う。`enemy_draw_position`は敵の描画位置だけを補間し、探索と戦闘デモが共用する。探索の敵は指定距離と同じ標高で行動を始める。
+- `_is_side`：防御側の向きと攻撃元の位置から真横を判定する。背後は現在の承認済み設定では通常扱い。
+- `_resolve_hits`：同時刻の命中候補を収集し、側面・残心加算を計算する。`_resolve_hit_priority`は実際の命中順に従い、競り負けた技を中断する。`_apply_hits`はHPを減らし、撃破された敵をマップから外す。
+- `_next_event`：次の所作境界・敵判断・無敵終了・要求終了時刻を返す。`step`：実経過ミリ秒を受け、各境界まで独立した行動時間を進める。描画フレームの分割数で結果を変えない。
+
+### 固定シーンと敵の行動選択
+
+- `game/system/gameplay/combat/scene.py`の`load_battle_scene`は試遊用の地形を作り、`_place_actor`でキャラを配置して`BattleScene`にまとめる。
+- `game/system/gameplay/enemy/ai.py`の`choose_enemy_action`は戦闘状態を参照し、待機・移動方向・使用する技を選ぶ。探索時は`_dungeon_approach`で壁・段差・他のキャラクターを避け、主人公までの最短経路の一歩を選ぶ。`ally_blocks_player`は手前の味方を検出し、`point_towards`は向く方向を選ぶ。
+- `game/system/gameplay/dungeon/spawn.py`の`spawn_floor`は各ジェネレーターの予約条件を受け、生成済みの床へ主人公・敵・アイテムを置く。各`populate`が現在の初期配置順と条件を渡す。`enemy_spawn_range`は敵の最小・最大配置距離を返す。`_nearby_flat_cells`は同じ高さの床を歩いた距離がその範囲に入るマスを探し、敵の初期配置と増援に使う。
+- `enemy_spawn_limit`は`game/value/enemies.yml`の基準数と階層の深さから同時生存上限を返す。通常起動の初期配置と`Exploration._try_respawn`が共用する。`reinforcement_cell`が主人公の近くの空き平床を選び、`BattleSession.spawn_enemy`が主人公の状態と戦闘時刻を引き継いで敵を追加する。`Exploration._despawn_distant_enemies`は遠く離れた敵を`BattleSession.despawn_enemy`経由で盤面と戦闘から外す。`_try_respawn`は通常の増援時刻と最後の撃破後のクールタイムが両方空いてから配置する。
+
+### 既存モジュールとの接続
+
+- `Dungeon.remove_actor`：撃破された配置物を配列から取り除く。敵IDの採番履歴は維持する。
+- `BattleRenderer.__init__`：マップの回転角と日本語HUDを準備する。`map_to_screen`と`_tile_corners`はマス中心と四隅を同じ角度で画面へ投影する。`_depth`は投影後の奥行きを計算し、地形とキャラの描画順に使う。
+- `BattleRenderer._actor_position`は主人公を`_player_move_position`と`MoveAnimation`で補間し、敵は`BattleSession.enemy_draw_position`を使う。`AttackStepAction.position`で敵味方の踏み込みと残心を描画位置に反映する。`_draw_actor`は向き・所作・対象枠・撃破を描く。`_draw_player_sprite`は`BattlePlayerSprite.draw`を呼ぶ。共通の`draw`は移動中の歩行、被弾・回避の姿勢、溜め中の点滅を選び、武器の描画を`WeaponAction.draw`へ渡す。片手剣を無効にしたときは方向別の手描き戦闘コマを使う。
+- `WeaponAction`は描画と踏み込み完了割合を武器ごとのクラスに要求する。`OneHandedSwordAction`は`game/value/renderer.yml`の`battle.player_sprite.one_handed_sword`を読み、WALKの1コマ目で構え、踏み込みで`step_frame`に切り替える。弱攻撃と即時カウンターには`weak_swing`を使う。
+- `OneHandedSwordAction._load_poses`は体と武器腕のパーツを所作ごとに合成する。`_attachment_point`は肩と手元を表示寸法に換算し、`_lean_body`と`WaistSinkEffect.apply`は足元を基準に姿勢を変形する。`_make_sword`は剣の画像を作り、`_weapon_pose`は肩から腕を回して剣を手元に合わせる。SW・NWの重なり順やNWの腕コマは設定で指定する。`_manual_arm_part`は画面から見た左右を素材の腕に変換する。手動指定では`_load_poses`と`_load_walk_grips`が同じ持ち手を使う。
+- NWの構えでは、`_load_poses`が`free_arm_rotation`を渡し、`PlayerSprites._compose_layered_frame`が左腕を肩の座標を支点に回してから重ねる。`body_lean_excluded_directions`に含まれる向きは、上半身を前方へずらさずに合成する。
+- `OneHandedSwordAction.draw`は斬撃と残心の合成画像全体を足元を支点に回す。`player.yml`の`attack.strike.tilt_degrees`で向きごとの角度を指定する。溜めは全方向で構えと同じ分割パーツ・肩・手元を使い、`_weapon_pose`が`charge_arm_offset_degrees`を構えの腕角度に加える。溜めの剣角度は`charge_angle_degrees`を選び、構えの値と独立して保存する。斬撃は弱・強で同じ腕と剣のポーズを使い、調整ツールのStrikeは共通設定を編集する。強攻撃だけ`SlashEffect.draw`で剣跡を描く。
+- 歩行中は`BattlePlayerSprite.draw`が歩行コマを描き、`WeaponAction.draw_walk`へ手持ち武器の描画を渡す。`OneHandedSwordAction._load_walk_grips`はコマごとの手元に上下動と左右反転を反映する。剣の角度は`walk.mirror_angle_folders`に含まれる背面素材でさらに反転し、`_draw_sword`は歩行と攻撃で共通の剣を描く。
+- `OneHandedSwordAction._swing_angle`は`animate_swing`が有効なとき、踏み込み後の進行度に合わせて溜め・斬撃・残心の角度を補間する。`_weapon_pose`は腕を肩から回して、剣も回転後の手元に合わせる。`renderer.yml`の`slash_effect.enabled`が有効なら、踏み込み後の経過時間と手元を`SlashEffect.draw`に渡す。剣跡の色・寸法・表示時間は同じ設定で調整する。
+- `tool.sword_tuner.run_sword_tuner`は`python -m tool.sword_tuner`で武器の調整画面を開く。`SwordTuner.handle_event`は向き・所作・技・持ち手・剣の重なり順とスライダーを操作し、`draw`は`OneHandedSwordAction`と`PlayerSprites`で現在値を描く。`_save_values`は編集した設定値だけを`renderer.yml`へ反映する。
+- `battle_sprite_assets`は戦闘試遊と武器調整画面で共通の装備設定を読み、髪・胴体と攻撃時の上半身を選ぶ。
+- `SwordTuner._controls`は選択方向の`direction_tuning`を表示する。`_slider_values`と`_set_slider`は連動時に全方向へ同じ変更量を適用し、個別時は選択方向だけを更新する。`OneHandedSwordAction`は方向別に剣の長さと剣・腕の角度を選び、剣の画像を長さごとに共有する。
+- 片手剣は`player.yml`の`attack.prepare`・`attack.charge`・`attack.recovery`の各`crouch_pixels`で腰と手元の高さを調整する。斬撃開始時は元の高さに戻る。溜め・斬撃・残心には5コマ目を使う。
+- SE・SWの構えでは、`_weapon_pose`が剣を持つ腕を前へ向け、回転後の手元に剣を合わせる。5コマ目は胴体と武器腕を別々に書き出し、`drawn_arm_angles_degrees`で溜め・斬撃・残心の腕を肩から回す。剣の手元も同じ角度で回す。
+- `OneHandedSwordAction._load_poses`は`drawn_strikes`に登録された向きの斬撃絵を読み込む。`draw`は斬撃・残心の間はその絵を足元へ合わせ、向きごとに設定した手元に剣を描く。前後の攻撃絵から胴体と武器腕を読み、`drawn_strikes.legs`で指定した左右の脚を胴体の下に重ねる。SWとNEは反対の脚を出すコマを選んでから左右反転する。
+- `BattleRenderer._text`は文字を描き、`_draw_hud`はHP、技、4所作の進捗、操作、結果を表示する。`draw`は盤面・予兆・キャラ・HUDを組み立て、描画位置を奥行き順と表示で共有する。シーン変更時は補間を初期化する。
+- `run_combat_demo`：F1/F2/F3とRで戦闘シーンを作り直す。通常探索と保存データから独立する。所作に応じた入力と描画は下記の試遊仕様を参照。
+
+### 設定とテスト
+
+`combat.yml: battle`が技・AI・回避・固定シーン、`operate.yml: battle`が入力、`renderer.yml: battle`が描画、`player.yml`が主人公の移動・呼吸・攻撃姿勢。
+詳細検証は`test/full/test_battle.py`、従来の移動回帰2件は増やさず維持する。
+
+
+## ダンジョン主人公のスプライト表示
+
+`game/system/renderer.py`の`PlayerSprites`は前後のパーツ画像を合成し、反転設定と合わせて画面上の8方向へ割り当てる。
+`__init__`はrenderer.ymlのplayer_spriteを検証し、合成した画像と遮蔽シルエットを保持する。
+`face_move`はマップベクトル(dx,dy)を画面ベクトル(dx-dy,dx+dy)へ投影して方向を選ぶ。
+`rect`は足元座標から画像の配置矩形を返す。
+`MoveAnimation.direction`は最後の移動ベクトルを返す。
+`DungeonRenderer.__init__`は設定有効時に`player_sprite.parts`から`PlayerSprites`を作る。`draw`は移動方向を反映する。
+`_draw_actor`は主人公のスプライトを地形と同じ奥行き順で描く。`_battle_player_pose`は保存された外見を使い、主人公の武器付き待機・歩行と、攻撃・カウンターを`BattlePlayerSprite.draw`で合成する。通常起動では敵のいないフロアでも武器を描く。ダンジョンの移動補間が歩行中かどうかを決める。`DungeonRenderer.draw`は回避成立時に`EvadeEffect.position`で主人公の描画位置だけを後方にずらし、元へ戻す。カメラと当たり判定は移動補間・論理座標を使う。被弾時は`DungeonRenderer.draw`が`HitFlashEffect.position`で敵味方の描画位置を半マスずらして戻す。主人公は合成画像を色替えし、敵はマーカーの色を切り替えて点滅させる。手描きの攻撃素材と外見が合わない場合は、保存されたパーツを組み合わせて所作を描く。
+`_player_visibility_snapshot`は主人公画像のアルファ輪郭を使うため、隠れた部分のシルエットと
+同標高床による上書き復元にも対応する。地形の描画順・マップデータ・移動ルールは変えない。
+`DungeonRenderer._scale_scene_pixels`は探索倍率に合わせて地形の寸法を調整する。タイルはウィンドウの解像度に直接描き、`_battle_player_pose`は合成したキャラクター画像だけを拡大する。`draw`は操作表示を通常サイズで重ねる。
+
+
+### 主人公4方向アニメーション（2026-11-16）
+
+`PlayerSprites.__init__`は`renderer.yml`からコマ数、原寸、足元基準、方向割り当て、表示寸法を読み、`player.yml`から歩行・待機の呼吸設定を読み、画像と遮蔽用シルエットを事前生成する。
+
+`PlayerSprites._compose_layered_frame`は前後の歩行で胴体の1コマ目を共有する。歩行用の合成では`player.yml`の`walk.breathing.offsets_y`に従い、胴体・腕・頭・目・髪を同じ量だけ上下させる。左右の脚は各コマの原画位置で、`draw_order_by_folder`に従って重ねる。片手剣描画を無効にした場合の戦闘コマは、`combat_leg_sources`で指定した左右の脚と、`combat_hair_sources`で指定した背面の共通髪を読む。
+
+通常起動と`main.py --preview-walk`は同じ`player_sprite.parts`を使う。歩行コマ間隔は`player.yml`の`walk.breathing.frame_duration_ms`、試遊の移動時間は`walk.preview_duration_ms`で指定する。`PlayerSprites._compose_layered_frame`は`game/assets/characters/man/<パーツ>/<front|back>/`から、設定のパーツ名とコマ番号に対応するPNGを読み、描画順に重ねる。歩行時の左右反転は`walk_flip_sources`で指定し、下操作（画面SW）はSE、上操作（画面NE）はSWを反転する。待機時は各方向の歩行1コマ目と、`PlayerSprites._squash_upper_half`で下半分を固定したまま上半分を縮めたコマを交互に表示する。縮める原寸ピクセル数は`player.yml`の`idle.breathing.squash_pixels`で指定し、遮蔽用シルエットは各コマに合わせる。`PlayerSprites.update`が移動中に設定された歩行コマを切り替える。
+`face_move`は従来どおり整数マップベクトルを画面方向へ変換する。
+`update(now_ms, moving)`は待機/歩行を選び、切替時だけ位相をリセットし、経過時間から
+同じコマの画像・シルエットを同時更新する。連続移動中はタイルを跨いでも位相を維持する。
+`DungeonRenderer.draw`は移動補間のactive状態でupdateを呼び、その後の描画・遮蔽判定に使う。
+原寸64×128をnearest-neighborで34×68へ表示し、原寸足元(32,124)は表示(17,66)。
+`animation.enabled=false`のときは各方向の最初の待機コマを使う。
+
+
+### Spaceのタイミングで反応が変わる戦闘試遊
+
+- `BattleReactionOperate.__init__`と`track`はキー設定を検証し、十字キーの押下状態と戦闘キーの新規押下を記録する。通常起動では `game/value/operate.yml` の `battle.exploration_attack` を直接攻撃キーとして追加し、`game.main` が `BattleSession.press_attack` に渡す。最初に押した戦闘キーの解放で攻撃入力を完了する。`Operate.held_direction`は最後に押した移動方向を返す。`BattleReactionOperate.held_direction`はShift中の通常移動を止め、`track`は同じ方向キーの2回目で`step_with_fixed_facing`へ送る操作を返す。
+- `KeyInputPolicy`は新規キー入力を拒否する基本ルール。`AllowedKeysPolicy`は継承して指定されたキーだけを通す。`KeyInputGate`は状態ごとのルールを適用し、すべての状態で許可されたキーだけを通す。`BattleReactionOperate.restrict_keys`は制限開始時に方向入力とステップの予約を破棄し、`release_keys`は指定された状態の制限だけを外す。`update_input_lock`はダブルタップ受付中はSpaceだけを許可し、受付後も`BattleSession.space_action_pending`が続く場合は基本ルールに切り替える。`blocking_states`は入力を拒否した状態名を返し、`track`は拒否したキーと状態をWARNログに記録する。Shift中に方向キーを押すと、`track`は同じ方向キーだけをステップ候補として通す。`_expire_step_tap`は受付終了時に単押しの向きを確定する。`take_turn`は受付時間の終了やShift解放で確定した向きを`BattleSession.face_player`へ一度だけ渡し、占有マスを動かさず向きを変える。`lock_step_until_landing`は成立した移動の着地までキーを止める。`BattleSession.fixed_step_pending`が着地を判定する。
+- `BattleSession.reaction_phase`は斬撃の命中直前までの反応受付を返す。HUDは`BattleAttack.phases_ms`の所作時間を直接表示する。
+- `BattleSession.reaction_target`は主人公の正面を`_is_in_front`で判定し、射程内に主人公を捉えている未使用の攻撃を命中予定時刻と敵ID順で選ぶ。溜め中は主人公の弱攻撃の射程か、`_can_counter_step`で1マスの踏み込みが成立するかを確認する。`react`は対象の`BattleAction.reaction`に最初の反応を記録する。
+- `BattleSession._resolve_hits`は攻撃に記録された回避を命中時に適用する。`last_evade_at`に成立時刻を記録し、`BattlePlayerSprite.draw`が足元を固定した回避姿勢を選ぶ。`EvadeEffect.progress`は表示の残り時間を判定し、`EvadeEffect.position`は成立時の向きを基準に主人公を描画上だけ半歩後退させて戻す。`EvadeEffect.draw`は主人公の左右に広がって消える残光を描く。`_apply_hits`は通常命中と即時カウンターのダメージ・撃破・中断を処理する。被弾側の命中時刻と向きを記録する。`HitFlashEffect`は被弾したキャラの表示色を点滅させ、描画位置を後退させて戻す。`HitFlashEffect.is_flashing`は敵味方で点灯するタイミングを共通化し、`tint`は主人公の合成済みスプライトを輪郭に沿って点滅色にする。`BattleRenderer._draw_battle_marker`は被弾中に`WaistSinkEffect.apply`で腰を沈める。主人公の被弾姿勢と回避姿勢もこの縮小処理を使う。また、即時カウンターには描画専用の所作を記録する。`BattlePlayerSprite.visual_action`は通常の所作とこの描画専用所作を選ぶ。`BattleSession.visual_time_ms`で決着後も斬撃と残心の表示を完了させる。
+- `BattleSession.player_evade_invulnerable`はSpace回避の開始から半マス到達までを判定し、`_resolve_hits`はその間に届いた別の攻撃も回避済みにする。`step_with_fixed_facing`は向きを維持して空き平床へ移動し、回避時刻を設定しない。
+- `BattleAction.recovery_at`は残心の開始時刻を返す。`BattleSession._resolve_hits`は敵の残心中に届いた主人公の攻撃を`_enemy_recovery_evade`へ渡す。回避処理はその一撃を処理済みにし、回避の時刻と向きを記録する。`DungeonRenderer.draw`と`BattleRenderer._actor_position`は敵の回避時刻と向きから`EvadeEffect`で後退を描く。
+- `press_space`は回避・カウンター後のダブルタップを受け付ける。`_can_backstep`は後ろが通行可能な空き平床か調べ、`_finish_backstep`は回避の半マス到達またはカウンターの踏み込み完了後に移動を適用する。`backstep_origin`は回避の描画を移動補間へつなぐ。`_flat_maneuver_path`はダッシュ・後退・Shiftステップの全経路を検証し、`_move_maneuver`は移動距離に合わせた補間時間と途中のアイテムを記録する。通常時のダブルタップは`_dash_attack`で踏み込み後の弱攻撃を開始し、単発なら`_finish_dash_weak`が弱攻撃を出す。
+- `run_combat_demo`は戦闘試遊を起動し、Spaceを`press_space`、十字キーを通常移動に渡す。反応専用の試遊では隙待ち型も射程内から攻撃を始める。
+- `BattleRenderer._state_label`と`_draw_hud`は受付段階・使用済み表示・操作を描く。`draw`は反応対象を強調する。
+
+
+- `BattleSession._threatens_player`は正面の敵から届く進行中の攻撃を検出する。`press_space`は脅威があれば`react`へ渡し、それ以外では`_start_attack_input`を使う。構え中の`react`は主人公の攻撃を中断し、敵が`reaction.retreat_ms`だけ後退してから斬撃を開始する。後退と踏み返しは`AttackStepAction`が描画位置に反映する。溜め中は敵を即座に斬撃へ進め、`_begin_evade`で主人公の半マス後退を同時に始める。溜めからの回避は`operate.yml`の短押し受付時間を半マス到達とバックステップ判定の下限にする。`EvadeEffect.progress`は同じ到達時刻で描画を補間する。斬撃中に最初のSpaceを押した場合は、命中前に`_counter`が射程と踏み込み先を確認して即時カウンターする。試遊の`_resolve_hit_priority`は実際に命中した攻撃から先着・相打ちを判断し、`_interrupt_attack`で後続の攻撃を残心へ移す。強攻撃の溜めは射程差や向きに関係なく被弾で中断し、`_interrupt_attack`はその入力の保持も解除する。カウンターも同じ中断処理を使う。
+- `BattleSession.player_staggered`は主人公の最後の被弾から `player.yml` の `hit_stun_ms` までを判定する。`attack` と `_counter` はこの期間の主人公の新規攻撃を受け付けない。
+- `BattlePlayerSprite.draw`はひるみ中に`hit_flash.stagger_waist_sink_pixels`の深い姿勢を選ぶ。`HitFlashEffect.draw_sparks`は探索と戦闘デモで主人公の被弾時に火花を描く。
+- `BattleReactionOperate.track`はSpaceの解放とフォーカス喪失も通知する。`run_combat_demo`は`release_attack`と`cancel_attack_input`へ渡す。弱攻撃の予備動作時間は`game/value/combat.yml`の技設定に置く。
+- `BattleReactionOperate.track`は減速・加速キーを通知する。`run_combat_demo`は`setting.yml`の`battle_playtest`で選んだ倍率を経過時間に掛けてから`BattleSession.step`へ渡す。`BattleRenderer._draw_hud`は倍率と主人公の所作タイムラインを表示する。
+
+## キャラクター構成の保存
+
+- `SaveData.load_character`と`save_character`は主人公の構成を読み書きし、保存時には既存のセーブ項目を保持する。
+- `SaveData._check_character`は頭部IDと任意のヒゲIDを含む保存形式と、髪IDを使う旧形式を検証する。`load_npcs`はNPCのIDと構成を読み、`save_npc`は指定IDの構成だけを書き換える。
+
+### キャラクターの外見編集
+
+- `game/system/character_appearance.py`の`CharacterAppearance.__init__`は前後にそろった髪・胴体素材を探す。`resolve`は旧セーブの素材IDを現行IDに合わせ、`sprite_parts`は選んだ素材と配色を描画へ渡す。`tint_body`は指定した色相範囲の色を、明暗とアルファを保って置換する。
+- `CharacterMaker.handle_event`は主人公・NPCの選択、素材切替、保存済みNPCの閲覧を受け付ける。`draw`は`PlayerSprites`で4方向の待機・歩行を描き、`SaveData.save_character`と`save_npc`が外見を保存する。通常起動の`main`は主人公の外見を`DungeonRenderer`へ渡す。
