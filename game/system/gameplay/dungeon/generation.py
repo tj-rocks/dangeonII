@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from random import Random
 
 from game.system.logs.tracing import trace_class
-from .dungeon import Dungeon, Tile
+from .dungeon import Dungeon, Enemy, Tile
 from .spawn import spawn_floor
 
 
@@ -541,7 +541,7 @@ class DungeonGenerator:
                 dungeon.set_tile(x, y, Tile.FLOOR)
 
     def populate(self, dungeon: Dungeon, player_name: str,
-                 item_names: list[str], enemy_names: list[str]) -> None:
+                 item_names: list[str], enemy_names: list[str | Enemy]) -> None:
         if not self.rooms:
             raise ValueError("先にgenerateを呼んでください")
         spawn_floor(dungeon, self.rooms[0].center, self.random, player_name, item_names, enemy_names)
@@ -787,7 +787,7 @@ class DescentDungeonGenerator:
         return dungeon
 
     def populate(self, dungeon: Dungeon, player_name: str,
-                 item_names: list[str], enemy_names: list[str]) -> None:
+                 item_names: list[str], enemy_names: list[str | Enemy]) -> None:
         if self.start is None or self.exit is None:
             raise ValueError("先にgenerateを呼んでください")
         spawn_floor(dungeon, self.start, self.random, player_name, item_names, enemy_names,
@@ -987,7 +987,7 @@ class PatternDungeonGenerator:
         raise StairPlacementError("指定個数の障害物と周囲の通路を確保できませんでした")
 
     def populate(self, dungeon: Dungeon, player_name: str,
-                 item_names: list[str], enemy_names: list[str], *,
+                 item_names: list[str], enemy_names: list[str | Enemy], *,
                  enemy_distance: tuple[int, int] | None = None) -> None:
         if self.generated is not dungeon:
             raise ValueError("先にgenerateを呼び、生成したDungeonを指定してください")

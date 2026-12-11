@@ -1,11 +1,11 @@
 """複数敵が独立した時間で行動する、描画から独立したマス戦闘。"""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite
 from typing import Any, TypeAlias
 
 from game.system.configuration import load_settings
 from game.system.gameplay.dungeon import Enemy, MoveResult, Player, Tile
-from ..enemy.ai import choose_enemy_action, point_towards
+from ..enemy.ai import EnemyAI, choose_enemy_action, point_towards
 from .scene import BattleScene, BattleSpawn, load_battle_scene
 from game.system.logs.tracing import logger, trace_class
 
@@ -63,6 +63,9 @@ class BattleAction:
     suppressed: bool = False
     interrupted: bool = False
     reaction: str | None = None
+    charge_elapsed_ms: float | None = None
+    lunge_tiles: int | None = None
+    prepare_resolved: bool = False
 
     @property
     def impact_at(self) -> float:
@@ -140,9 +143,11 @@ class BattleSession:
     def __init__(self, scene_name: str | None = None, settings: BattleConfig | None = None,
                  *, scene: BattleScene | None = None) -> None:
         self.settings = load_settings('combat.yml')['battle'] if settings is None else settings
+        self._enemy_ai = EnemyAI()
         player_settings = load_settings('player.yml')
         self.motion = player_settings['walk']
         movement = player_settings['combat_movement']
+        self._maneuver_ms = positive(movement['duration_ms_per_tile'], 'combat_movement.duration_ms_per_tile')
         self._dash_tiles = positive(movement['dash_tiles'], 'dash_tiles', True)
         self._backstep_tiles = positive(movement['backstep_tiles'], 'backstep_tiles', True)
         self.player_hit_stun_ms = positive(player_settings['hit_stun_ms'], 'hit_stun_ms', True)
@@ -208,6 +213,12 @@ class BattleSession:
         direction = spawn.direction
         if direction not in DIRECTIONS:
             raise ValueError('向きは上下左右の単位ベクトルが必要です')
+        recovery_ms = None
+        if number != 0 and 'recovery_ms' in profile:
+            recovery_ms = positive(profile['recovery_ms'], 'recovery_ms')
+        track_prepare = profile.get('prepare_tracks_target', False) if number != 0 else False
+        if type(track_prepare) is not bool:
+            raise ValueError('prepare_tracks_targetは真偽値にしてください')
         attacks = {}
         for key, data in profile['attacks'].items():
             if number == 0 and key == 'charged':
@@ -221,7 +232,12 @@ class BattleSession:
                     raise ValueError('hold_msはchargedの構え時間より長くしてください')
                 phases['charge'] = hold - prepare
                 data['phases_ms'] = phases
-            attacks[key] = BattleAttack.from_dict(data)
+            spec = BattleAttack.from_dict(data)
+            if recovery_ms is not None:
+                spec = replace(spec, phases_ms=(*spec.phases_ms[:3], recovery_ms))
+            if track_prepare and 0 not in spec.tracking_phases:
+                spec = replace(spec, tracking_phases=(0, *spec.tracking_phases))
+            attacks[key] = spec
         if not attacks:
             raise ValueError('攻撃が必要です')
         if number == 0:
@@ -234,6 +250,25 @@ class BattleSession:
                 raise ValueError('attack_sequenceには定義済みの技が必要です')
             for key in ('observe_ms', 'move_ms', 'wait_ms', 'approach_steps'):
                 positive(profile[key], key)
+            cancel = profile.get('prepare_cancel_probability', 0)
+            if type(cancel) not in (int, float) or not 0 <= cancel <= 1:
+                raise ValueError('prepare_cancel_probabilityは0〜1の数値にしてください')
+            if 'prepare_timing' in profile:
+                timing = profile['prepare_timing']
+                short = positive(timing['short_ms'], 'prepare_timing.short_ms')
+                long = positive(timing['long_ms'], 'prepare_timing.long_ms')
+                probability = timing['long_probability']
+                if long < short:
+                    raise ValueError('prepare_timing.long_msはshort_ms以上にしてください')
+                if type(probability) not in (int, float) or not 0 <= probability <= 1:
+                    raise ValueError('prepare_timing.long_probabilityは0〜1の数値にしてください')
+            if 'charge_range_ms' in profile:
+                bounds = profile['charge_range_ms']
+                if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
+                    raise ValueError('charge_range_msには最短・最長の2値が必要です')
+                minimum, maximum = (positive(value, 'charge_range_ms') for value in bounds)
+                if minimum > maximum:
+                    raise ValueError('charge_range_msは最短、最長の順に指定してください')
         return BattleActor(number, spawn.entity, profile['name'], hp, hp, defense, direction, attacks, profile)
 
     @property
@@ -425,7 +460,9 @@ class BattleSession:
             self.notify('攻撃をかわされた！ 敵が反撃する')
         elif phase == 1:
             action.reaction = 'evade'
+            action.charge_elapsed_ms = self.time_ms - action.started_ms - action.spec.phases_ms[0]
             action.started_ms = self.time_ms - sum(action.spec.phases_ms[:2])
+            self._record_enemy_lunge(enemy)
             self._begin_evade()
             self.notify('回避開始')
         else:
@@ -447,7 +484,7 @@ class BattleSession:
             result = self.world.move_actor(self.player.entity, *self.player.direction)
             if not result.moved:
                 return False
-            self._record_move(self.player, before, self.motion['duration_ms'], result)
+            self._record_move(self.player, before, self._maneuver_ms, result)
         enemy.action.reaction = 'counter'
         damage = max(self.settings['minimum_damage'], spec.damage - enemy.defense)
         self._apply_hits([(self.player, enemy, damage, False, False, True)])
@@ -475,8 +512,18 @@ class BattleSession:
             if self.player_staggered:
                 return False
             self.counter_motion = None
+        spec = actor.attacks[attack_name]
+        if actor is not self.player:
+            prepare, charge, strike, recovery = spec.phases_ms
+            if 'prepare_timing' in actor.profile:
+                prepare = self._enemy_ai.choose_prepare_ms(**actor.profile['prepare_timing'])
+            if 'charge_range_ms' in actor.profile:
+                charge = self._enemy_ai.choose_charge_ms(*actor.profile['charge_range_ms'])
+            phases = (prepare, charge, strike, recovery)
+            if phases != spec.phases_ms:
+                spec = replace(spec, phases_ms=phases)
         actor.cycle += 1
-        actor.action = BattleAction(actor.attacks[attack_name], self.time_ms, actor.cycle)
+        actor.action = BattleAction(spec, self.time_ms, actor.cycle)
         actor.target = None
         return True
 
@@ -617,7 +664,7 @@ class BattleSession:
             if result.item is not None:
                 items.append(result.item)
         collected = MoveResult(True, 'moved', items[0] if items else None, additional_items=tuple(items[1:]))
-        duration = self.motion['duration_ms'] * tiles
+        duration = self._maneuver_ms * tiles
         self._record_move(self.player, origin, duration, collected, at=now, keep_facing=keep_facing)
         return duration
 
@@ -728,6 +775,19 @@ class BattleSession:
         for enemy in self.enemies:
             if enemy.hp > 0 and enemy.action and self.phase(enemy) in enemy.action.spec.tracking_phases:
                 enemy.direction = point_towards(self.position(enemy), self.position(self.player), enemy.direction)
+
+    def _resolve_enemy_prepares(self) -> None:
+        """溜めへの切り替えで一度だけ、構えを解くか判定する。"""
+        for enemy in self.enemies:
+            action = enemy.action
+            if (enemy.hp <= 0 or action is None or action.reaction is not None
+                    or action.prepare_resolved or self.phase(enemy) != 1):
+                continue
+            action.prepare_resolved = True
+            probability = enemy.profile.get('prepare_cancel_probability', 0)
+            if probability and self._enemy_ai.should_cancel_prepare(probability):
+                enemy.action = None
+                enemy.think_at = self.time_ms + enemy.profile['observe_ms']
 
     def _enemy_decisions(self) -> None:
         """同時刻の判断は開始時の占有を参照し、移動先をID順に予約する。"""
@@ -870,6 +930,15 @@ class BattleSession:
                 self.defeated_positions[enemy.actor_id] = self.position(enemy)
                 self.world.remove_actor(enemy.entity)
 
+    def _record_enemy_lunge(self, enemy: BattleActor) -> None:
+        """射程内の主人公までの距離を斬撃開始時に記録する。"""
+        action = enemy.action
+        if action is None or action.spec.reach < 2 or action.lunge_tiles is not None or self.phase(enemy) != 2:
+            return
+        target = self.position(self.player)
+        action.lunge_tiles = next((distance for distance, cell in enumerate(self.attack_cells(enemy), 1)
+                                   if cell == target), 0)
+
     def _next_event(self, target: float) -> float:
         times = [target]
         if self._backstep_at is not None and self._backstep_at > self.time_ms + 1e-7:
@@ -905,8 +974,12 @@ class BattleSession:
             self._advance_enemy_moves()
             self._finish_actions()
             self._finish_dash_weak()
+            self._resolve_enemy_prepares()
             self._track_attacks()
             self._enemy_decisions()
+            for enemy in self.enemies:
+                if enemy.hp > 0:
+                    self._record_enemy_lunge(enemy)
             self._resolve_hits()
             self._finish_backstep()
             if self.time_ms >= target - 1e-7 or self.finished:

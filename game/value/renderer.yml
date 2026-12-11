@@ -13,6 +13,10 @@ item_points:
   - 0
 - - -8
   - -9
+village_portal:
+  base_color: [69, 75, 103]
+  stone_color: [65, 132, 151]
+  glow_color: [143, 245, 232]
 shadow_rect:
 - -13
 - -5
@@ -164,6 +168,7 @@ elevation_style:
 
 wall_corner_post:
   enabled: true
+  texture: null  # 例: pillar/stone_pillar.png（game/assets/texture/ からの相対パス）
   width_pixels: 13
   cap_width_pixels: 17
   cap_depth_pixels: 8
@@ -430,6 +435,17 @@ battle:
         SW: [13, 78]
         NE: [53, 85]
         NW: [37, 77]
+enemy_sprite:
+  asset_dir: assets/characters/enemies
+  preview_enemy_id: fuguu
+  display_size: [42, 84]
+  anchor: [32, 127]
+  defeat_blink: {duration_ms: 360, interval_ms: 60}
+  attack_motions:
+    fish:
+      step_tiles: 0.5
+      lunge_ms: 100
+      blink: {interval_ms: 65, dim_alpha: 80}
 player_sprite:
   enabled: true
   display_size: [34, 68]

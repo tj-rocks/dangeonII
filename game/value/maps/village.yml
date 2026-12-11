@@ -1,0 +1,128 @@
+terrain:
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+textures:
+- [null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png,
+  wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png,
+  wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png,
+  wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png,
+  wall/stone_wall1.png, wall/stone_wall1.png, wall/stone_wall1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, wall/stone_wall1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png, floor/stone_floor1.png,
+  null]
+- [null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null]
+elevations:
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+stairs: []
+player_start:
+- 10
+- 10
+npcs: {}
+portals:
+  dungeon_1:
+    position:
+    - 10
+    - 7
+    return_position:
+    - 10
+    - 8
+  weapon_shop:
+    position:
+    - 13
+    - 10
+    return_position:
+    - 12
+    - 10
+    destination_map: weapon_shop

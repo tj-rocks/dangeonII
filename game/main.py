@@ -2,7 +2,9 @@
 
 import pygame
 
-from game.system.gameplay.dungeon import PatternDungeonGenerator
+from game.system.gameplay.dungeon import Enemy, PatternDungeonGenerator
+from game.system.gameplay.dungeon.fixed_map import VILLAGE_PATH, build_fixed_map, load_fixed_map
+from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.gameplay.dungeon.spawn import enemy_spawn_limit, enemy_spawn_range
 from game.system.gameplay.exploration import Exploration
 from game.system.operate import BattleReactionOperate
@@ -10,6 +12,35 @@ from game.system.renderer import DungeonRenderer
 from game.system.logs.tracing import begin_trace_frame, configure_logging, logger
 from game.system.configuration import load_settings
 from game.save import SaveData
+
+
+def _generate_dungeon(world, *, preview_walk: bool):
+    enemy_settings = load_settings("enemies.yml")
+    encounter = None if preview_walk else enemy_settings["encounter"]
+    catalog = resolve_enemies(enemy_settings)
+    enemies = [Enemy(catalog[entry["id"]]["name"], entry["id"]) for entry in enemy_settings["initial"]]
+    if encounter is not None and encounter.get("respawn") is not None:
+        enemies = enemies[:enemy_spawn_limit(encounter["respawn"], 0)]
+    generator = PatternDungeonGenerator(world, load_settings("dungeon_patterns.yml"))
+    logger.info1("ダンジョンパターン: %s (%s)", world["pattern"], generator.pattern["name"])
+    dungeon = generator.generate()
+    generator.populate(dungeon, world["player"]["name"],
+                       [item["name"] for item in world["items"]], enemies,
+                       enemy_distance=enemy_spawn_range(encounter) if encounter is not None else None)
+    return dungeon, encounter
+
+
+def _load_fixed_area(map_id, world, *, arrival_portal=None):
+    data = load_fixed_map(VILLAGE_PATH.with_name(f"{map_id}.yml"))
+    if arrival_portal is not None:
+        data = {**data, "player_start": data["portals"][arrival_portal]["return_position"]}
+    dungeon = build_fixed_map(data, world["player"]["name"])
+    portals = {}
+    for portal_id, portal in data["portals"].items():
+        if "destination_map" not in portal and portal_id != world["entrance_id"]:
+            raise ValueError(f'行き先が未設定の入口: {portal_id}')
+        portals[tuple(portal["position"])] = portal
+    return dungeon, portals
 
 
 def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview_walk: bool = False) -> None:
@@ -23,33 +54,30 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         clock = pygame.time.Clock()
 
         world = settings["dungeon"]
-        enemy_settings = load_settings("enemies.yml")
-        encounter = None if preview_walk else enemy_settings["encounter"]
-        depth = 0
-        enemies = [enemy["name"] for enemy in enemy_settings["initial"]]
-        if encounter is not None and encounter.get("respawn") is not None:
-            enemies = enemies[:enemy_spawn_limit(encounter["respawn"], depth)]
-        generator = PatternDungeonGenerator(world, load_settings("dungeon_patterns.yml"))
-        logger.info1("ダンジョンパターン: %s (%s)", world["pattern"], generator.pattern["name"])
-        dungeon = generator.generate()
-        generator.populate(dungeon, world["player"]["name"],
-                           [item["name"] for item in world["items"]],
-                           enemies,
-                           enemy_distance=enemy_spawn_range(encounter) if encounter is not None else None)
         savedata = SaveData()
-        savedata.enter_dungeon()
-        controls = BattleReactionOperate(exploration=not preview_walk, lock_space=not preview_walk)
+        appearance = savedata.load_character()
+        def create_renderer(controls, *, armed):
+            renderer = DungeonRenderer(screen, controls.movement.settings, preview_walk=preview_walk,
+                                       appearance=appearance, armed=armed, zoom=world["zoom"])
+            if debug_surfaces:
+                renderer.config["surface_debug"]["enabled"] = True
+            return renderer
+
+        portals = {}
+        if preview_walk:
+            dungeon, encounter = _generate_dungeon(world, preview_walk=True)
+            savedata.enter_dungeon()
+        else:
+            dungeon, portals = _load_fixed_area(VILLAGE_PATH.stem, world)
+            encounter = None
+        controls = BattleReactionOperate(exploration=False, lock_space=False)
         pygame.key.set_repeat()  # OSのキーリピートではなく押下状態で連続移動する
-        renderer = DungeonRenderer(screen, controls.movement.settings, preview_walk=preview_walk,
-                                   appearance=savedata.load_character(), armed=not preview_walk,
-                                   zoom=world["zoom"])
+        renderer = create_renderer(controls, armed=False)
         walk = load_settings('player.yml')['walk']
         duration = walk['preview_duration_ms' if preview_walk else 'duration_ms']
-        exploration = Exploration(dungeon, duration, encounter=encounter, depth=depth)
+        exploration = Exploration(dungeon, duration, encounter=encounter)
         battle = exploration.battle
-        if debug_surfaces:
-            renderer.config["surface_debug"]["enabled"] = True
-        logger.info3("現在座標: %s", dungeon.player_position)
+        pending_portal = None
 
         running = True
         previous_ms = pygame.time.get_ticks()
@@ -83,8 +111,28 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                         battle.cancel_attack_input()
             if not running:
                 break
+            if pending_portal is not None and not renderer.move_animation.is_active(now_ms):
+                destination = pending_portal.get("destination_map")
+                if destination is not None:
+                    dungeon, portals = _load_fixed_area(
+                        destination, world, arrival_portal=pending_portal.get("destination_portal"))
+                    encounter = None
+                    logger.info1("固定マップへ移動: %s", destination)
+                else:
+                    dungeon, encounter = _generate_dungeon(world, preview_walk=False)
+                    portals = {}
+                exploration = Exploration(dungeon, duration, encounter=encounter)
+                battle = exploration.battle
+                if destination is None:
+                    savedata.enter_dungeon()
+                    logger.info1("村の入口からダンジョンへ移動: %s", world["entrance_id"])
+                armed = encounter is not None
+                controls = BattleReactionOperate(exploration=armed, lock_space=armed)
+                renderer = create_renderer(controls, armed=armed)
+                pending_portal = None
+                now_ms = previous_ms = pygame.time.get_ticks()
             direction = controls.held_direction
-            if direction is not None:
+            if direction is not None and pending_portal is None:
                 exploration.move(direction, now_ms)
             moved = exploration.take_move(now_ms)
             if moved is not None:
@@ -97,9 +145,10 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 facing = battle.player.direction if battle_move and battle.player.move_keeps_facing else None
                 renderer.move_animation.start(before, after, now_ms, dungeon.floor_height(*before),
                                               dungeon.floor_height(*after), facing=facing)
+                pending_portal = portals.get(after)
                 if result.level_stair is not None:
                     logger.info1("階層移動階段に到達: %s", after)
-            renderer.draw(dungeon, now_ms, battle=battle, battle_key=pygame.key.name(controls.reaction_key),
+            renderer.draw(dungeon, now_ms, battle=battle, portals=portals, battle_key=pygame.key.name(controls.reaction_key),
                           attack_key=pygame.key.name(controls.attack_key) if controls.attack_key is not None else None,
                           step_keys=tuple(pygame.key.name(key) for key in controls.step_keys))
             pygame.display.flip()

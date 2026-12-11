@@ -57,6 +57,7 @@ def test_dungeon_enemy_routes_around_a_wall():
     exploration = Exploration(dungeon, 90, encounter=encounter)
     battle = exploration.battle
     enemy = battle.enemies[0]
+    enemy.profile['prepare_cancel_probability'] = 0
     exploration.step(100)
     assert battle.position(enemy) == (1, 1)
     assert 0 < battle.enemy_draw_position(enemy)[1] < 1

@@ -4,6 +4,7 @@ import pytest
 from game.system.configuration import load_settings
 from game.system.gameplay.dungeon import Dungeon, Enemy, PatternDungeonGenerator, Player
 from game.system.gameplay.dungeon.spawn import enemy_spawn_range
+from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.gameplay.exploration import Exploration
 
 
@@ -18,9 +19,10 @@ def generate_floor():
         generator = PatternDungeonGenerator(settings, load_settings('dungeon_patterns.yml'))
         world = generator.generate()
         enemies = load_settings('enemies.yml')
+        catalog = resolve_enemies(enemies)
         generator.populate(world, settings['player']['name'],
                            [item['name'] for item in settings['items']],
-                           [enemy['name'] for enemy in enemies['initial']],
+                           [Enemy(catalog[entry['id']]['name'], entry['id']) for entry in enemies['initial']],
                            enemy_distance=enemy_distance or enemy_spawn_range(enemies['encounter']))
         return world, settings
     return generate
@@ -33,7 +35,9 @@ def encounter():
     world.place(Enemy(), 4, 3)
     settings = load_settings('enemies.yml')['encounter']
     del settings['respawn']
-    return Exploration(world, 90, encounter=settings)
+    exploration = Exploration(world, 90, encounter=settings)
+    exploration.battle.enemies[0].profile['prepare_cancel_probability'] = 0
+    return exploration
 
 
 @pytest.fixture

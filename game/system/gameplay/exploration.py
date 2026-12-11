@@ -5,6 +5,7 @@ from game.system.gameplay.combat.battle import BattleSession, positive
 from game.system.gameplay.combat.scene import BattleScene, BattleSpawn
 from game.system.gameplay.dungeon import Dungeon, Enemy, MoveResult, Player
 from game.system.gameplay.dungeon.spawn import enemy_spawn_limit, enemy_spawn_range, reinforcement_cell
+from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.logs.tracing import logger, trace_class
 
 
@@ -17,6 +18,9 @@ class Exploration:
         self.dungeon = dungeon
         self.move_duration_ms = move_duration_ms
         self.ready_at = 0
+        if encounter is not None:
+            self._enemy_id = encounter['enemy_id']
+            self._enemies = resolve_enemies(load_settings('enemies.yml'))
         self._respawn = encounter.get('respawn') if encounter is not None else None
         if self._respawn is not None:
             self._max_enemies = enemy_spawn_limit(self._respawn, depth)
@@ -28,7 +32,7 @@ class Exploration:
                 raise ValueError('despawn_distance_tilesはactivate_radius_tilesより大きくしてください')
             if self._despawn_distance < self._respawn_distance[1]:
                 raise ValueError('despawn_distance_tilesはspawn_radius_tiles以上にしてください')
-            self._respawn_profile = encounter['enemy_profile']
+            self._respawn_enemy_id = self._respawn['enemy_id']
             self._respawn_at: float | None = None
         self.battle = self._start_battle(encounter) if encounter is not None else None
         self._move_serial = 0
@@ -41,14 +45,18 @@ class Exploration:
             return None
         player = next(actor for actor in actors if isinstance(actor, Player))
         settings = load_settings('combat.yml')['battle']
-        profile = settings['enemy_profiles'][encounter['enemy_profile']]
         spawn = BattleSpawn(player, {**settings['player'], 'name': player.name}, (1, 0))
         scene = BattleScene('exploration', 'Dungeon', self.dungeon, spawn, tuple(
-            BattleSpawn(enemy, {**profile, 'name': enemy.name}, (-1, 0)) for enemy in enemies
+            self._enemy_spawn(enemy, settings) for enemy in enemies
         ), positive(encounter['activate_radius_tiles'], 'activate_radius_tiles'))
         battle = BattleSession(settings=settings, scene=scene)
         logger.info1("探索用の敵を配置: %s体", len(enemies))
         return battle
+
+    def _enemy_spawn(self, enemy: Enemy, settings: dict) -> BattleSpawn:
+        individual = self._enemies[enemy.enemy_id if enemy.enemy_id is not None else self._enemy_id]
+        profile = settings['enemy_profiles'][individual['battle_profile']]
+        return BattleSpawn(enemy, {**profile, **individual, 'name': enemy.name}, (-1, 0))
 
     def step(self, delta_ms: int) -> None:
         if self.battle is not None:
@@ -90,9 +98,8 @@ class Exploration:
         position = reinforcement_cell(self.dungeon, self.dungeon.player_position, self._respawn_distance,
                                       reserved=battle.reserved_enemy_cells)
         if position is not None:
-            name = self._respawn['enemy_name']
-            profile = battle.settings['enemy_profiles'][self._respawn_profile]
-            battle.spawn_enemy(BattleSpawn(Enemy(name), {**profile, 'name': name}, (-1, 0)), position)
+            name = self._enemies[self._respawn_enemy_id]['name']
+            battle.spawn_enemy(self._enemy_spawn(Enemy(name, self._respawn_enemy_id), battle.settings), position)
             self._respawn_at = None
             logger.info1("探索中の増援: %s (%s/%s体)", name, alive + 1, self._max_enemies)
             logger.info3("増援の配置座標: %s", position)

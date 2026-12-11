@@ -21,6 +21,7 @@ class Player:
 @dataclass(frozen=True, eq=False)
 class Enemy:
     name: str = "Enemy"
+    enemy_id: str | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -76,6 +77,9 @@ class Dungeon:
         self._player: Player | None = None
         # 1は0.5マス。整数のハーフブロック数で高さを管理する。
         self._floor_kinds = [["floor" for _ in range(width)] for _ in range(height)]
+        self._floor_textures: dict[tuple[int, int], str] = {}
+        self._wall_textures: dict[tuple[int, int], str] = {}
+        self.pillar_texture: str | None = None
         self._support_depths = [[0 for _ in range(width)] for _ in range(height)]
         self._elevations = [[0 for _ in range(width)] for _ in range(height)]
         self._stair_blocks: list[list[StairBlock | None]] = [[None for _ in range(width)] for _ in range(height)]
@@ -96,6 +100,26 @@ class Dungeon:
     @property
     def floor_kinds(self) -> list[list[str]]:
         return [row[:] for row in self._floor_kinds]
+
+    @property
+    def floor_textures(self) -> dict[tuple[int, int], str]:
+        return self._floor_textures.copy()
+
+    def set_floor_texture(self, x: int, y: int, texture: str) -> None:
+        self._check_bounds(x, y)
+        if self._terrain[y][x] != Tile.FLOOR or self._stair_blocks[y][x] is not None:
+            raise ValueError("テクスチャは床に設定してください")
+        self._floor_textures[x, y] = texture
+
+    @property
+    def wall_textures(self) -> dict[tuple[int, int], str]:
+        return self._wall_textures.copy()
+
+    def set_wall_texture(self, x: int, y: int, texture: str) -> None:
+        self._check_bounds(x, y)
+        if self._terrain[y][x] != Tile.WALL:
+            raise ValueError("壁のテクスチャは壁に設定してください")
+        self._wall_textures[x, y] = texture
 
     @property
     def support_depths(self) -> list[list[int]]:
@@ -152,6 +176,7 @@ class Dungeon:
         if type(base_height) is not int or base_height < 0 or up_direction not in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             raise ValueError("階段の下端は0以上の整数標高、上り方向は上下左右で指定してください")
         self.set_elevation(x, y, base_height * 2 + 1)
+        self._floor_textures.pop((x, y), None)
         self._stair_blocks[y][x] = StairBlock(base_height, up_direction)
 
     def set_level_stair(self, x: int, y: int, direction: tuple[int, int], visible_treads: int) -> None:
@@ -243,7 +268,10 @@ class Dungeon:
         ):
             raise ValueError("配置物のあるマスを壁・空白にはできません")
         self._terrain[y][x] = tile
+        if tile != Tile.WALL:
+            self._wall_textures.pop((x, y), None)
         if tile != Tile.FLOOR:
+            self._floor_textures.pop((x, y), None)
             self._elevations[y][x], self._stair_blocks[y][x] = 0, None
             self._level_stairs[y][x] = None
             self._support_depths[y][x] = 0

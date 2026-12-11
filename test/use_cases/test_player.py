@@ -153,6 +153,8 @@ def test_space_blocks_other_keys_through_attack_recovery(screen, encounter):
 
 def test_attack_uses_yaml_pose_for_each_phase(screen, encounter):
     dungeon, battle = encounter.dungeon, encounter.battle
+    for enemy in battle.enemies:
+        enemy.think_at = float('inf')
     renderer = DungeonRenderer(screen, armed=True)
     renderer.draw(dungeon, 0, battle=battle)
     weapon = renderer._battle_player_sprite.weapon_action
