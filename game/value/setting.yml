@@ -3,6 +3,7 @@ window:
   height: 600
   title: Dungeon
   fps: 60
+start_map: village
 logging:
   detail: 1
 battle_input:

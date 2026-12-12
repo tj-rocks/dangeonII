@@ -204,14 +204,14 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 | `map_to_screen(x, y, dungeon, elevation)` | 整数または小数のマップ座標を、高さとカメラを考慮した画面座標へ変換する | ピクセル座標 |
 | `_diamond(cx, cy)` | 床タイルのひし形の4頂点を計算する | 頂点のリスト |
 | `wall_faces(terrain, x, y)` | 床の隣が壁または範囲外になっている境界を列挙する。床同士・壁内部・空白との境界には壁面を作らない | `(方向名, dx, dy)`のリスト |
-| `_wall_profiles(terrain, elevations, stairs)` | 各壁面の両端の床標高を求める。階段は方向と下端・上端から傾斜を計算し、地形が同じ間は結果を再利用する | 壁面座標・方向ごとの両端標高 |
-| `_wall_join_posts(profiles)` | 別の床マスの2壁面が同じ標高で直角に接する角を特定する。`_wall_ends`と共有の頂点照合で計算・キャッシュ | `(x, y, 標高, 奥行き, 透過対象, 左端判定)`のタプル列 |
+| `_wall_profiles(terrain, elevations, stairs, level_wall_tops=False)` | 各壁面の両端の床標高を求める。階段は方向と下端・上端から傾斜を計算し、地形が同じ間は結果を再利用する | 壁面座標・方向ごとの両端標高 |
+| `_wall_join_posts(profiles)` | 別の床マスの2壁面が直角に接する角を特定し、段違いなら高い側の標高を使う。`_wall_ends`と共有の頂点照合で計算・キャッシュ | `(x, y, 標高, 奥行き, 透過対象, 左端判定)`のタプル列 |
 | `_draw_wall_join_post(cx, cy, elevation, fade, left_corner=False)` | 別マス間の角へ設定幅の細い柱を重ねる。各段・支持部は壁色、上端は天面色とし、壁と同じ透過を使う | `None` |
 | `_paint_wall_post(target, cx, cy, elevation, side)` | 柱本体の各段・支持部と、壁より高い丸い柱頭を共通描画する。壁の段境界を保ち、追加の高さは上段へ加える | `None` |
 | `_draw_post_cap(target, cx, cy, side)` | 円形の柱頭を斜めから見た楕円と厚みを描く。同じ床の角・別マス間の角で共用 | `None` |
-| `_draw_wall_face(cx, cy, direction, dx, dy, endpoint_heights=(0, 0), exposed_ends=(), support_depths=(0, 0), cap_ends=())` | 境界の両端標高から薄い2段の壁面と細い天端を描く。階段沿いは上端・段の境目も斜めになる。接続する角の天端は縦の輪郭に揃える。南・東の手前面だけ円形透過を適用 | `None` |
+| `_draw_wall_face(cx, cy, direction, dx, dy, endpoint_heights=(0, 0), exposed_ends=(), support_depths=(0, 0), cap_ends=(), texture_index=0, raised_ends=None, texture_support=False)` | 境界の両端標高から薄い2段の壁面と細い天端を描く。階段沿いは上端・段の境目も斜めになる。接続する角の天端は縦の輪郭に揃える。南・東の手前面だけ円形透過を適用 | `None` |
 | `_draw_actor(actor, cx, cy, pose, color)` | プレイヤー・敵の描画、影、識別文字を描く | `None` |
-| `_draw_floor(cx, cy, raised, parity, elevation=0, cliff_edges=())` | 地上・段床の上面を色分けして描く | `None` |
+| `_draw_floor(cx, cy, raised, parity, elevation=0, cliff_edges=(), texture_kind="floor", texture_index=0, brightness=1, *, show_grid=True)` | 地上・段床の上面を色分けして描く | `None` |
 | `_draw_stair_block(x, y, block, dungeon)` | 1マス高の専用階段を複数の踏み段と側面で描く。段数はYAMLで指定 | `None` |
 | `_draw_level_stair(cx, cy, stair)` | 床下へ続く階層移動階段の暗い開口部と踏み段を描く。設定は`level_stairs`から読む | `None` |
 | `_draw_riser(cx, cy, direction, drop_pixels)` | 高い床から低い床へ落ちる南・東の側面を描く | `None` |
@@ -302,6 +302,8 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 `DungeonRenderer._player_visibility_snapshot(cx, cy, pose)`は主人公描画直後の画素と頭・体の形を保存します（影は除外）。`_draw_occluded_player(snapshot)`は地形描画完了後に画素を比較し、後から覆われた部分だけに主人公色のシルエットを重ねます。見えている部分は変更しません。設定は`game/value/renderer.yml`の`player_occlusion.enabled`と`alpha`です。壁・床の当たり判定や透過対象の方向は変えません。
 
+`build_fixed_map` はマップの `allow_half_tile_steps` を読み込みます。村の `Dungeon.can_step` は平らな床同士なら半マスの標高差を上り下りできます。階段との接続は従来どおり出入口の高さが一致する場合だけ通れます。
+
 床側面の描画では、隣の階段の横面に出入口がない（`edge_height`が`None`）場合も標高0とは扱いません。階段上端（`base_height + 1`）まで地形があるものとして側面を短く描き、階段の踏み面への不要な重なりを減らします。横入り禁止の移動判定は維持します。これは最小の描画補正で、階段の細かな形状に合わせた側面分割は行っていません。
 
 ### 面の診断表示
@@ -339,7 +341,17 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 ### 標高の見分け方
 
-`_floor_color(raised, parity, elevation)`は標高に応じて床を明るくします。階段の踏み面も同じ計算を使います。`_cliff_edges(terrain, elevations, stairs, x, y)`は隣の床より高い境界を返し、`_draw_floor`が通常のマス目より太い縁取りを描きます。同標高の境界・壁との境界・階段上端につながる入口には線を追加しません。Playerの画素保護は縁取りの描画範囲にも対応します。描画順・地形・移動判定は変えません。
+`VillageEditor._paint_overlay` は選択範囲の床・Void に重ねる画像、高さの差、不透明度、`OVERLAY_SHAPES` の形を保存する。 `build_fixed_map` はそれを盤面の `surface_overlays` に渡し、`DungeonRenderer._draw_surface_overlay` は下地の標高に高さの差を足した位置へアニメーション素材を透過合成する。
+
+`DungeonRenderer._liquid_surfaces` は `void_surfaces` で液体に設定された素材を Void と Overlay から集める。`_queue_liquid_drops` は同じ液体の高低差を検出し、両方の液面が共有する辺に落下面を配置する。手動の三角形は `TexturePalette.draw` が投影済みの素材に適用する。`_draw_liquid_drop` が落下面を下向きに投影して `_rounded_liquid_outline` で角を丸める。液体ごとに色を指定でき、`hide_cliff_outline` が有効な液体に接する境目は `_cliff_edges` が縁取りの対象から除く。
+
+`Tile.minimum_elevation` と `Tile.clamp_elevation` が標高の範囲を定義し、`Dungeon.set_elevation`・`build_fixed_map`・エディタの範囲調整が共通で使う。床は0以上、Void は負の標高も許可する。壁の高さは隣り合う床を基準とする。描画では床と Void の座標を同じ標高配列から投影し、低い Void に面する床の手前側に高低差の側面を描く。
+
+`build_fixed_map` は Void の `black`・`water`・`magma` と、エディタで選んだ `void/` 内の素材パスを盤面に登録します。`split_texture_ref` は素材名の前につく `horizontal:` または `vertical:` を読み、旧形式の `water_reversed` も左右反転として扱います。`DungeonRenderer.draw` は Void を色で描き、`void_surfaces` に指定したアニメーション素材がある場合は現在のコマを重ねます。`TexturePalette.draw` は画像を投影する前に指定方向へ反転し、向き別にキャッシュします。
+
+`build_fixed_map` は `show_floor_grid` を盤面に渡します。村では `_draw_floor` と `_restore_actor_over_floor` が床のマス目線を省き、段差の縁取りは使います。
+
+`_floor_color(raised, parity, elevation)`は標高に応じて床を明るくします。階段の踏み面も同じ計算を使います。`_cliff_edges(terrain, elevations, stairs, x, y)`は隣の床より高い境界を返し、`_draw_floor` は `_draw_cliff_outline` で境界に細い半透明線を合成します。太さと透明度は `elevation_style.edge_width` と `edge_opacity` で指定します。同標高の境界・壁との境界・階段上端につながる入口には線を追加しません。Playerの画素保護は縁取りの描画範囲にも対応します。描画順・地形・移動判定は変えません。
 調整値は`game/value/renderer.yml`の`elevation_style`です。基準標高1から1段ごとにRGBへ12を足し、加算上限36、縁取り幅3pxとしています。診断表示は従来の種類別色を優先します。
 
 ### 見えない側の平床間の段差を生成しない
@@ -353,18 +365,20 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 ### 壁が途切れる端の厚み
 
-`_wall_ends(profiles)`は壁面の端点をマップ座標と標高で照合し、同じ高さで別の壁面につながらない端だけを返します。標高差で途切れる壁も対象です。地形のプロファイルが同じ間は結果を再利用します。
-`_draw_wall_face`は`exposed_ends`のうちカメラへ向く切り口に、`wall_cap_width_tiles`と同じ幅の2段の端面を描きます。天面の外側端点と同じ座標で閉じ、壁の途中・つながる角に独立した柱を追加しません。色・透過は既存の壁設定を共有します。
+`build_fixed_map` はマップごとの `level_wall_tops` を盤面に渡します。村では `DungeonRenderer._wall_profiles` が `_level_wall_profiles` を呼び、階段沿いを除くつながった壁面の天端をグループ内の最高位置に揃えます。補正で高くなった壁の支持面には、その壁に指定されたテクスチャを使います。床の高さと移動判定は変わりません。
+
+`_wall_ends(profiles)`は壁面の端点をマップ座標と標高で照合し、同じ高さで別の壁面につながらない端だけを返します。同じ頂点で高さの異なる壁が接する場合は、隣の壁より上に出る高さも記録します。地形のプロファイルが同じ間は結果を再利用します。
+`_draw_wall_face`は`exposed_ends`のうちカメラへ向く切り口に、`wall_cap_width_tiles`と同じ幅の2段の端面を描きます。段違いの継ぎ目では、隣の壁より上に出る部分だけに端面を描きます。天面の外側端点と同じ座標で閉じ、壁の途中・つながる角に独立した柱を追加しません。色・透過は既存の壁設定を共有します。
 
 壁の切り口の2段の色は、その切り口が属する壁面と揃えます。端面だけ別方向の陰影色に切り替えず、継ぎ目の色差を抑えます。
 
 ### 浮いた壁を作らない支持面
 
-`_draw_wall_face`の`support_depths`は両端の壁の底から基準地面までの長さです。`draw`が両端の標高を渡し、下側へ支持面を描きます。切り口も同じ深さまで閉じます。色は下段の壁面と同じです。上側の2段の高さ・傾斜・天端位置は変えません。角に独立したずれた柱は作らず、既存壁面と同じ面を下へ連続させます。透過は本体と共通のマスクを使い、マップ・当たり判定は変更しません。
+`_draw_wall_face`の`support_depths`は両端の壁の底から基準地面までの長さです。`draw`が両端の標高を渡し、下側へ支持面を描きます。隣接する壁がない切り口も同じ深さまで閉じます。色は下段の壁面と同じです。上側の2段の高さ・傾斜・天端位置は変えません。角に独立したずれた柱は作らず、既存壁面と同じ面を下へ連続させます。透過は本体と共通のマスクを使い、マップ・当たり判定は変更しません。
 
 階段周囲の余白は`dungeon.generation.stair_clearance`（現在2マス）です。`_plan_entrance`は既存の予約範囲をこの値だけ広げ、入口から通常通路までの長さにも反映します。別の部屋・進入部・通路が階段や踊り場の近くへ寄ることを防ぎます。新しい描画・後補正処理は追加していません。
 
-角の縦柱は`game/value/renderer.yml`の`wall_corner_post`で切り替え・調整します。現在は`enabled: true`、柱幅13px、柱頭は`cap_width_pixels: 17`×`cap_depth_pixels: 8`の楕円、厚みは`cap_height_pixels: 3`です。`height_offset_pixels: 8`で壁より高くし、丸柱として描きます。画面上で左端になる柱は右隣の壁面と同じ`right`色に揃え、それ以外は`color_side: left`（縦方向の壁色）を使います。壁の各段と下側の支持面に同じ段の色を使い、壁面の共有頂点に沿って地面まで描きます。同じ床マスの角は`_draw_wall_corner`、別マスの壁が直角に接する角は`_wall_join_posts`で特定して`_draw_wall_join_post`で描きます。直線の継ぎ目・標高が一致しない接点・4面の交差には柱を追加しません。柱は接する壁面の後に奥行き順で描画し、円形透過も共有します。
+角の縦柱は`game/value/renderer.yml`の`wall_corner_post`で切り替え・調整します。現在は`enabled: true`、柱幅13px、柱頭は`cap_width_pixels: 17`×`cap_depth_pixels: 8`の楕円、厚みは`cap_height_pixels: 3`です。`height_offset_pixels: 8`で壁より高くし、丸柱として描きます。画面上で左端になる柱は右隣の壁面と同じ`right`色に揃え、それ以外は`color_side: left`（縦方向の壁色）を使います。壁の各段と下側の支持面に同じ段の色を使い、壁面の共有頂点に沿って地面まで描きます。同じ床マスの角は`_draw_wall_corner`、別マスの壁が直角に接する角は`_wall_join_posts`で特定して`_draw_wall_join_post`で描きます。段違いで二つの壁だけが直角に接する場合は、高い側の壁に柱頭を合わせます。直線の継ぎ目や4面の交差には柱を追加しません。柱は接する壁面の後に奥行き順で描画し、円形透過も共有します。
 
 角の天面は面取りでつなぎます。2方向の厚みを加算した外側頂点は作らず、各壁の外縁同士を三角形で結び、左右の角が尖って張り出すのを防ぎます。壁面・切り口・下側の支持面には変更しません。
 
@@ -531,13 +545,35 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 ## 固定村マップ制作ツール
 
 - `load_fixed_map` と `save_fixed_map` は固定マップYAMLを読み書きし、`build_fixed_map` で地形・標高・階段を共通の `Dungeon` に変換して、主人公・NPC・入口・帰還地点の配置を検証する。NPCと入口には外部データを参照するIDを持たせる。
-- `build_fixed_map` はテクスチャ配列の相対PNGパスを `Dungeon.set_floor_texture` または `set_wall_texture` に渡す。`DungeonRenderer.draw` は指定画像を `TexturePalette.draw` で床面または壁面へ投影する。画像指定の削除は通行判定に影響しない。
+- `refresh_map_sprites` はゲームと村エディタの起動時に地形・建物の更新素材を確認する。失敗した素材は起動側へ通知し、書き出し済みの画像は保持する。
+- `export_texture_sprites` は地形・建物の更新された Aseprite 原本を横並びの `.sprite.png` へ書き出す。`VillageEditor._reload_textures` は `load_texture_sprite` で先頭のコマを読み、`TexturePalette.draw` は全コマから時刻に対応する画像を選び、投影済み画像を向き・コマごとに再利用する。
+- `build_fixed_map` はテクスチャ配列の相対PNGパスを `Dungeon.set_floor_texture` または `set_wall_texture` に渡す。`DungeonRenderer.draw` は指定画像を `TexturePalette.draw` で床面または壁面へ投影する。画像指定の削除は通行判定に影響しない。マップの `floor_brightness_by_elevation` は標高配列の値ごとに床上面の倍率を設定し、`_draw_floor` が下地とテクスチャに適用する。
 - `VillageEditor._reload_textures` は `game/assets/texture/` 以下のPNGを読み直し、床・壁の選択に合わせて `floor/` または `wall/` の一覧を表示する。`_draw_texture` は画像をブラシとグリッドに表示する。
 - `VillageEditor.__init__` は固定マップと保存済みNPCのIDを読み込み、`handle` が入力を処理する。`_paint` は選択した地形または配置物を編集し、`_undo` は前の状態を復元する。`_save` は検証を通ったYAMLを保存し、`draw` はグリッドと配置を描画する。`run_village_editor` はツールの画面とイベントループを開始する。
 
-- 通常起動の `game.main.main` は固定村を読み込み、入口マスへの歩行補間の完了時に `_generate_dungeon` を呼ぶ。ダンジョンの盤面・探索・入力・描画を切り替え、配置完了後に保存する。`DungeonRenderer._draw_village_portal` は入口の仮オブジェクトを地形と同じ奥行き順で描く。
+- 通常起動の `game.main.main` は `start_map` の固定マップを読み込み、入口マスへの歩行補間の完了時に `_generate_dungeon` を呼ぶ。ダンジョンの盤面・探索・入力・描画を切り替え、配置完了後に保存する。`DungeonRenderer._draw_village_portal` は入口の仮オブジェクトを地形と同じ奥行き順で描く。
 - `game.main._load_fixed_area` は固定マップと移動先の一覧を読み込み、入口IDを指定された場合は到着側の帰還座標を主人公の開始座標に使う。メインループは歩行補間完了時に固定マップ間の移動かダンジョン生成を実行する。
-- `VillageEditor._portal_id` は編集中の入口を選び、`_add_portal` は空き床と隣接する帰還マスに入口を作る。`_change_portal_link` は同じフォルダの固定マップと、その開始地点または入口の帰還地点を選ぶ。
+- `VillageEditor._apply_candidate` はリサイズ・建物・Portal・範囲編集の候補を検証し、変更が成立した場合に編集データと Undo 履歴を更新する。
+- `VillageEditor._portal_destinations` は同じフォルダの固定マップと村の生成ダンジョンを一覧に出す。`_place_portal` は選択した行き先をクリックした床に配置し、入口と同じマスを帰還地点として記録する。メインループは往路の入口を覚え、直前の固定マップへ戻るときにそのマスへ配置する。
 - `DungeonRenderer._paint_wall_post` は `wall_corner_post.texture` の画像を柱本体へ縦に投影する。同じ処理を壁の角と別マス間の直角の継ぎ目で共用する。
 - `VillageEditor._select_texture` は Pillar の選択をマップ全体の `pillar_texture` に記録する。`build_fixed_map` が盤面に渡し、`DungeonRenderer.draw` は角柱と壁の継ぎ目の柱にその画像を使う。
-- `VillageEditor._resize_map` は地形・標高・テクスチャの配列を同じサイズに変更し、配置が新しい範囲に収まることを検証する。`_update_grid` はリサイズと Undo のあとに描画と入力のグリッドを更新する。
+- `VillageEditor._resize_map` は地形・標高・テクスチャの配列を同じサイズに変更し、配置が新しい範囲に収まることを検証する。`_extend_enclosed_map` は拡張時に閉じた外周の壁を新しい端へ移す。`_update_grid` はリサイズと Undo のあとに描画と入力のグリッドを更新する。
+- `build_fixed_map` は建物の画像、足元の占有範囲、玄関の表示位置を読み、`Dungeon.place_building` が占有範囲を通行判定に登録する。`DungeonRenderer._building_pose` は外観画像を玄関の位置に合わせ、`draw` が奥行き順で描画する。`DungeonRenderer._draw_building` は建物と床の描画順を固定し、主人公が占有範囲の南・東辺より手前にいる場合は重なる主人公の画素を保持する。`VillageEditor.draw` は建物の占有範囲を枠で示す。
+- `VillageEditor._finish_area` は Building の選択範囲を `_place_building` に渡す。`_place_building` は長方形の範囲を建物の占有マスにし、手前の入口があれば表示位置を合わせる。マップと配置の検証を通った建物を編集データに追加する。`_erase_building` は指定マスを占める建物を取り除く。
+- `VillageEditor._quarter_preview` は固定マップをアルファチャンネルなしの32ビット面に本編と同じズームで描画し、同じ投影座標から選択用の床面を記録する。`_quarter_frame_point` と `_view_point` はクリックをマス座標に戻し、Plan と同じブラシ操作へ渡す。`_draw_quarter_selection` は選択中のマスと標高変更後の輪郭を描く。`_pan_quarter` と `_pan_quarter_key` は中ボタンドラッグと矢印キーを `_set_quarter_center` で盤面内の視点に変換し、`DungeonRenderer.draw` の `view_center` に渡す。`update_quarter_pan` は矢印キー長押しを扱う。
+- `VillageEditor._select_quarter_building` はプレビュー座標を描画時の建物画像に逆変換して、透過部分を除いて選択する。`VillageEditor._adjust_building_rotation` は選択中の建物の `rotation_degrees` を更新し、Quarterを再描画させる。`DungeonRenderer._building_pose` は画像を回転しても玄関の支点が同じマスに合うよう描画矩形を補正する。
+- `VillageEditor._flip_choices` と `_toggle_flip` は地形素材・Void・柱・階段・建物の上下・左右反転を排他的に切り替える。選択中のボタンを再度押すと反転を解除する。Random は配置確定時にマスや配置物ごとに向きを選び、決まった向きを保存する。`_oriented_texture` が素材参照に向きを保存する。建物は `flip_x` と `flip_y` を使い、`DungeonRenderer._building_pose` が装飾を含めて鏡映してから回転する。
+- `VillageEditor._erase_portal` は選択した入口を編集データから外し、Undo用に変更前を保存する。`_load_fixed_area` は帰還先の入口が削除されている場合に開始地点を使う。
+- `build_fixed_map` は建物内のPortalを `Dungeon.open_building_entrance` に渡し、外の床から一歩で入れる玄関だけを開く。`Dungeon.can_step` は玄関以外の建物範囲を通行不可にする。`VillageEditor._place_portal` は建物内に置いた入口へ外観の玄関を合わせる。
+- `VillageEditor._paint_ground` は範囲選択した床・壁・Void を更新する。Elevation は `_adjust_area_elevation` が 選択中のマウスホイールで床と Void の高さを半マスずつ仮調整し、`_finish_area` が範囲内クリックで編集を確定する。範囲外クリックまたは Escape で仮調整を捨てる。Plan は床・Void・階段の標高を `elevation_style.plan_preview` の明暗で表示する。Overlay 選択中は上面の高さを色分けする。`_elevation_readout` は Plan・Quarter 両方でカーソル下の標高、階段の上下端、Overlay の上面を表示する。
+- `DungeonRenderer._draw_riser` は段差の上の床と同じ画像を `TexturePalette.draw` で暗くして投影する。`_draw_stair_block` は `StairBlock.texture` が指定された階段に個別画像を描く。村エディタのStairブラシが画像パスを階段の配置情報に保存する。
+- `VillageEditor._map_paths` は開けるマップとPortal候補の共通一覧を返す。`_open_map` は編集対象を切り替え、`_create_map` は外周に壁を置いた固定マップを同じフォルダに作成する。`save_fixed_map` の作成専用指定は同名ファイルを保護する。
+- `VillageEditor._finish_area` は Elevation の側面画像を `elevation_textures` に記録する。`build_fixed_map` は `Dungeon.set_elevation_texture` で標高0を含む床に側面画像を登録し、`DungeonRenderer._draw_riser` は個別画像を優先する。
+- `VillageEditor._select_texture` は選択中の建物がある場合に外観画像を置き換え、Quarterの描画を更新する。建物を選択していない場合は次の配置画像を選ぶ。
+- `DungeonRenderer._building_pose` は128×128の建物をガイドの基礎から占有範囲に合わせ、本体と装飾のコマを合成し、向き・配置・コマの組み合わせごとに再利用する。Quarterも同じ合成結果を使う。
+- `DungeonRenderer._building_pose` はガイドに合わせた建物の下部だけ、基礎の手前2辺を越える画素を透過させてから、装飾を重ねる。
+
+### 音楽・効果音
+
+- `Music.bgm` は `game/value/music.yml` のマップ別設定で曲をループ再生し、曲の指定がない場所へ移動すると停止する。`game.main.main` が初回マップ読み込みとエリア移動の完了時に呼ぶ。
+- `Music.sound` は `game/assets/music/sound` の指定音源を一度再生する。読み込み済みの音源は再利用する。

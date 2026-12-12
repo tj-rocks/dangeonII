@@ -7,8 +7,10 @@ from game.system.gameplay.dungeon.fixed_map import VILLAGE_PATH, build_fixed_map
 from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.gameplay.dungeon.spawn import enemy_spawn_limit, enemy_spawn_range
 from game.system.gameplay.exploration import Exploration
+from game.system.music import Music
 from game.system.operate import BattleReactionOperate
 from game.system.renderer import DungeonRenderer
+from game.system.texture_export import refresh_map_sprites
 from game.system.logs.tracing import begin_trace_frame, configure_logging, logger
 from game.system.configuration import load_settings
 from game.save import SaveData
@@ -30,10 +32,16 @@ def _generate_dungeon(world, *, preview_walk: bool):
     return dungeon, encounter
 
 
-def _load_fixed_area(map_id, world, *, arrival_portal=None):
+def _load_fixed_area(map_id, world, *, arrival_portal=None, arrival_position=None):
     data = load_fixed_map(VILLAGE_PATH.with_name(f"{map_id}.yml"))
-    if arrival_portal is not None:
-        data = {**data, "player_start": data["portals"][arrival_portal]["return_position"]}
+    if arrival_position is not None:
+        data = {**data, "player_start": list(arrival_position)}
+    elif arrival_portal is not None:
+        portal = data["portals"].get(arrival_portal)
+        if portal is None:
+            logger.warn1("帰還先の入口が見つからないため開始地点へ移動: %s/%s", map_id, arrival_portal)
+        else:
+            data = {**data, "player_start": portal["return_position"]}
     dungeon = build_fixed_map(data, world["player"]["name"])
     portals = {}
     for portal_id, portal in data["portals"].items():
@@ -46,8 +54,11 @@ def _load_fixed_area(map_id, world, *, arrival_portal=None):
 def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview_walk: bool = False) -> None:
     settings = load_settings("setting.yml")
     configure_logging(settings["logging"]["detail"] if log_detail is None else log_detail)
+    for error in refresh_map_sprites():
+        logger.warn1("素材の自動書き出し: %s", error)
     pygame.init()
     try:
+        music = Music()
         window = settings["window"]
         screen = pygame.display.set_mode((window["width"], window["height"]))
         pygame.display.set_caption(window["title"])
@@ -64,12 +75,15 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             return renderer
 
         portals = {}
+        current_map_id = settings["start_map"]
+        previous_portal = None
         if preview_walk:
             dungeon, encounter = _generate_dungeon(world, preview_walk=True)
             savedata.enter_dungeon()
         else:
-            dungeon, portals = _load_fixed_area(VILLAGE_PATH.stem, world)
+            dungeon, portals = _load_fixed_area(current_map_id, world)
             encounter = None
+            music.bgm(current_map_id)
         controls = BattleReactionOperate(exploration=False, lock_space=False)
         pygame.key.set_repeat()  # OSのキーリピートではなく押下状態で連続移動する
         renderer = create_renderer(controls, armed=False)
@@ -114,8 +128,14 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             if pending_portal is not None and not renderer.move_animation.is_active(now_ms):
                 destination = pending_portal.get("destination_map")
                 if destination is not None:
+                    arrival_position = None
+                    if previous_portal is not None and destination == previous_portal[0]:
+                        arrival_position = previous_portal[1]
+                    previous_portal = current_map_id, dungeon.player_position
                     dungeon, portals = _load_fixed_area(
-                        destination, world, arrival_portal=pending_portal.get("destination_portal"))
+                        destination, world, arrival_portal=pending_portal.get("destination_portal"),
+                        arrival_position=arrival_position)
+                    current_map_id = destination
                     encounter = None
                     logger.info1("固定マップへ移動: %s", destination)
                 else:
@@ -129,6 +149,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 armed = encounter is not None
                 controls = BattleReactionOperate(exploration=armed, lock_space=armed)
                 renderer = create_renderer(controls, armed=armed)
+                music.bgm(destination)
                 pending_portal = None
                 now_ms = previous_ms = pygame.time.get_ticks()
             direction = controls.held_direction

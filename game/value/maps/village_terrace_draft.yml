@@ -1,0 +1,927 @@
+terrain:
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2,
+  2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+textures:
+- [null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+  null, null, null, null, null, null, null, null]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, null, null, null, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, null,
+  null, null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, null,
+  null, null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, null,
+  null, null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, null,
+  null, null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png,
+  wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png,
+  wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png, wall/stone_wall1.sprite.png,
+  wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, wall/stone_wall1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, null, null, null, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+- [floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png]
+elevations:
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 4, 4,
+  4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 4, 4,
+  4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 4, 4,
+  4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 4, 4,
+  4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+  2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+  2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+  2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+stairs:
+- position:
+  - 15
+  - 3
+  base_height: 0
+  up: N
+- position:
+  - 16
+  - 3
+  base_height: 0
+  up: N
+- position:
+  - 17
+  - 3
+  base_height: 0
+  up: N
+- position:
+  - 15
+  - 6
+  base_height: 0
+  up: E
+- position:
+  - 16
+  - 6
+  base_height: 0
+  up: E
+- position:
+  - 15
+  - 7
+  base_height: 0
+  up: E
+- position:
+  - 16
+  - 7
+  base_height: 0
+  up: E
+- position:
+  - 21
+  - 23
+  base_height: 0
+  up: N
+- position:
+  - 22
+  - 23
+  base_height: 0
+  up: N
+- position:
+  - 23
+  - 23
+  base_height: 0
+  up: N
+- position:
+  - 25
+  - 20
+  base_height: 1
+  up: N
+- position:
+  - 26
+  - 20
+  base_height: 1
+  up: N
+player_start:
+- 22
+- 25
+npcs: {}
+portals:
+  portal_1:
+    position: &id001
+    - 7
+    - 5
+    return_position:
+    - 7
+    - 5
+    destination_map: weapon_shop
+    destination_portal: village_exit
+buildings:
+- sprite: house1.sprite.png
+  origin:
+  - 4
+  - 4
+  size:
+  - 4
+  - 4
+  anchor_tile: *id001
+  anchor_uv:
+  - 0.74
+  - 0.92
+  width_tiles: 5.4
+  rotation_degrees: 4

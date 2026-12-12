@@ -250,9 +250,13 @@ def test_cliff_edges_mark_all_directions_but_not_walls_or_stair_entrances(render
     dungeon.set_elevation(2,3,4)
     assert renderer._cliff_edges(dungeon.terrain,dungeon.elevations,dungeon.stair_blocks,3,3) == ('east',)
     renderer.screen.fill((0,0,0))
-    renderer._draw_floor(200,200,True,0,elevation=2,cliff_edges=('north',))
-    assert renderer.config['elevation_style']['edge_width'] > renderer.config['grid_line_width']
-    assert renderer.screen.get_at((216,192))[:3] == tuple(renderer.config['elevation_style']['edge_color'])
+    renderer._draw_floor(200,200,True,0,elevation=2,show_grid=False)
+    base = renderer.screen.get_at((216,192))[:3]
+    renderer._draw_floor(200,200,True,0,elevation=2,cliff_edges=('north',),show_grid=False)
+    edge_color = renderer.config['elevation_style']['edge_color']
+    blended = renderer.screen.get_at((216,192))[:3]
+    assert all(min(edge, channel) < shade < max(edge, channel)
+               for shade, channel, edge in zip(blended, base, edge_color))
 
 
 @pytest.mark.parametrize('vertex,names,offsets',[
@@ -318,6 +322,13 @@ def test_wall_ends_only_close_exposed_tips_not_straight_joins_or_corners(rendere
     changed = dict(profiles)
     changed[4,3,'north'] = (2,2)
     assert renderer._wall_ends(changed)[3,3,'north'] == (1,)
+
+
+def test_different_height_walls_share_a_post_at_the_corner(renderer):
+    profiles = {(25, 19, 'west'): (2, 2), (24, 20, 'north'): (1, 1)}
+    assert renderer._wall_join_posts(profiles) == ((24.5, 19.5, 2, 43.5, False, False),)
+    straight = {(3, 3, 'north'): (1, 1), (4, 3, 'north'): (2, 2)}
+    assert renderer._wall_join_posts(straight) == ()
 
 
 def test_connected_straight_wall_caps_are_not_cut_at_tile_seams(renderer):

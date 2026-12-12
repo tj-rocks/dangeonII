@@ -22,4 +22,4 @@ portals:
     position: [4, 5]
     return_position: [4, 4]
     destination_map: village
-    destination_portal: weapon_shop
+    destination_portal: portal_1

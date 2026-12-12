@@ -1,5 +1,10 @@
 tile_width: 64
 tile_height: 32
+building_grid:
+  canvas: [128, 128]
+  footprint_tiles: 4
+  tile_pixels: [24, 12]
+  front_corner: [64, 124]
 origin_y: 130
 font_size: 26
 small_font_size: 20
@@ -145,6 +150,32 @@ level_stairs:
   opening_border_color: [116, 124, 142]
   opening_border_width: 2
 
+void_surfaces:
+  black:
+    color: [0, 0, 0]
+  water:
+    color: [49, 111, 150]
+    frames: [overlay/river.sprite.png]  # game/assets/texture/ からの相対PNGパス
+    frame_duration_ms: 200
+    liquid: true
+    hide_cliff_outline: true
+  magma:
+    color: [191, 65, 28]
+    frames: [magma.sprite.png]
+    frame_duration_ms: 200
+    liquid: true
+    drop_colors:
+      face_color: [191, 65, 28]
+      crest_color: [255, 184, 82]
+
+surface_overlay:
+  height: 1  # 0.5マス単位
+  opacity: 65
+waterfall:
+  face_color: [49, 111, 150]
+  crest_color: [107, 191, 215]
+  corner_radius_pixels: 3
+
 player_occlusion:
   enabled: true
   alpha: 180
@@ -160,11 +191,17 @@ surface_debug:
     floor: [130, 145, 155]
 
 elevation_style:
+  plan_preview:
+    alpha_per_half_tile: 24
+    maximum_alpha: 144
+    below_ground_color: [15, 31, 62]
+  side_texture_brightness: 0.62
   reference_height: 1
   brightness_per_height: 12
   maximum_brightness_gain: 36
-  edge_width: 3
-  edge_color: [0, 0, 0]  # 段差の縁取り色（RGB: 0〜255）
+  edge_width: 2
+  edge_color: [58, 58, 58]  # 段差の縁取り色（RGB: 0〜255）
+  edge_opacity: 145  # 0〜255
 
 wall_corner_post:
   enabled: true
@@ -183,8 +220,9 @@ textures:
   wall_lower: []
   floor: []
   corridor: []
-  stairs: []
+  stairs: []  # 階段の共通画像。例: [assets/texture/stair/stone_steps.png]
 texture_cache_size: 256
+texture_frame_duration_ms: 200
 
 battle:
   tile_width: 54

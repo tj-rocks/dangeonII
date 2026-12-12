@@ -46,6 +46,10 @@ def test_partial_offscreen_sprite_snapshot_is_clipped(renderer):
     assert shape.get_size() == original.get_size() == rect.size
 
 
+def test_fully_offscreen_sprite_has_no_visibility_snapshot(renderer):
+    assert renderer._player_visibility_snapshot(160, 400) is None
+
+
 def test_idle_walk_frames_and_silhouettes_advance_together(renderer):
     sprites = renderer.player_sprites
     player = load_settings('player.yml')
