@@ -54,7 +54,7 @@ def test_enemy_color_inherits_family_and_null_restores_original(screen, monkeypa
     catalog = resolve_enemies(settings)
     assert catalog['variant']['hue_shift_deg'] == 120
     assert catalog['variant']['hp'] == 12
-    assert catalog['fuguu']['hp'] == 8
+    assert catalog['fuguu']['hp'] == 27
     assert catalog['fuguu']['hue_shift_deg'] is None
 
     renderer = DungeonRenderer(screen)

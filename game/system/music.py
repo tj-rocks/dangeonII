@@ -13,9 +13,15 @@ MUSIC_ROOT = Path(__file__).resolve().parents[1] / 'assets' / 'music'
 
 class Music:
     def __init__(self) -> None:
-        self._tracks = load_settings('music.yml')['bgm']
+        settings = load_settings('music.yml')
+        self._tracks = settings['bgm']
+        self._sound_files = settings['sound']
         self._current_track: str | None = None
         self._sounds: dict[str, pygame.mixer.Sound] = {}
+        self._trim_start_ms = settings['audio']['trim_start_ms']
+        if pygame.mixer.get_init():
+            for filename in set(self._sound_files.values()):
+                self._load_sound(filename)
 
     def bgm(self, map_id: str | None) -> None:
         """マップの曲をループし、曲の指定がない場所では停止する。"""
@@ -37,16 +43,39 @@ class Music:
         else:
             self._current_track = track
 
-    def sound(self, filename: str) -> None:
-        """効果音を読み込んで一度再生する。同じ素材は再利用する。"""
+    def _load_sound(self, filename: str) -> pygame.mixer.Sound | None:
+        if filename in self._sounds:
+            return self._sounds[filename]
+        try:
+            effect = pygame.mixer.Sound(str(MUSIC_ROOT / 'sound' / filename))
+            trim_ms = self._trim_start_ms.get(filename, 0)
+            if type(trim_ms) is not int or trim_ms < 0:
+                raise ValueError(f'効果音の先頭カットは0以上の整数にしてください: {filename}')
+            if trim_ms:
+                frequency, sample_format, channels = pygame.mixer.get_init()
+                frame_bytes = abs(sample_format) // 8 * channels
+                offset = frequency * trim_ms // 1000 * frame_bytes
+                raw = effect.get_raw()
+                if offset >= len(raw):
+                    raise ValueError(f'効果音の先頭カットが音の長さ以上です: {filename}')
+                effect = pygame.mixer.Sound(buffer=raw[offset:])
+            self._sounds[filename] = effect
+            return effect
+        except (OSError, pygame.error) as error:
+            logger.warn1('効果音を読み込めません: %s (%s)', filename, error)
+            return None
+
+    def sound(self, name: str):
+        """読み込み済みの効果音を非同期で一度再生する。"""
+        filename = self._sound_files.get(name, name)
         if not pygame.mixer.get_init():
             logger.warn1('効果音を再生できません。音声出力が初期化されていません: %s', filename)
             return
-        try:
-            effect = self._sounds.get(filename)
-            if effect is None:
-                effect = pygame.mixer.Sound(MUSIC_ROOT / 'sound' / filename)
-                self._sounds[filename] = effect
-            effect.play()
-        except (OSError, pygame.error) as error:
-            logger.warn1('効果音を再生できません: %s (%s)', filename, error)
+        effect = self._load_sound(filename)
+        if effect is not None:
+            return effect.play()
+
+    def battle_sounds(self, battle) -> None:
+        """戦闘中に発生した音声イベントを一度ずつ再生する。"""
+        for name in battle.take_sound_events():
+            self.sound(name)

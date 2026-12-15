@@ -64,6 +64,6 @@ def _export_sprite(source: Path, destination: Path, executable: str) -> None:
 def refresh_map_sprites() -> list[str]:
     """起動時に更新された原本を書き出し、失敗した素材を報告する。"""
     errors = []
-    for root in (TEXTURE_ROOT, BUILDING_ROOT):
+    for root in (TEXTURE_ROOT, BUILDING_ROOT, Path(__file__).resolve().parent.parent / 'assets' / 'items'):
         export_texture_sprites(root, on_error=errors.append)
     return errors

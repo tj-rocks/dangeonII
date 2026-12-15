@@ -9,6 +9,7 @@ origin_y: 130
 font_size: 26
 small_font_size: 20
 grid_line_width: 1
+item_size: [16, 16]
 item_points:
 - - 0
   - -18
@@ -42,6 +43,13 @@ hud:
   x: 20
   y: 16
   line_spacing: 24
+  health_bar:
+    size: [220, 25]
+    radius: 5
+    gap: 8
+    background: [36, 24, 30]
+    fill: [150, 44, 58]
+    border: [222, 186, 174]
 colors:
   wall_ground:
   - 0
@@ -195,6 +203,10 @@ elevation_style:
     alpha_per_half_tile: 24
     maximum_alpha: 144
     below_ground_color: [15, 31, 62]
+    boundary_color: [255, 209, 116]
+    boundary_width: 2
+    label_color: [255, 255, 255]
+    label_background: [18, 24, 35, 220]
   side_texture_brightness: 0.62
   reference_height: 1
   brightness_per_height: 12
@@ -280,17 +292,10 @@ battle:
     strokes: [[12, 2, 12], [16, -5, 8]]
   player_sprite:
     outfit: pilgrim_armor
-    outfits:
-      pilgrim_armor:
-        parts: {body: pilgrim_armor, hair: pilgrim_armor}
-        strike_upper:
-          front: assets/characters/man/attack/pilgrim_armor_front_05_upper.png
-          back: assets/characters/man/attack/pilgrim_armor_back_05_upper.png
     phase_frames:
-      SE: [front/combat/01, front/combat/02, front/combat/03, front/combat/03]
-      NE: [back/combat/right/01, back/combat/right/02, back/combat/right/03, back/combat/right/04]
-      NW: [back/combat/left/01, back/combat/left/02, back/combat/left/03, back/combat/left/04]
-    flip_sources: {SW: SE}
+      SE: [front/01, front/01, front/05, front/05]
+      NW: [back/01, back/01, back/05, back/05]
+    flip_sources: {SW: SE, NE: NW}
     charge_blink: {interval_ms: 100, dim_alpha: 80}
     one_handed_sword:
       enabled: true
@@ -333,44 +338,12 @@ battle:
       arm_behind_body: [SW, NW]
       free_arm_rotation:
         NW: {part: left_arm, shoulder: [21, 55], degrees: -14}
-      drawn_strikes:
-        SE:
-          image: assets/characters/man/attack/front_05_upper.png
-          legs: front/05
-          legs_offset_y: 0
-          arm: assets/characters/man/attack/front_05_arm.png
-          flip: false
-          arm_behind_body: false
-          shoulder: [21, 55]
-          hand: [13, 80]
-        SW:
-          image: assets/characters/man/attack/front_05_upper.png
-          legs: front/02
-          legs_offset_y: 9
-          arm: assets/characters/man/attack/front_05_arm.png
-          flip: true
-          arm_behind_body: false
-          shoulder: [43, 55]
-          hand: [51, 80]
-        NW:
-          image: assets/characters/man/attack/back_05_upper.png
-          legs: back/05
-          legs_offset_y: 0
-          arm: assets/characters/man/attack/back_05_arm.png
-          flip: false
-          arm_behind_body: true
-          shoulder: [44, 49]
-          hand: [37, 77]
-        NE:
-          image: assets/characters/man/attack/back_05_upper.png
-          legs: back/04
-          legs_offset_y: -4
-          arm: assets/characters/man/attack/back_05_arm.png
-          flip: true
-          arm_behind_body: true
-          shoulder: [20, 49]
-          hand: [27, 77]
-      step_frame: 2
+      step_frame: 5
+      attack_leg_frames:
+        SE: {frame: '05', offset_y: 0}
+        SW: {frame: '02', offset_y: 9}
+        NW: {frame: '05', offset_y: 0}
+        NE: {frame: '04', offset_y: -4}
       plant_at: 0.35
       swing_end_at: 0.82
       lean_waist_y: 88
@@ -495,39 +468,24 @@ player_sprite:
     directory: assets/characters/man
     canvas: [64, 128]
     feet_anchor: [32, 124]
-    draw_order: [right_arm, left_leg, right_leg, body, left_arm, head, eyes, hair]
+    draw_order: [right_arm, left_leg, right_leg, body, left_arm, shoulder, head, eyes, hair]
     draw_order_by_folder:
-      front: [right_arm, left_leg, right_leg, body, left_arm, head, eyes, hair]
-      back: &back_draw_order [right_arm, right_leg, left_leg, body, left_arm, head, eyes, hair]
-      back/combat/left: *back_draw_order
-      back/combat/right: *back_draw_order
+      front: [right_arm, left_leg, right_leg, body, left_arm, shoulder, head, eyes, hair]
+      back: &back_draw_order [right_arm, right_leg, left_leg, body, left_arm, shoulder, head, eyes, hair]
     leg_parts: [right_leg, left_leg]
-    combat_leg_sources:
-      front/combat:
-        flip: false
-        frames: {'01': front/01, '02': front/02, '03': front/05}
-      back/combat/left:
-        flip: false
-        frames: {'01': back/01, '02': back/02, '03': back/05, '04': back/01}
-      back/combat/right:
-        flip: true
-        frames: {'01': back/01, '02': back/04, '03': back/04, '04': back/01}
     part_prefixes:
       right_arm: standard
       left_leg: standard
       right_leg: standard
       body: adventures
       left_arm: standard
+      shoulder: standard
       head: standard
       eyes: standard
       hair: standard
-    combat_hair_sources:
-      back/combat/left: {frame: back/01, flip: false}
-      back/combat/right: {frame: back/01, flip: true}
     walk_upper_body:
-      parts: [right_arm, body, left_arm, head, eyes, hair]
-      shared_parts: [body]
-      shared_folders: [front, back]
+      parts: [right_arm, body, left_arm, shoulder, head, eyes, hair]
+      shared_parts: [body, head, eyes, hair, shoulder]
     frames:
       walk:
         SE: [front/01, front/02, front/03, front/04]

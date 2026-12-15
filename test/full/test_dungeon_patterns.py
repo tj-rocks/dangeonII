@@ -160,3 +160,21 @@ def test_support_faces_hide_internal_seams_and_extend_below_bridges():
     terrain[2][1] = Tile.VOID
     assert renderer._support_faces(terrain, elevations, depths, 1, 1) == [
         ('south', 0, -9), ('east', 0, -9)]
+
+
+def test_outdoor_pattern_creates_walkable_textured_terraces():
+    world = deepcopy(load_settings('setting.yml')['dungeon'])
+    world.update(pattern='outdoor_village', width=50, height=50)
+    world['generation']['seed'] = 42
+    definitions = load_settings('dungeon_patterns.yml')
+    generator = PatternDungeonGenerator(world, definitions)
+    dungeon = generator.generate()
+    floors = {(x, y) for y, row in enumerate(dungeon.terrain)
+              for x, tile in enumerate(row) if tile == Tile.FLOOR}
+    assert dungeon.reachable_from(generator.start) == floors
+    assert len({dungeon.elevations[y][x] for x, y in floors}) > 1
+    textures = definitions['patterns']['outdoor_village']['textures']
+    assert set(dungeon.floor_textures.values()) == {textures['plaza'], textures['path']}
+    assert any(stair and stair.texture == textures['path']
+               for row in dungeon.stair_blocks for stair in row)
+    assert not dungeon.show_floor_grid

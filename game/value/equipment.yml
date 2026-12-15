@@ -1,0 +1,51 @@
+# 画像パスは game/ からの相対パス。未指定の部位は共通素材を使う。
+adventure_cloth:
+  name: 冒険者の服
+  image:
+    head: null
+    shoulder: null
+    body:
+      front: assets/characters/man/body/front/adventures_01.png
+      back: assets/characters/man/body/back/adventures_01.png
+  buff: {defense: 0}
+  skill: null
+
+pilgrim_armor:
+  name: 巡礼騎士の鎧
+  image:
+    head:
+      front: assets/characters/man/hair/front/pilgrim_armor_01.png
+      back: assets/characters/man/hair/back/pilgrim_armor_01.png
+    shoulder: null
+    body:
+      front: assets/characters/man/body/front/pilgrim_armor_01.png
+      back: assets/characters/man/body/back/pilgrim_armor_01.png
+  buff: {defense: 0}
+  skill: null
+
+mura1:
+  name: 村人の服1
+  image:
+    body:
+      front: assets/characters/man/body/front/mura1_01.png
+      back: assets/characters/man/body/back/mura1_01.png
+  buff: {defense: 0}
+  skill: null
+
+mura2:
+  name: 村人の服2
+  image:
+    body:
+      front: assets/characters/man/body/front/mura2_01.png
+      back: assets/characters/man/body/back/mura2_01.png
+  buff: {defense: 0}
+  skill: null
+
+mura3:
+  name: 鍛冶屋の服
+  image:
+    body:
+      front: assets/characters/man/body/front/mura3_01.png
+      back: assets/characters/man/body/back/mura3_01.png
+  buff: {defense: 0}
+  skill: null

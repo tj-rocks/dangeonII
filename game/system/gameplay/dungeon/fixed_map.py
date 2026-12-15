@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 import yaml
 
 from game.system.configuration import SETTINGS_DIR
-from .dungeon import OVERLAY_SHAPES, Building, Dungeon, Player, Tile
+from .dungeon import OVERLAY_SHAPES, Building, Dungeon, Item, Npc, Player, Tile
 
 VILLAGE_PATH = SETTINGS_DIR / 'maps' / 'village.yml'
 TEXTURE_ROOT = SETTINGS_DIR.parent / 'assets' / 'texture'
@@ -240,7 +240,9 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             if point in occupied or (key == 'npcs' and (point == start or point in building_cells)):
                 raise ValueError(f'{record_id} overlaps another placement.')
             occupied.add(point)
-            if key == 'portals':
+            if key == 'npcs':
+                world.place(Npc(record_id), *point)
+            else:
                 for field in ('destination_map', 'destination_portal'):
                     if field in record and (not isinstance(record[field], str) or not record[field].isidentifier()):
                         raise ValueError(f'{record_id}.{field} needs a map or portal ID.')
@@ -253,6 +255,19 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
         if (point in occupied or point in building_cells) and point not in (start, own_position):
             raise ValueError(f'{portal_id} return point overlaps another placement.')
     world.place(Player(player_name), *start)
+    items = data.get('items', {})
+    if not isinstance(items, dict):
+        raise ValueError('items needs an ID-to-placement mapping.')
+    for placement_id, record in items.items():
+        if (not isinstance(placement_id, str) or not placement_id
+                or not isinstance(record, dict) or not isinstance(record.get('item'), str)
+                or not record['item']):
+            raise ValueError('Invalid item placement.')
+        point = _floor_point(record.get('position'), terrain, placement_id)
+        if point in occupied or point == start or point in building_cells:
+            raise ValueError(f'{placement_id} overlaps another placement.')
+        world.place(Item(record['item'], placement_id), *point)
+        occupied.add(point)
     return world
 
 

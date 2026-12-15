@@ -4,10 +4,10 @@ battle:
   # カウンターは player.attacks.weak.reach と、2マス先への1マス踏み込みを使う。
   initial_scene: duo
   minimum_damage: 1
+  counter_damage_multiplier: 1.5
   player:
     name: 主人公
-    hp: 24
-    defense: 0
+    hp: 100
     attacks:
       weak:
         name: 弱攻撃
@@ -16,8 +16,8 @@ battle:
           charge: 10
           attack: 160
           recovery: 500
-        damage: 3
-        recovery_bonus: 2
+        max_hp_damage_percent: 0
+        recovery_bonus: 6
         reach: 1
         tracking_phases: []
         impact_delay_ms: 0
@@ -28,16 +28,17 @@ battle:
           charge: remaining_hold
           attack: 220
           recovery: 1000
-        damage: 6
-        recovery_bonus: 2
+        max_hp_damage_percent: 0
+        recovery_bonus: 6
         reach: 2
         tracking_phases: []
         impact_delay_ms: 0
   enemy_profiles:
     brute:
       name: 大振り
-      hp: 8
-      defense: 1
+      hp: 27
+      attack_power: 8
+      damage_reduction_percent: 20
       behavior: approach_and_attack
       observe_ms: 800
       move_ms: 650
@@ -54,8 +55,8 @@ battle:
             charge: 1200
             attack: 490
             recovery: 1800
-          damage: 2
-          recovery_bonus: 2
+          max_hp_damage_percent: 0
+          recovery_bonus: 6
           reach: 2
           tracking_phases: []
           impact_delay_ms: 360
@@ -66,15 +67,16 @@ battle:
             charge: 1700
             attack: 610
             recovery: 2400
-          damage: 4
-          recovery_bonus: 2
+          max_hp_damage_percent: 0
+          recovery_bonus: 6
           reach: 2
           tracking_phases: []
           impact_delay_ms: 450
     counter_hunter:
       name: 隙待ち
-      hp: 7
-      defense: 1
+      hp: 24
+      attack_power: 8
+      damage_reduction_percent: 20
       behavior: bait_and_punish
       observe_ms: 240
       move_ms: 240
@@ -91,8 +93,8 @@ battle:
             charge: 160
             attack: 380
             recovery: 1300
-          damage: 2
-          recovery_bonus: 2
+          max_hp_damage_percent: 0
+          recovery_bonus: 6
           reach: 1
           tracking_phases: []
           impact_delay_ms: 300
@@ -103,15 +105,16 @@ battle:
             charge: 600
             attack: 460
             recovery: 1900
-          damage: 4
-          recovery_bonus: 2
+          max_hp_damage_percent: 0
+          recovery_bonus: 6
           reach: 1
           tracking_phases: []
           impact_delay_ms: 360
     tracker:
       name: 追従
-      hp: 9
-      defense: 1
+      hp: 30
+      attack_power: 8
+      damage_reduction_percent: 20
       behavior: approach_and_attack
       observe_ms: 700
       move_ms: 550
@@ -128,8 +131,8 @@ battle:
             charge: 1200
             attack: 490
             recovery: 1800
-          damage: 2
-          recovery_bonus: 2
+          max_hp_damage_percent: 0
+          recovery_bonus: 6
           reach: 2
           tracking_phases:
           - prepare
@@ -141,8 +144,8 @@ battle:
             charge: 1600
             attack: 610
             recovery: 2500
-          damage: 4
-          recovery_bonus: 2
+          max_hp_damage_percent: 0
+          recovery_bonus: 6
           reach: 2
           tracking_phases:
           - prepare

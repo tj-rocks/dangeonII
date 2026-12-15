@@ -1,2 +1,18 @@
 bgm:
   village: The Village at Dusk.mp3
+sound:
+  select: 選択肢を切り替える.wav
+  confirm: 決定する.wav
+  pickup: 拾う.wav
+  player_attack: 剣撃.wav
+  enemy_attack: 魚系の攻撃.wav
+  hit: 剣撃.wav
+  evade: 回避.wav
+  counter: カウンター.wav
+  defeat: 撃破.wav
+  inn: Morning at the Inn.wav
+audio:
+  buffer_samples: 256
+  attack_lead_ms: 100
+  trim_start_ms:
+    剣撃.wav: 90

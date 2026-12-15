@@ -10,7 +10,7 @@ from game.system.logs.tracing import trace_class
 
 
 @trace_class(info_methods=("__init__", "enter_dungeon", "save_character", "load_character",
-                           "save_npc", "load_npcs"))
+                           "save_npc", "load_npcs", "load_player_growth", "save_player_state", "load_player_state"))
 class SaveData:
     def __init__(self, path: Path | None = None):
         self.path = Path(path) if path is not None else Path(__file__).resolve().with_name("savedata.yml")
@@ -29,23 +29,67 @@ class SaveData:
         data["dungeon"] = True
         self._save(data)
 
+    def load_player_growth(self) -> dict[str, int]:
+        growth = self.load().get('player_growth', {})
+        if (not isinstance(growth, dict) or any(
+                not isinstance(key, str) or type(value) is not int or value < 0
+                for key, value in growth.items()
+        )):
+            raise ValueError(f'{self.path}: player_growthは能力名と0以上の整数で指定してください')
+        return growth
+
+    def load_player_state(self):
+        state = self.load().get('player_state')
+        if state is None:
+            return None
+        if (not isinstance(state, dict) or type(state.get('hp')) is not int or state['hp'] < 0
+                or type(state.get('gold')) is not int or state['gold'] < 0
+                or not isinstance(state.get('map'), str) or not state['map'].isidentifier()
+                or not isinstance(state.get('position'), list) or len(state['position']) != 2
+                or any(type(value) is not int for value in state['position'])):
+            raise ValueError(f'{self.path}: player_stateのHP・所持金・位置が不正です')
+        inventory = state.get('inventory', {})
+        collected = state.get('collected_items', [])
+        if (not isinstance(inventory, dict) or any(not isinstance(key, str) or not key
+                or type(value) is not int or value < 1 for key, value in inventory.items())
+                or not isinstance(collected, list) or any(not isinstance(key, str) or not key for key in collected)):
+            raise ValueError(f'{self.path}: アイテムのセーブデータが不正です')
+        return state
+
+    def save_player_state(self, player, map_id, position):
+        data = self.load()
+        data['player_state'] = {**data.get('player_state', {}), 'hp': player.hp, 'gold': player.gold,
+                                'map': map_id, 'position': list(position),
+                                'inventory': dict(player.inventory),
+                                'collected_items': sorted(player.collected_items)}
+        self._save(data)
+
     def load_character(self) -> dict[str, str] | None:
         return self.load().get("character")
 
     @staticmethod
     def _check_character(character: dict[str, str]) -> None:
         if (not isinstance(character, dict)
-                or not {"body", "face"} <= character.keys()
-                <= {"body", "head", "face_base", "face", "hair", "beard", "armor", "outline", "armor_color"}
+                or 'face' not in character or not ({'body', 'equipment'} & character.keys())
+                or not character.keys()
+                <= {"body", "equipment", "head", "face_base", "face", "hair", "beard", "armor", "outline", "armor_color", "shoulder"}
                 or not ({"head", "hair"} & character.keys())
-                or any(not isinstance(key, str) or not key for key in character.values())):
+                or any((not isinstance(value, str) or not value) and not (key == 'shoulder' and value is None)
+                       for key, value in character.items())):
             raise ValueError("キャラクターの体・頭部・目元・ヒゲ・胴装備のIDを確認してください")
 
     def save_character(self, character: dict[str, str]) -> None:
         self._check_character(character)
         data = self.load()
-        data["character"] = dict(character)
+        data["character"] = self._equipment_key(character)
         self._save(data)
+
+    @staticmethod
+    def _equipment_key(character):
+        result = dict(character)
+        if 'body' in result:
+            result.setdefault('equipment', result.pop('body'))
+        return result
 
     def load_npcs(self) -> dict[str, dict[str, str]]:
         entries = self.load().get("npcs", {})
@@ -63,7 +107,7 @@ class SaveData:
         entries = data.setdefault("npcs", {})
         if not isinstance(entries, dict):
             raise ValueError(f"{self.path}: npcsはマッピングにしてください")
-        entries[npc_id] = dict(character)
+        entries[npc_id] = self._equipment_key(character)
         self._save(data)
 
     def _save(self, data: dict) -> None:

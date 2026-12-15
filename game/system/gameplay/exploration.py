@@ -12,10 +12,12 @@ from game.system.logs.tracing import logger, trace_class
 @trace_class(info_methods=("__init__", "move"))
 class Exploration:
     def __init__(self, dungeon: Dungeon, move_duration_ms: int, *, encounter: dict | None = None,
-                 depth: int = 0) -> None:
+                 depth: int = 0, player_growth: dict[str, int] | None = None, player_state=None,
+                 reserved_cells=()) -> None:
         if type(move_duration_ms) is not int or move_duration_ms <= 0:
             raise ValueError("move_duration_msは正の整数にしてください")
         self.dungeon = dungeon
+        self.reserved_cells = set(reserved_cells)
         self.move_duration_ms = move_duration_ms
         self.ready_at = 0
         if encounter is not None:
@@ -34,11 +36,11 @@ class Exploration:
                 raise ValueError('despawn_distance_tilesはspawn_radius_tiles以上にしてください')
             self._respawn_enemy_id = self._respawn['enemy_id']
             self._respawn_at: float | None = None
-        self.battle = self._start_battle(encounter) if encounter is not None else None
+        self.battle = self._start_battle(encounter, player_growth, player_state) if encounter is not None else None
         self._move_serial = 0
         self._pending_move: tuple[tuple[int, int], MoveResult] | None = None
 
-    def _start_battle(self, encounter: dict) -> BattleSession | None:
+    def _start_battle(self, encounter: dict, player_growth: dict[str, int] | None, player_state) -> BattleSession | None:
         actors = [actor for row in self.dungeon.actors for actor in row if actor is not None]
         enemies = [actor for actor in actors if isinstance(actor, Enemy)]
         if not enemies and self._respawn is None:
@@ -49,7 +51,7 @@ class Exploration:
         scene = BattleScene('exploration', 'Dungeon', self.dungeon, spawn, tuple(
             self._enemy_spawn(enemy, settings) for enemy in enemies
         ), positive(encounter['activate_radius_tiles'], 'activate_radius_tiles'))
-        battle = BattleSession(settings=settings, scene=scene)
+        battle = BattleSession(settings=settings, scene=scene, player_growth=player_growth, player_state=player_state)
         logger.info1("探索用の敵を配置: %s体", len(enemies))
         return battle
 
@@ -96,7 +98,7 @@ class Exploration:
             return
         self._respawn_at = battle.visual_time_ms + self._respawn_delay
         position = reinforcement_cell(self.dungeon, self.dungeon.player_position, self._respawn_distance,
-                                      reserved=battle.reserved_enemy_cells)
+                                      reserved=battle.reserved_enemy_cells | self.reserved_cells)
         if position is not None:
             name = self._enemies[self._respawn_enemy_id]['name']
             battle.spawn_enemy(self._enemy_spawn(Enemy(name, self._respawn_enemy_id), battle.settings), position)

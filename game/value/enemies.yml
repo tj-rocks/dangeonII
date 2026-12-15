@@ -6,8 +6,8 @@ enemy_defaults:
 families:
   fish:
     battle_profile: brute
-    hp: 8
-    defense: 1
+    hp: 27
+    damage_reduction_percent: 20
     move_ms: 650
     attack_motion: fish
     recovery_ms: 200

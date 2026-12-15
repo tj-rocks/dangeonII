@@ -152,9 +152,9 @@ F1〜F3で練習シーンを切り替え、Rで再挑戦、Escで終了します
 
 ゲーム本編は `game/assets/characters/man` のパーツを `game/value/renderer.yml` の設定で合成します。
 
-`python main.py --character-maker` で主人公とNPCの髪・胴装備・配色を選び、4方向の待機・歩行を確認できます。**Player** の **Save** は次回のダンジョン起動に反映されます。**NPC** ではIDを入力して **Save** すると、同じIDで後から開けます。保存済みNPCは **Browse saved NPCs** で選べます。
+`.venv/bin/python tool/character_maker.py` で主人公とNPCの髪・目・胴装備・肩・配色を選び、4方向の待機・歩行を確認できます。**Player** の **Save** は次回のダンジョン起動に反映されます。**NPC** ではIDを入力して **Save** すると、同じIDで後から開けます。保存済みNPCは **Saved NPCs** の一覧で選ぶと読み込めます。胴装備ごとのパーツ構成は `game/value/character_appearance.yml` で定義します。腕は歩行、脚は歩行・攻撃の画像を使い、胴・頭・目・髪・肩は共通画像を使います。
 
-戦闘時の剣の長さと剣・腕の角度は、`python -m tool.sword_tuner` で4方向それぞれをプレビューしながら調整できます。**Linked** では4方向をまとめて調整し、**Individual** では選んだ方向だけを調整できます。**Screen hand** の Auto / Left / Right で、選んだ向きについて画面から見た持ち手を指定できます。手動指定中の斬撃・残心は、選んだ腕を分割パーツから描きます。**Sword layer** の Auto / Top / Bottom で、同じ向きの剣を腕と身体に対してどこに重ねるかも選べます。**Save** で変更した値を `game/value/renderer.yml` の `direction_tuning` に反映します。腕の角度は待機・構え・溜め・斬撃・残心で調整できます。溜めでは構えと同じ腕と手元を使います。剣の角度は所作ごとに保存され、Arm offsetで構えからの腕角度の差を調整できます。Strikeの腕と剣の角度はWeakとChargedで共通で、Chargedには剣跡が出ます。斬撃・残心では手描きの攻撃コマから分けた腕を回し、剣も手元に追従します。
+戦闘時の剣の長さと剣・腕の角度は、`python -m tool.sword_tuner` で4方向それぞれをプレビューしながら調整できます。**Linked** では4方向をまとめて調整し、**Individual** では選んだ方向だけを調整できます。**Screen hand** の Auto / Left / Right で、選んだ向きについて画面から見た持ち手を指定できます。手動指定中の斬撃・残心は、選んだ腕を分割パーツから描きます。**Sword layer** の Auto / Top / Bottom で、同じ向きの剣を腕と身体に対してどこに重ねるかも選べます。**Save** で変更した値を `game/value/renderer.yml` の `direction_tuning` に反映します。腕の角度は待機・構え・溜め・斬撃・残心で調整できます。溜めでは構えと同じ腕と手元を使います。剣の角度は所作ごとに保存され、Arm offsetで構えからの腕角度の差を調整できます。Strikeの腕と剣の角度はWeakとChargedで共通で、Chargedには剣跡が出ます。斬撃・残心では共通の腕を回し、攻撃用の脚を組み合わせます。剣も手元に追従します。
 
 ## 村マップ制作ツール
 

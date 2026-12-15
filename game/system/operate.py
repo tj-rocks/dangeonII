@@ -127,6 +127,7 @@ class BattleReactionOperate:
         if type(self.attack_tap_ms) is not int or self.attack_tap_ms <= 0:
             raise ValueError('attack_tap_msは正の整数が必要です')
         self.reaction_key = pygame.key.key_code(config['reaction'])
+        self.menu_key = pygame.key.key_code(config['menu'])
         self.step_keys = tuple(pygame.key.key_code(name) for name in config['step_modifiers'])
         self.double_tap_ms = load_settings('setting.yml')['battle_input']['double_tap_ms']
         if type(self.double_tap_ms) is not int or self.double_tap_ms <= 0:
@@ -140,7 +141,7 @@ class BattleReactionOperate:
         self.faster_key = pygame.key.key_code(config['faster'])
         self.scene_keys = [pygame.key.key_code(name) for name in config['scenes']]
         codes = [*self.movement.directions, self.movement.settings.quit,
-                 self.reaction_key, self.restart_key, self.slower_key, self.faster_key,
+                 self.reaction_key, self.menu_key, self.restart_key, self.slower_key, self.faster_key,
                  *self.scene_keys, *self.step_keys]
         if self.attack_key is not None:
             codes.append(self.attack_key)
@@ -205,7 +206,8 @@ class BattleReactionOperate:
         else:
             self.release_keys('combat_action')
 
-    def track(self, event, *, now_ms: float | None = None):
+    def track(self, event, *, now_ms: float | None = None,
+              step_facing: tuple[int, int] | None = None):
         if event.type == pygame.QUIT:
             return 'quit'
         if event.type == pygame.KEYDOWN:
@@ -246,6 +248,11 @@ class BattleReactionOperate:
         if event.key in self.step_keys:
             self._step_modifiers_held.add(event.key)
             return None
+        if new_direction and not self._step_modifiers_held and step_facing is not None:
+            direction = self.movement.directions[event.key]
+            if direction != step_facing:
+                self.movement.clear_movement()
+                return 'step', direction
         if new_direction and self._step_modifiers_held:
             tap = self._step_tap
             if tap is not None and tap[0] == event.key and 0 <= now - tap[1] <= self.double_tap_ms:
@@ -262,6 +269,8 @@ class BattleReactionOperate:
                     self._combat_input_until = now + self.double_tap_ms
                     self.restrict_keys('combat_action', (self.reaction_key,))
                 return self._attack_commands[event.key]
+        if event.key == self.menu_key:
+            return 'menu'
         if event.key == self.restart_key:
             return 'restart'
         if event.key == self.slower_key:

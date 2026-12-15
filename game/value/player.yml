@@ -1,3 +1,18 @@
+initial_gold: 100  # 宿泊の動作確認用
+inventory_slots: 20  # アイテム1個につき1枠
+base_stats:
+  attack_power: 10
+  damage_reduction_percent: 0
+  dexterity: 20
+  speed: 10
+
+status_rules:
+  hit_base_percent: 100
+  hit_reference_dexterity: 20
+  hit_percent_per_dexterity: 1
+  speed_reference: 10
+  minimum_walk_duration_ms: 50
+
 hit_stun_ms: 160  # 被弾後に新しい攻撃を出せない時間。0で無効
 combat_movement:
   duration_ms_per_tile: 90

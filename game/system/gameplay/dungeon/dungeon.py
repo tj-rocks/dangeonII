@@ -47,8 +47,14 @@ class Enemy:
 
 
 @dataclass(frozen=True, eq=False)
+class Npc:
+    npc_id: str
+
+
+@dataclass(frozen=True, eq=False)
 class Item:
     name: str = "Item"
+    placement_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +80,7 @@ class MoveResult:
     # 階層移動階段へ到達したイベント。実際の階層切り替えはmain側で行う。
     level_stair: "LevelStair | None" = None
     additional_items: tuple[Item, ...] = ()
+    item_positions: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -105,7 +112,7 @@ class Dungeon:
         self._width = width
         self._height = height
         self._terrain = [[Tile.FLOOR for _ in range(width)] for _ in range(height)]
-        self._actors: list[list[Player | Enemy | None]] = [
+        self._actors: list[list[Player | Enemy | Npc | None]] = [
             [None for _ in range(width)] for _ in range(height)
         ]
         self._items: list[list[Item | None]] = [
@@ -230,7 +237,7 @@ class Dungeon:
         self._floor_kinds[y][x] = kind
 
     @property
-    def actors(self) -> list[list[Player | Enemy | None]]:
+    def actors(self) -> list[list[Player | Enemy | Npc | None]]:
         return [row[:] for row in self._actors]
 
     @property
@@ -349,7 +356,7 @@ class Dungeon:
         if not self.in_bounds(x, y):
             raise ValueError(f"マップの範囲外です: {(x, y)}")
 
-    def position_of(self, entity: Player | Enemy | Item) -> tuple[int, int]:
+    def position_of(self, entity: Player | Enemy | Npc | Item) -> tuple[int, int]:
         grid = self._items if isinstance(entity, Item) else self._actors
         for y, row in enumerate(grid):
             for x, occupant in enumerate(row):
@@ -380,9 +387,9 @@ class Dungeon:
             self._level_stairs[y][x] = None
             self._support_depths[y][x] = 0
 
-    def place(self, entity: Player | Enemy | Item, x: int, y: int) -> None:
-        if not isinstance(entity, (Player, Enemy, Item)):
-            raise TypeError("Player・Enemy・Itemを指定してください")
+    def place(self, entity: Player | Enemy | Npc | Item, x: int, y: int) -> None:
+        if not isinstance(entity, (Player, Enemy, Npc, Item)):
+            raise TypeError("Player・Enemy・Npc・Itemを指定してください")
         self._check_bounds(x, y)
         if self._terrain[y][x] != Tile.FLOOR or self._building_blocks((x, y)):
             raise ValueError("床の上に配置してください")
@@ -402,14 +409,14 @@ class Dungeon:
             raise ValueError("先にプレイヤーを配置してください")
         return self.move_actor(self._player, dx, dy)
 
-    def move_actor(self, actor: Player | Enemy, dx: int, dy: int) -> MoveResult:
+    def move_actor(self, actor: Player | Enemy | Npc, dx: int, dy: int) -> MoveResult:
         """上下左右に1マス移動。失敗した場合は配列を変更しない。
 
         プレイヤーがアイテムに到達したら配列から取り除き、結果に返す。
         敵とは同じマスに入れない。戦闘処理は今後追加する。
         """
-        if not isinstance(actor, (Player, Enemy)):
-            raise TypeError("移動できるのはPlayer・Enemyだけです")
+        if not isinstance(actor, (Player, Enemy, Npc)):
+            raise TypeError("移動できるのはPlayer・Enemy・Npcだけです")
         if (dx, dy) not in ((0, -1), (0, 1), (-1, 0), (1, 0)):
             raise ValueError("移動は上下左右の1マスを指定してください")
         x, y = self.position_of(actor)
@@ -429,12 +436,13 @@ class Dungeon:
             item = self._items[ny][nx]
             self._items[ny][nx] = None
         level_stair = self._level_stairs[ny][nx] if isinstance(actor, Player) else None
-        return MoveResult(True, "level_stair" if level_stair is not None else "moved", item, level_stair)
+        return MoveResult(True, "level_stair" if level_stair is not None else "moved", item, level_stair,
+                          item_positions=((nx, ny),) if item is not None else ())
 
-    def remove_actor(self, actor: Player | Enemy) -> None:
+    def remove_actor(self, actor: Player | Enemy | Npc) -> None:
         """配置物をマスから取り除く。"""
-        if not isinstance(actor, (Player, Enemy)):
-            raise TypeError("取り除けるのはPlayer・Enemyだけです")
+        if not isinstance(actor, (Player, Enemy, Npc)):
+            raise TypeError("取り除けるのはPlayer・Enemy・Npcだけです")
         x, y = self.position_of(actor)
         self._actors[y][x] = None
         if actor is self._player:

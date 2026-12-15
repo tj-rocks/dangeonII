@@ -1,5 +1,6 @@
 """固定村の地形と配置を編集する。python -m tool.village_editor"""
 
+# .venv/bin/python -m tool.village_editor
 from argparse import ArgumentParser
 from copy import deepcopy
 from math import ceil
@@ -28,8 +29,8 @@ class VillageEditor:
         pygame.K_UP: (0, -1), pygame.K_DOWN: (0, 1),
     }
     TOOLS = ('Floor', 'Wall', 'Void', 'Elevation', 'Stair', 'Start', 'NPC', 'Portal', 'Erase NPC/stair',
-             'Pillar', 'Building', 'Overlay')
-    AREA_BRUSHES = ('Floor', 'Wall', 'Void', 'Elevation', 'Overlay')
+             'Pillar', 'Building', 'Overlay', 'Erase area', 'Cut / paste')
+    AREA_BRUSHES = ('Floor', 'Wall', 'Void', 'Elevation', 'Overlay', 'Erase area', 'Cut / paste')
     TEXTURE_BRUSHES = {'Floor': ('floor/', Tile.FLOOR), 'Wall': ('wall/', Tile.WALL), 'Pillar': ('pillar/', None),
                        'Stair': ('stair/', None), 'Elevation': ('elevation/', None), 'Void': ('void/', Tile.VOID),
                        'Overlay': ('overlay/', None)}
@@ -62,7 +63,8 @@ class VillageEditor:
         )
         self.plan_elevation_style = renderer_settings['elevation_style']['plan_preview']
         save = SaveData()
-        self.npc_ids = sorted(save.load_npcs())
+        self.npc_appearances = save.load_npcs()
+        self.npc_ids = sorted(self.npc_appearances)
         self.player_appearance = save.load_character()
         self.npc_id = next(iter(self.npc_ids), '')
         self.portal_destination = None
@@ -77,6 +79,8 @@ class VillageEditor:
         self.heading = pygame.font.Font(None, 33)
         self.small = pygame.font.Font(None, 18)
         self.canvas = pygame.Rect(24, 100, 725, 535)
+        self.view_zoom = 1.0
+        self.plan_pan = [0.0, 0.0]
         self.quarter_center = None
         self._update_grid()
         self.map_size_buttons = (
@@ -99,16 +103,21 @@ class VillageEditor:
         self.map_notice = ''
         self.area_dragging = False
         self.area_selection = None
+        self.area_key_anchor = None
+        self.cut_bounds = None
         self.pending_heights: dict[tuple[int, int], int] = {}
         self.pending_elevation_offset = 0
+        self.pending_elevation_reset = False
+        self.elevation_reset_button = pygame.Rect(942, 355, 112, 30)
         self.plan_button = pygame.Rect(572, 53, 75, 30)
         self.quarter_button = pygame.Rect(651, 53, 100, 30)
+        self.zoom_out_button = pygame.Rect(270, 13, 32, 30)
+        self.zoom_in_button = pygame.Rect(310, 13, 32, 30)
         self.quarter_view = False
         self.quarter_surface = None
         self.quarter_renderer = None
         self.quarter_buildings = []
-        self.quarter_pan = None
-        self.quarter_repeat_at = 0
+        self.map_repeat_at = 0
         self.quarter_tiles = {}
         self.id_button = pygame.Rect(773, 435, 280, 30)
         self.options_button = pygame.Rect(773, 480, 280, 30)
@@ -211,9 +220,14 @@ class VillageEditor:
         if self.quarter_center is not None:
             x, y = self.quarter_center
             self.quarter_center = min(x, self.width - 1), min(y, self.height - 1)
-        self.cell_size = min(self.canvas.width / self.width, self.canvas.height / self.height)
-        self.grid = pygame.Rect(self.canvas.x, self.canvas.y, round(self.width * self.cell_size),
-                                round(self.height * self.cell_size))
+        self.cell_size = min(self.canvas.width / self.width, self.canvas.height / self.height) * self.view_zoom
+        width, height = round(self.width * self.cell_size), round(self.height * self.cell_size)
+        excess_x = max(0, width - self.canvas.width)
+        excess_y = max(0, height - self.canvas.height)
+        self.plan_pan[0] = max(-excess_x / 2, min(excess_x / 2, self.plan_pan[0]))
+        self.plan_pan[1] = max(-excess_y / 2, min(excess_y / 2, self.plan_pan[1]))
+        self.grid = pygame.Rect(round(self.canvas.x - excess_x / 2 + self.plan_pan[0]),
+                                round(self.canvas.y - excess_y / 2 + self.plan_pan[1]), width, height)
         shade_size = ceil(self.cell_size)
         self.elevation_shades = {}
         for raised, color in ((True, 'white'), (False, self.plan_elevation_style['below_ground_color'])):
@@ -232,13 +246,17 @@ class VillageEditor:
             # macOS の画面形式を継承すると半透明の水面の合成で下地が欠ける。
             game_frame = pygame.Surface((window['width'], window['height']), depth=32)
             self.quarter_renderer = DungeonRenderer(game_frame, appearance=self.player_appearance,
-                                                     zoom=settings['dungeon']['zoom'])
+                                                     zoom=settings['dungeon']['zoom'],
+                                                     npc_appearances=self.npc_appearances)
         renderer = self.quarter_renderer
         game_frame = renderer.screen
         portals = {tuple(entry['position']) for entry in self.data['portals'].values()}
         renderer.draw(world, 0, show_hud=False, portals=portals, view_center=self.quarter_center)
         viewport = pygame.Surface(self.canvas.size)
         fit = game_frame.get_rect().fit(viewport.get_rect())
+        size = (max(1, round(fit.width * self.view_zoom)), max(1, round(fit.height * self.view_zoom)))
+        fit = pygame.Rect((0, 0), size)
+        fit.center = viewport.get_rect().center
         viewport.blit(pygame.transform.scale(game_frame, fit.size), fit)
         for building in sorted(world.buildings, key=lambda building: sum(building.anchor_tile)):
             image, rect, _ = renderer._building_pose(world, building)
@@ -246,7 +264,6 @@ class VillageEditor:
         self.quarter_frame_fit = fit.move(self.canvas.topleft)
         self.quarter_frame_size = game_frame.get_size()
         self.quarter_tile_size = renderer.tile_width, renderer.tile_height
-        self.quarter_camera = renderer.camera
         self.quarter_pick = pygame.Surface(game_frame.get_size())
         self.quarter_pick.fill('black')
         visible = game_frame.get_rect().inflate(renderer.tile_width, renderer.tile_height)
@@ -262,7 +279,8 @@ class VillageEditor:
         return viewport
 
     def _quarter_frame_point(self, position: tuple[int, int]) -> tuple[int, int] | None:
-        if self.quarter_surface is None or not self.quarter_tiles or not self.quarter_frame_fit.collidepoint(position):
+        if (self.quarter_surface is None or not self.quarter_tiles or not self.canvas.collidepoint(position)
+                or not self.quarter_frame_fit.collidepoint(position)):
             return None
         fit = self.quarter_frame_fit
         width, height = self.quarter_frame_size
@@ -285,13 +303,6 @@ class VillageEditor:
                 return True
         return False
 
-    def _pan_quarter(self, position: tuple[int, int]) -> None:
-        (start_x, start_y), (camera_x, camera_y) = self.quarter_pan
-        tile_width, tile_height = self.quarter_tile_size
-        dx = (position[0] - start_x) * self.quarter_frame_size[0] / self.quarter_frame_fit.width / tile_width
-        dy = (position[1] - start_y) * self.quarter_frame_size[1] / self.quarter_frame_fit.height / tile_height
-        self._set_quarter_center(camera_x - dx - dy, camera_y + dx - dy)
-
     def _set_quarter_center(self, x: float, y: float) -> None:
         center = max(0, min(self.width - 1, x)), max(0, min(self.height - 1, y))
         if center != (self.quarter_center or tuple(self.data['player_start'])):
@@ -303,16 +314,30 @@ class VillageEditor:
         x, y = self.quarter_center or self.data['player_start']
         self._set_quarter_center(x + dx + dy, y - dx + dy)
 
-    def update_quarter_pan(self, now_ms: int) -> None:
-        if (not self.quarter_view or self.maps_open or self.editing_id or self.area_dragging
-                or self.quarter_pan is not None or now_ms < self.quarter_repeat_at
+    def _adjust_zoom(self, direction: int) -> None:
+        self.view_zoom = max(1.0, min(4.0, round(self.view_zoom + direction * 0.25, 2)))
+        self._update_grid()
+        self.status = f'Map zoom: {self.view_zoom:g}x.'
+
+    def _pan_plan_key(self, key: int) -> None:
+        dx, dy = self.QUARTER_PAN_KEYS[key]
+        self.plan_pan[0] -= dx * self.cell_size
+        self.plan_pan[1] -= dy * self.cell_size
+        self._update_grid()
+
+    def update_map_pan(self, now_ms: int) -> None:
+        if ((not self.quarter_view and self.view_zoom <= 1) or self.maps_open or self.editing_id
+                or self.area_selection is not None or now_ms < self.map_repeat_at
                 or pygame.key.get_mods() & (pygame.KMOD_CTRL | pygame.KMOD_META)):
             return
         held = pygame.key.get_pressed()
         for key in self.QUARTER_PAN_KEYS:
             if held[key]:
-                self._pan_quarter_key(key)
-                self.quarter_repeat_at = now_ms + 80
+                if self.quarter_view:
+                    self._pan_quarter_key(key)
+                else:
+                    self._pan_plan_key(key)
+                self.map_repeat_at = now_ms + 80
                 break
 
     def _draw_quarter_selection(self) -> None:
@@ -322,7 +347,7 @@ class VillageEditor:
         fit = self.quarter_frame_fit
         width, height = self.quarter_frame_size
         clip = self.screen.get_clip()
-        self.screen.set_clip(fit)
+        self.screen.set_clip(fit.clip(self.canvas))
         for (x, y), diamond in self.quarter_tiles.items():
             if left <= x <= right and top <= y <= bottom:
                 original = self.data['elevations'][y][x]
@@ -337,7 +362,35 @@ class VillageEditor:
                 if self.brush == 'Overlay' and self._texture_id() is not None:
                     corners = [corners[i] for i in OVERLAY_SHAPES[self.overlay_shape]]
                 pygame.draw.polygon(self.screen, color, corners, 2)
+                if (x, y) == self.area_selection[1]:
+                    pygame.draw.polygon(self.screen, '#f3ce80', corners, 2)
         self.screen.set_clip(clip)
+
+    def _draw_cut_preview(self) -> None:
+        if self.cut_bounds is None or (self.quarter_view and not self.quarter_tiles):
+            return
+        left, top, right, bottom = self.cut_bounds
+        bounds = [(self.cut_bounds, self.ACCENT)]
+        if (point := self._view_point(pygame.mouse.get_pos())) is not None:
+            x, y = point
+            target = (x, y, x + right - left, y + bottom - top)
+            color = '#f3ce80' if target[2] < self.width and target[3] < self.height else '#e9a47b'
+            bounds.append((target, color))
+        old_clip = self.screen.get_clip()
+        self.screen.set_clip(self.canvas)
+        for (x1, y1, x2, y2), color in bounds:
+            if not self.quarter_view:
+                rect = self._cell_rect(x1, y1).union(self._cell_rect(x2, y2))
+                pygame.draw.rect(self.screen, color, rect, 2)
+            else:
+                fit = self.quarter_frame_fit
+                width, height = self.quarter_frame_size
+                for (x, y), diamond in self.quarter_tiles.items():
+                    if x1 <= x <= x2 and y1 <= y <= y2:
+                        corners = [(fit.x + round(px * fit.width / width),
+                                    fit.y + round(py * fit.height / height)) for px, py in diamond]
+                        pygame.draw.polygon(self.screen, color, corners, 2)
+        self.screen.set_clip(old_clip)
 
     def _resize_map(self, width: int, height: int) -> None:
         if not (1 <= width <= self.canvas.width and 1 <= height <= self.canvas.height):
@@ -485,7 +538,7 @@ class VillageEditor:
     def _tools(self):
         for index, label in enumerate(self.TOOLS):
             row, column = divmod(index, 2)
-            yield label, pygame.Rect(773 + column * 142, 107 + row * 40, 137, 33)
+            yield label, pygame.Rect(773 + column * 142, 107 + row * 34, 137, 29)
 
     def _option(self, offset: int) -> None:
         if self.texture_ids and self.brush not in ('Stair', 'Elevation') and (
@@ -732,7 +785,10 @@ class VillageEditor:
             if not self.npc_id.strip():
                 self.status = 'Enter an NPC ID first.'
                 return
-            npcs.setdefault(self.npc_id.strip(), {})['position'] = cell
+            before['npcs'].setdefault(self.npc_id.strip(), {})['position'] = cell
+            if self._apply_candidate(before):
+                self.status = f'NPC {self.npc_id.strip()} at ({x}, {y})'
+            return
         if self.data != before:
             self.history.append(before)
             self.status = f'{brush} at ({x}, {y})'
@@ -751,7 +807,7 @@ class VillageEditor:
                 previous = terrain[y][x]
                 terrain[y][x] = int(tile)
                 textures[y][x] = self._oriented_texture(texture)
-                if tile == Tile.WALL or (tile != previous and (tile == Tile.VOID or previous == Tile.VOID)):
+                if tile == Tile.WALL or (tile == Tile.FLOOR and previous == Tile.VOID):
                     heights[y][x] = 0
         data['stairs'] = [stair for stair in data['stairs']
                           if not (left <= stair['position'][0] <= right and top <= stair['position'][1] <= bottom)]
@@ -778,6 +834,111 @@ class VillageEditor:
         if overlays or 'surface_overlays' in data:
             data['surface_overlays'] = list(overlays.values())
 
+    def _erase_area(self, data: dict, bounds: tuple[int, int, int, int]) -> None:
+        left, top, right, bottom = bounds
+
+        def inside(position):
+            x, y = position
+            return left <= x <= right and top <= y <= bottom
+
+        for y in range(top, bottom + 1):
+            for x in range(left, right + 1):
+                data['terrain'][y][x] = int(Tile.FLOOR)
+                data['elevations'][y][x] = 0
+                data['textures'][y][x] = None
+        for key in ('stairs', 'surface_overlays', 'elevation_textures'):
+            if key in data:
+                data[key] = [entry for entry in data[key] if not inside(entry['position'])]
+        for key in ('npcs', 'items', 'portals'):
+            if key in data:
+                data[key] = {name: entry for name, entry in data[key].items() if not inside(entry['position'])}
+        if 'buildings' in data:
+            def overlaps(building):
+                x, y = building['origin']
+                width, height = building['size']
+                return x <= right and x + width - 1 >= left and y <= bottom and y + height - 1 >= top
+            data['buildings'] = [building for building in data['buildings'] if not overlaps(building)]
+
+    @staticmethod
+    def _building_overlap(building, bounds):
+        left, top, right, bottom = bounds
+        x, y = building['origin']
+        width, height = building['size']
+        overlaps = x <= right and x + width - 1 >= left and y <= bottom and y + height - 1 >= top
+        contained = left <= x and x + width - 1 <= right and top <= y and y + height - 1 <= bottom
+        return overlaps, contained
+
+    def _select_cut_area(self, bounds):
+        if any(overlap and not contained for overlap, contained in
+               (self._building_overlap(building, bounds) for building in self.data.get('buildings', ()))):
+            self.status = 'Select the entire footprint of each building.'
+            return
+        self.cut_bounds = bounds
+        self.status = 'Click the destination top-left tile. Esc cancels.'
+
+    def _paste_cut_area(self, point):
+        left, top, right, bottom = source = self.cut_bounds
+        x, y = point
+        destination = (x, y, x + right - left, y + bottom - top)
+        if destination[2] >= self.width or destination[3] >= self.height:
+            self.status = 'Paste does not fit inside the map.'
+            return
+
+        def inside(position, bounds):
+            return bounds[0] <= position[0] <= bounds[2] and bounds[1] <= position[1] <= bounds[3]
+
+        start = self.data['player_start']
+        if inside(start, destination) and not inside(start, source):
+            self.status = 'Destination contains the player start.'
+            return
+        for building in self.data.get('buildings', ()):
+            _, from_source = self._building_overlap(building, source)
+            overlaps, contained = self._building_overlap(building, destination)
+            if not from_source and overlaps and not contained:
+                self.status = 'Destination must cover entire buildings.'
+                return
+        dx, dy = x - left, y - top
+
+        def shift(position):
+            return [position[0] + dx, position[1] + dy]
+
+        original = self.data
+        candidate = deepcopy(original)
+        self._erase_area(candidate, source)
+        self._erase_area(candidate, destination)
+        for name in ('terrain', 'elevations', 'textures'):
+            for sy in range(top, bottom + 1):
+                for sx in range(left, right + 1):
+                    candidate[name][sy + dy][sx + dx] = original[name][sy][sx]
+        for name in ('stairs', 'surface_overlays', 'elevation_textures'):
+            for entry in original.get(name, ()):
+                if inside(entry['position'], source):
+                    moved = deepcopy(entry)
+                    moved['position'] = shift(entry['position'])
+                    candidate.setdefault(name, []).append(moved)
+        for name in ('npcs', 'items', 'portals'):
+            for entry_id, entry in original.get(name, {}).items():
+                if inside(entry['position'], source):
+                    moved = deepcopy(entry)
+                    moved['position'] = shift(entry['position'])
+                    candidate.setdefault(name, {})[entry_id] = moved
+        for portal in candidate.get('portals', {}).values():
+            if inside(portal['return_position'], source):
+                portal['return_position'] = shift(portal['return_position'])
+        for building in original.get('buildings', ()):
+            if self._building_overlap(building, source)[1]:
+                moved = deepcopy(building)
+                moved['origin'] = shift(building['origin'])
+                moved['anchor_tile'] = shift(building['anchor_tile'])
+                candidate.setdefault('buildings', []).append(moved)
+        if inside(start, source):
+            candidate['player_start'] = shift(start)
+        if self._apply_candidate(candidate, 'Cannot paste: '):
+            self.cut_bounds = None
+            self.selected_building_origin = None
+            self.quarter_surface = None
+            self.status = 'Area moved. Undo is available.'
+
     @staticmethod
     def _clear_elevation_textures(data: dict, bounds: tuple[int, int, int, int]) -> None:
         if 'elevation_textures' not in data:
@@ -799,17 +960,41 @@ class VillageEditor:
         if (point := self._view_point(position)) is not None:
             self.area_selection = self.area_selection[0], point
 
+    def _move_area_cursor(self, key: int, extend: bool) -> None:
+        dx, dy = self.QUARTER_PAN_KEYS[key]
+        current = self.area_selection[1]
+        point = (max(0, min(self.width - 1, current[0] + dx)),
+                 max(0, min(self.height - 1, current[1] + dy)))
+        if point == current:
+            return
+        if extend:
+            if self.area_key_anchor is None:
+                self.area_key_anchor = current
+            self.area_selection = self.area_key_anchor, point
+        else:
+            self.area_key_anchor = None
+            self.area_selection = point, point
+        self.pending_heights.clear()
+        self.pending_elevation_offset = 0
+        self.pending_elevation_reset = False
+        self.status = 'Arrows move; Shift + arrows selects. Click inside to apply.'
+
     def _finish_area(self, point: tuple[int, int] | None) -> None:
         left, top, right, bottom = self._area_bounds()
         self.area_selection = None
+        self.area_key_anchor = None
         pending_heights = self.pending_heights
         self.pending_heights = {}
         self.pending_elevation_offset = 0
+        self.pending_elevation_reset = False
         if point is None or not (left <= point[0] <= right and top <= point[1] <= bottom):
             self.status = 'Area cancelled.'
             return
         if self.brush == 'Building':
             self._place_building((left, top, right, bottom))
+            return
+        if self.brush == 'Cut / paste':
+            self._select_cut_area((left, top, right, bottom))
             return
         candidate = deepcopy(self.data)
         if self.brush == 'Elevation':
@@ -835,6 +1020,8 @@ class VillageEditor:
                 ]
         elif self.brush == 'Overlay':
             self._paint_overlay(candidate, (left, top, right, bottom))
+        elif self.brush == 'Erase area':
+            self._erase_area(candidate, (left, top, right, bottom))
         else:
             self._paint_ground(candidate, (left, top, right, bottom))
         if self._apply_candidate(candidate, 'Area not applied: '):
@@ -845,7 +1032,7 @@ class VillageEditor:
         left, top, right, bottom = self._area_bounds()
         terrain, heights = self.data['terrain'], self.data['elevations']
         stairs = {tuple(stair['position']) for stair in self.data['stairs']}
-        original = {(x, y): (Tile(terrain[y][x]), heights[y][x])
+        original = {(x, y): (Tile(terrain[y][x]), 0 if self.pending_elevation_reset else heights[y][x])
                     for y in range(top, bottom + 1) for x in range(left, right + 1)
                     if terrain[y][x] != Tile.WALL and (x, y) not in stairs}
         if not original:
@@ -861,6 +1048,19 @@ class VillageEditor:
             for point, (tile, height) in original.items()
         }
         self.status = 'Click inside to apply or outside to cancel.'
+
+    def _reset_area_elevation(self) -> None:
+        left, top, right, bottom = self._area_bounds()
+        stairs = {tuple(stair['position']) for stair in self.data['stairs']}
+        self.pending_heights = {(x, y): 0 for y in range(top, bottom + 1)
+                                for x in range(left, right + 1)
+                                if self.data['terrain'][y][x] != Tile.WALL and (x, y) not in stairs}
+        if not self.pending_heights:
+            self.status = 'The selection has no adjustable floor or Void tiles.'
+            return
+        self.pending_elevation_reset = True
+        self.pending_elevation_offset = 0
+        self.status = 'Reset to 0. Click inside to apply or outside to cancel.'
 
     def _apply_candidate(self, data: dict, error_prefix: str = '') -> bool:
         try:
@@ -886,22 +1086,29 @@ class VillageEditor:
             self.status = f'Saved {self.path.name}'
 
     def _undo(self) -> None:
+        self.cut_bounds = None
         if self.history:
             self.data = self.history.pop()
             self._update_grid()
             self.area_selection = None
+            self.area_key_anchor = None
             self.pending_heights.clear()
             self.pending_elevation_offset = 0
+            self.pending_elevation_reset = False
             self.area_dragging = False
             if self.brush == 'Pillar':
                 self._reload_textures()
             self.status = 'Edit undone'
 
     def _grid_point(self, position) -> tuple[int, int] | None:
-        if not self.grid.collidepoint(position):
+        if not self.canvas.collidepoint(position) or not self.grid.collidepoint(position):
             return None
         x = min(self.width - 1, int((position[0] - self.grid.x) / self.cell_size))
         y = min(self.height - 1, int((position[1] - self.grid.y) / self.cell_size))
+        if x + 1 < self.width and position[0] >= self._cell_rect(x, y).right:
+            x += 1
+        if y + 1 < self.height and position[1] >= self._cell_rect(x, y).bottom:
+            y += 1
         return x, y
 
     def _view_point(self, position) -> tuple[int, int] | None:
@@ -923,10 +1130,15 @@ class VillageEditor:
         if event.type == pygame.TEXTINPUT and self.editing_id:
             self.npc_id += event.text
         elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE and self.area_selection is not None:
+            if event.key == pygame.K_ESCAPE and self.cut_bounds is not None:
+                self.cut_bounds = None
+                self.status = 'Cut cancelled.'
+            elif event.key == pygame.K_ESCAPE and self.area_selection is not None:
                 self.area_selection = None
+                self.area_key_anchor = None
                 self.pending_heights.clear()
                 self.pending_elevation_offset = 0
+                self.pending_elevation_reset = False
                 self.area_dragging = False
                 self.status = 'Area cancelled.'
             elif self.editing_id:
@@ -940,19 +1152,31 @@ class VillageEditor:
                     self._save()
                 elif event.key == pygame.K_z:
                     self._undo()
+            elif self.area_selection is not None and not self.area_dragging and event.key in self.QUARTER_PAN_KEYS:
+                self._move_area_cursor(event.key, bool(event.mod & pygame.KMOD_SHIFT))
             elif self.quarter_view and event.key in self.QUARTER_PAN_KEYS:
-                if not self.area_dragging and self.quarter_pan is None:
+                if self.area_selection is None:
                     self._pan_quarter_key(event.key)
-                    self.quarter_repeat_at = pygame.time.get_ticks() + 250
+                    self.map_repeat_at = pygame.time.get_ticks() + 250
+            elif not self.quarter_view and self.view_zoom > 1 and event.key in self.QUARTER_PAN_KEYS:
+                if self.area_selection is None:
+                    self._pan_plan_key(event.key)
+                    self.map_repeat_at = pygame.time.get_ticks() + 250
             elif event.key in (pygame.K_TAB, pygame.K_LEFT, pygame.K_RIGHT):
                 self._option(-1 if event.key == pygame.K_LEFT else 1)
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 2 and self.quarter_view:
-            if self._quarter_frame_point(event.pos) is not None and not self.area_dragging:
-                self.quarter_pan = event.pos, self.quarter_camera
-        elif event.type == pygame.MOUSEBUTTONUP and event.button == 2:
-            self.quarter_pan = None
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             point = self._view_point(event.pos)
+            if self.cut_bounds is not None and point is not None:
+                self._paste_cut_area(point)
+                return
+            if self.area_selection is None and (self.zoom_out_button.collidepoint(event.pos)
+                                                or self.zoom_in_button.collidepoint(event.pos)):
+                self._adjust_zoom(1 if self.zoom_in_button.collidepoint(event.pos) else -1)
+                return
+            if (self.brush == 'Elevation' and self.area_selection is not None and not self.area_dragging
+                    and self.elevation_reset_button.collidepoint(event.pos)):
+                self._reset_area_elevation()
+                return
             if self.brush == 'Overlay':
                 for shape, button in self.overlay_shape_buttons:
                     if button.collidepoint(event.pos):
@@ -984,6 +1208,7 @@ class VillageEditor:
                 return
             if point is not None and self.brush in self.AREA_BRUSHES:
                 self.area_selection = point, point
+                self.area_key_anchor = None
                 self.area_dragging = True
                 return
             if self.brush == 'Building' and not self.erasing_building:
@@ -992,6 +1217,7 @@ class VillageEditor:
                 if point is not None and self._building_at(point) is None:
                     self.selected_building_origin = None
                     self.area_selection = point, point
+                    self.area_key_anchor = None
                     self.area_dragging = True
                     return
             for button, dx, dy in self.map_size_buttons:
@@ -1062,6 +1288,7 @@ class VillageEditor:
                             return
                 for tool, rect in self._tools():
                     if rect.collidepoint(event.pos):
+                        self.cut_bounds = None
                         self.brush = tool
                         if tool == 'Building':
                             self.selected_building_origin = None
@@ -1083,6 +1310,8 @@ class VillageEditor:
                 else:
                     self._erase_portal(self._portal_at(point))
                 self.quarter_surface = None
+        elif event.type == pygame.KEYUP and event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
+            self.area_key_anchor = None
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if self.area_dragging:
                 self._update_area_drag(event.pos)
@@ -1095,8 +1324,6 @@ class VillageEditor:
                 self._adjust_area_elevation(event.y)
             elif self.brush == 'Portal':
                 self._option(-event.y)
-        elif event.type == pygame.MOUSEMOTION and self.quarter_pan is not None:
-            self._pan_quarter(event.pos)
         elif event.type == pygame.MOUSEMOTION and self.area_dragging:
             self._update_area_drag(event.pos)
 
@@ -1162,10 +1389,69 @@ class VillageEditor:
             label += f"   Overlay Z {(height + overlay['height']) / 2:g}"
         return label
 
+    def _plan_elevation_regions(self, stairs, overlays):
+        """上下左右につながる同じ高さの領域と、その間の境界を返す。"""
+        heights = {}
+        for y, row in enumerate(self.data['terrain']):
+            for x, value in enumerate(row):
+                if value == Tile.WALL:
+                    continue
+                stair = stairs.get((x, y))
+                original = stair['base_height'] * 2 + 1 if stair else self.data['elevations'][y][x]
+                height = self.pending_heights.get((x, y), original)
+                if self.brush == 'Overlay' and (overlay := overlays.get((x, y))):
+                    height += overlay['height']
+                heights[x, y] = height
+        remaining = set(heights)
+        regions = []
+        while remaining:
+            start = remaining.pop()
+            height = heights[start]
+            cells, stack = [start], [start]
+            while stack:
+                x, y = stack.pop()
+                for point in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if point in remaining and heights[point] == height:
+                        remaining.remove(point)
+                        cells.append(point)
+                        stack.append(point)
+            regions.append((height, cells))
+        boundaries = [(x, y, direction) for (x, y), height in heights.items()
+                      for direction, point in (('east', (x + 1, y)), ('south', (x, y + 1)))
+                      if point in heights and heights[point] != height]
+        return regions, boundaries
+
+    def _draw_plan_elevations(self, stairs, overlays):
+        regions, boundaries = self._plan_elevation_regions(stairs, overlays)
+        style = self.plan_elevation_style
+        for x, y, direction in boundaries:
+            rect = self._cell_rect(x, y)
+            if direction == 'east':
+                start, end = rect.topright, rect.bottomright
+            else:
+                start, end = rect.bottomleft, rect.bottomright
+            pygame.draw.line(self.screen, style['boundary_color'], start, end, style['boundary_width'])
+        for height, cells in regions:
+            visible = [cell for cell in cells if self.canvas.colliderect(self._cell_rect(*cell))]
+            if not visible:
+                continue
+            center_x = sum(x for x, _ in cells) / len(cells)
+            center_y = sum(y for _, y in cells) / len(cells)
+            x, y = min(visible, key=lambda point: (point[0] - center_x) ** 2 + (point[1] - center_y) ** 2)
+            label = self.small.render(f'{height / 2:g}', True, style['label_color'])
+            rect = label.get_rect(center=self._cell_rect(x, y).center).inflate(6, 2)
+            background = pygame.Surface(rect.size, pygame.SRCALPHA)
+            background.fill(style['label_background'])
+            self.screen.blit(background, rect)
+            self.screen.blit(label, label.get_rect(center=rect.center))
+
     def _draw_editor(self) -> None:
         self.screen.fill(self.BACKGROUND)
         self._text('Village editor', (24, 17), font=self.heading)
         self._button('Maps', self.maps_button)
+        self._button('-', self.zoom_out_button)
+        self._button('+', self.zoom_in_button)
+        self._text(f'{self.view_zoom:g}x', (350, 21), color=self.MUTED)
         self._button('Save', self.save_button, active=True)
         self._button('Undo', self.undo_button)
         self._text(f'{self.path.name}  ·  {self.width} × {self.height}'
@@ -1186,6 +1472,7 @@ class VillageEditor:
                     self.status = f'Preview unavailable: {error}'
             self.screen.blit(self.quarter_surface, self.canvas)
             self._draw_quarter_selection()
+            self._draw_cut_preview()
         pygame.draw.rect(self.screen, self.PANEL, (761, 91, 307, 547), border_radius=8)
         for tool, rect in self._tools():
             self._button(tool, rect, tool == self.brush)
@@ -1213,8 +1500,10 @@ class VillageEditor:
                                     [corners[i] for i in OVERLAY_SHAPES[shape]])
         if self.brush == 'Elevation':
             if self.area_selection is not None:
-                self._text(f'Height change: {self.pending_elevation_offset / 2:+g} tiles', (773, 357))
+                label = 'Height' if self.pending_elevation_reset else 'Change'
+                self._text(f'{label}: {self.pending_elevation_offset / 2:+g}', (773, 357))
                 self._text('Scroll up / down', (773, 379), font=self.small, color=self.MUTED)
+                self._button('Reset to 0', self.elevation_reset_button)
             else:
                 self._text('Drag to select an area', (773, 367))
         if self.brush in self.TEXTURE_BRUSHES or self.brush == 'Building':
@@ -1272,11 +1561,13 @@ class VillageEditor:
         if readout := self._elevation_readout(pygame.mouse.get_pos(), stairs, overlays):
             self._text(readout, (325, 643))
         if self.quarter_view:
-            self._text('Arrow keys or middle-drag to pan', (24, 643), color=self.MUTED)
+            self._text('Arrow keys to pan', (24, 643), color=self.MUTED)
             if self.brush == 'Building':
                 self._button('Erase building', self.erase_building_button, active=self.erasing_building)
             self._text(self.status[:135], (24, 675))
             return
+        previous_clip = self.screen.get_clip()
+        self.screen.set_clip(self.canvas)
         alpha_step = self.plan_elevation_style['alpha_per_half_tile']
         maximum_alpha = self.plan_elevation_style['maximum_alpha']
         for y, row in enumerate(self.data['terrain']):
@@ -1314,8 +1605,7 @@ class VillageEditor:
                 if elevation != original_height:
                     color = '#9ee8b5' if elevation > original_height else '#e9a47b'
                     pygame.draw.rect(self.screen, color, rect, 2)
-                if display_height and rect.width >= 18:
-                    self._text(f'{display_height / 2:g}', (rect.x + 3, rect.y + 3), font=self.small)
+        self._draw_plan_elevations(stairs, overlays)
         for building in self.data.get('buildings', ()):
             left, top = building['origin']
             width, height = building['size']
@@ -1340,7 +1630,10 @@ class VillageEditor:
             overlay.fill((*pygame.Color(self.ACCENT)[:3], 64))
             self.screen.blit(overlay, selection)
             pygame.draw.rect(self.screen, self.ACCENT, selection, width=2)
-        self._text('P  Start     N  NPC     D  Portal', (24, 643), color=self.MUTED)
+            pygame.draw.rect(self.screen, '#f3ce80', self._cell_rect(*self.area_selection[1]), width=2)
+        self._draw_cut_preview()
+        self.screen.set_clip(previous_clip)
+        self._text('P  Start   N  NPC   D  Portal    Arrow keys to pan when zoomed', (24, 643), color=self.MUTED)
         if self.brush == 'Building':
             self._button('Erase building', self.erase_building_button, active=self.erasing_building)
         self._text(self.status[:135], (24, 675))
@@ -1368,7 +1661,7 @@ def run_village_editor(path: Path | None = None) -> None:
                     confirm_close = True
                     continue
                 editor.handle(event)
-            editor.update_quarter_pan(pygame.time.get_ticks())
+            editor.update_map_pan(pygame.time.get_ticks())
             editor.draw()
             pygame.display.flip()
             clock.tick(60)

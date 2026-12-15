@@ -31,6 +31,36 @@ def active(session, actor, age=0, key='weak'):
     actor.cycle = 1
 
 
+def test_player_dexterity_controls_hit_but_counter_is_guaranteed(monkeypatch):
+    session = make()
+    enemy = session.enemies[0]
+    place(session, enemy, (6, 5))
+    session.player.direction = (1, 0)
+    session.player.state.dexterity = 10
+    monkeypatch.setattr('game.system.gameplay.combat.battle.randrange', lambda _: 95)
+    active(session, session.player)
+    session.step(0)
+    assert enemy.hp == enemy.max_hp
+    assert enemy.actor_id in session.player.action.hit_ids
+    session.player.action = None
+    assert session.attack(enemy)
+    before = enemy.hp
+    assert session._counter(enemy)
+    assert enemy.hp < before
+
+
+def test_player_speed_changes_normal_walk_duration():
+    from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
+
+    config = load_settings('player.yml')
+    rules = PlayerStatusRules(config['status_rules'])
+    player = PlayerState.create({'speed': 10})
+    duration = rules.walk_duration_ms(player, config['walk']['duration_ms'])
+    session = BattleSession('practice', player_state=player)
+    assert session.move(session.player, (0, -1))
+    assert session.player.move_duration == duration == config['walk']['duration_ms'] // 2
+
+
 def test_rear_enemy_waits_for_next_observation_when_an_ally_blocks_the_player():
     session = make('duo')
     front, rear = session.enemies
@@ -95,10 +125,10 @@ def test_charged_hit_interrupts_enemy_without_counting_as_a_counter():
     assert session.phase(enemy) == 3
     assert session.counter_count == 0
     assert enemy.action.interrupted
-    assert enemy.hp == enemy.max_hp - (session.player.attacks['charged'].damage - enemy.defense)
+    assert enemy.hp == enemy.max_hp - 8
 
 
-@pytest.mark.parametrize('direction,expected', [((0, -1), 3), ((-1, 0), 2), ((1, 0), 2)])
+@pytest.mark.parametrize('direction,expected', [((0, -1), 10), ((-1, 0), 8), ((1, 0), 8)])
 def test_side_damage_bonus_and_rear_stays_normal(direction, expected):
     session = make()
     enemy = session.enemies[0]
@@ -118,7 +148,7 @@ def test_enemy_can_also_punish_player_recovery():
     assert session.attack(session.player)
     session.player.action.started_ms = -sum(session.player.action.spec.phases_ms[:3])
     session.step(enemy.action.spec.impact_delay_ms)
-    assert session.player.hp == session.player.max_hp - enemy.attacks['weak'].damage - enemy.attacks['weak'].recovery_bonus
+    assert session.player.hp == session.player.max_hp - enemy.attack_power - enemy.attacks['weak'].recovery_bonus
     assert session.enemy_punishes == 1
 
 
@@ -293,13 +323,17 @@ def test_attack_phase_has_a_pre_impact_counter_window_and_exact_hit_time():
     assert session.evade_count == 0
     assert session.counter_count == 1
     assert enemy.action.interrupted
+    assert enemy.hp == enemy.max_hp - 12
     other = make()
-    aim(other, other.enemies[0])
+    other.player.damage_reduction_percent = 20
+    attacker = other.enemies[0]
+    attacker.attacks['weak'] = replace(attacker.attacks['weak'], max_hp_damage_percent=5)
+    aim(other, attacker)
     active(other, other.enemies[0])
     other.step(delay - 1)
     assert other.player.hp == other.player.max_hp
     other.step(1)
-    assert other.player.hp == other.player.max_hp - enemy.attacks['weak'].damage
+    assert other.player.hp == other.player.max_hp - 10
 
 
 def test_impact_delay_must_be_defined_inside_attack_phase():
@@ -325,7 +359,7 @@ def test_space_hold_fires_once_at_configured_time_without_releasing():
     assert session.phase(session.player) == 1
     session.step(1)
     assert session.phase(session.player) == 2
-    assert enemy.hp == enemy.max_hp - (session.player.attacks['charged'].damage - enemy.defense)
+    assert enemy.hp == enemy.max_hp - 8
     session.step(sum(session.player.attacks['charged'].phases_ms[2:]))
     assert not session.press_attack()  # 押しっぱなしでは再発動しない
     assert len(session.events) == 1
@@ -358,7 +392,7 @@ def test_release_during_charge_after_tap_window_starts_weak_attack():
     assert session.player.action.spec is weak
     assert session.held_attack_cycle is None
     session.step(sum(weak.phases_ms[:2]))
-    assert enemy.hp == enemy.max_hp - (weak.damage - enemy.defense)
+    assert enemy.hp == enemy.max_hp - 8
     assert len(session.events) == 1
 
 
@@ -610,3 +644,22 @@ def test_space_does_not_fall_back_to_attack_during_a_committed_enemy_cycle():
     assert session.phase(enemy) == 3
     assert session.press_space() and session.release_attack(180)
     assert session.player.action.spec is session.player.attacks['weak']
+
+
+def test_player_health_persists_across_battles_and_can_be_healed():
+    from game.system.gameplay.player_state import PlayerState
+
+    state = PlayerState.create()
+    session = BattleSession('practice', player_state=state)
+    enemy = session.enemies[0]
+    aim(session, enemy)
+    active(session, enemy)
+    session.step(enemy.action.spec.impact_delay_ms)
+    assert state.hp == state.max_hp - enemy.attack_power
+
+    next_session = BattleSession('practice', player_state=state)
+    assert next_session.player.hp == state.hp
+    state.heal(3)
+    assert next_session.player.hp == state.max_hp - enemy.attack_power + 3
+    state.heal(state.max_hp)
+    assert next_session.player.hp == state.max_hp

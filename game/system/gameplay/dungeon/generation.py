@@ -794,6 +794,42 @@ class DescentDungeonGenerator:
                     excluded=(self.exit,), reserve_level_stairs=False)
 
 
+@trace_class(info_methods=("__init__", "generate"))
+class OutdoorDungeonGenerator:
+    """標高の異なる広場と道を持つ、壁のない屋外地形を作る。"""
+
+    def __init__(self, width: int, height: int, settings: dict, options: dict, seed: int | None):
+        settings = dict(settings)
+        settings.update(options["terrain"])
+        settings["seed"] = seed
+        self.generator = DescentDungeonGenerator(width, height, **settings)
+        self.textures = options["textures"]
+        if any(not isinstance(self.textures[key], str) or not self.textures[key]
+               for key in ("plaza", "path")):
+            raise ValueError("屋外地形の広場と道のテクスチャを指定してください")
+        self.start = None
+
+    def generate(self) -> Dungeon:
+        dungeon = self.generator.generate()
+        self.start = self.generator.start
+        kinds = dungeon.floor_kinds
+        stairs = dungeon.stair_blocks
+        for y, row in enumerate(dungeon.terrain):
+            for x, tile in enumerate(row):
+                if tile == Tile.WALL:
+                    dungeon.set_tile(x, y, Tile.VOID)
+                elif tile == Tile.FLOOR:
+                    texture = self.textures["path" if kinds[y][x] == "corridor" else "plaza"]
+                    stair = stairs[y][x]
+                    if stair is None:
+                        dungeon.set_floor_texture(x, y, texture)
+                    else:
+                        dungeon.set_stair_block(x, y, stair.base_height, stair.up_direction,
+                                                texture=self.textures["path"])
+        dungeon.show_floor_grid = False
+        return dungeon
+
+
 @trace_class(info_methods=("__init__", "generate", "populate"))
 class PatternDungeonGenerator:
     """階層に依存せず、指定されたパターンから共通のDungeonを生成する。"""
@@ -825,6 +861,11 @@ class PatternDungeonGenerator:
         algorithm = self.pattern["generator"]
         if algorithm in ("rooms", "legacy"):
             dungeon = self._rooms(algorithm == "legacy")
+        elif algorithm == "outdoor":
+            generator = OutdoorDungeonGenerator(self.width, self.height, self.world["descent_generation"],
+                                                self.pattern, self.settings["seed"])
+            dungeon = generator.generate()
+            self.start = generator.start
         elif algorithm in ("open", "terraces", "obstacles", "maze"):
             dungeon = self._blank(algorithm != "maze")
             if algorithm == "terraces":

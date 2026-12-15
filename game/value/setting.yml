@@ -21,7 +21,8 @@ dungeon:
   player:
     name: Player
   items:
-  - name: 回復薬
+  - name: heal_portion
+    count: 10
   generation:
     section_count: 12
     section_sizes:

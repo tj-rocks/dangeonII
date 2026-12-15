@@ -1,0 +1,32 @@
+movement:
+  radius_tiles: 5
+  interval_ms: 1800
+  step_duration_ms: 420
+  interaction_pause_ms: 2200
+
+inn_transition:
+  saving_message: セーブ中
+  fade_out_ms: 1000
+  hold_ms: 3000
+  fade_in_ms: 1000
+
+npcs:
+  weapon_shopkeeper:
+    name: 武器屋の店主
+    walks: true
+    dialogue:
+      - いらっしゃい！
+  innkeeper:
+    name: 宿屋の主人
+    walks: false
+    dialogue:
+      - いらっしゃい、泊まっていくかい？
+      - 50ゴールドだよ。
+    choices:
+      - label: はい
+        event: stay_at_inn
+        price: 50
+        lines: [まいどあり！]
+        insufficient_funds: [ゴールドが足りないようだね。]
+      - label: いいえ
+        lines: [またのお越しを！]

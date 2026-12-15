@@ -2,10 +2,11 @@ import pygame
 import pytest
 
 from game.system.configuration import load_settings
-from game.system.gameplay.dungeon import Dungeon, Enemy, PatternDungeonGenerator, Player
+from game.system.gameplay.dungeon import Dungeon, Enemy, PatternDungeonGenerator, Player, Tile
 from game.system.gameplay.dungeon.spawn import enemy_spawn_range
 from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.gameplay.exploration import Exploration
+from game.system.gameplay.dungeon.fixed_map import save_fixed_map
 
 
 @pytest.fixture
@@ -50,3 +51,21 @@ def screen(monkeypatch):
     finally:
         pygame.font.quit()
         pygame.display.quit()
+
+
+@pytest.fixture
+def village_item_and_entrance(tmp_path, monkeypatch):
+    import game.main as game_main
+
+    size = 30
+    data = {
+        'terrain': [[int(Tile.FLOOR)] * size for _ in range(size)],
+        'elevations': [[0] * size for _ in range(size)],
+        'stairs': [], 'player_start': [22, 25], 'npcs': {},
+        'items': {'village_yakuso': {'item': 'heal_portion', 'position': [22, 24]}},
+        'portals': {'dungeon_1': {'position': [20, 25], 'return_position': [20, 25]}},
+    }
+    path = tmp_path / 'village.yml'
+    save_fixed_map(data, path)
+    monkeypatch.setattr(game_main, 'VILLAGE_PATH', path)
+    return path
