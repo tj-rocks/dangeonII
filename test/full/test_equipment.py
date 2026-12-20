@@ -3,6 +3,7 @@ import pytest
 
 from game.save.save_logic import SaveData
 from game.system.gameplay.player_state import PlayerState
+from game.system.gameplay.combat.battle import BattleSession
 from game.system.operate import BattleReactionOperate
 from game.system.renderer import DungeonRenderer, OneHandedSwordAction
 from game.system.ui.menu import Menu
@@ -29,6 +30,28 @@ def test_equipment_bonuses_and_save_roundtrip(tmp_path):
     assert restored.damage_reduction_percent == base
     with pytest.raises(ValueError):
         restored.equip('shield', 'missing')
+
+
+def test_high_defense_with_shield_can_start_battle():
+    player = PlayerState.create({'damage_reduction_percent': 100})
+    player.equip('shield', 'training_shield')
+    assert player.damage_reduction_percent == 110
+    battle = BattleSession('practice', player_state=player)
+    assert battle.player.state is player
+    player.equip('shield', None)
+    assert player.damage_reduction_percent == 100
+
+
+def test_equipment_save_does_not_overwrite_last_safe_location(tmp_path):
+    player = PlayerState.create()
+    save = SaveData(tmp_path / 'save.yml')
+    save.save_player_state(player, 'village', (4, 5))
+    player.equip('shield', 'training_shield')
+    save.save_equipment(player)
+    assert save.load_equipment()['shield'] == 'training_shield'
+    assert save.load_player_state()['map'] == 'village'
+    assert save.load_player_state()['position'] == [4, 5]
+    assert save.load_player_state()['equipment']['shield'] is None
 
 
 def test_menu_equips_shield_and_renderer_loads_weapon():

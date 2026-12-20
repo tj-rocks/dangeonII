@@ -115,9 +115,10 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             player_state.gold = saved_player['gold']
             player_state.inventory = dict(saved_player.get('inventory', {}))
             player_state.collected_items = set(saved_player.get('collected_items', []))
-            if 'equipment' in saved_player:
-                for slot, item_id in saved_player['equipment'].items():
-                    player_state.equip(slot, item_id)
+        saved_equipment = savedata.load_equipment()
+        if saved_equipment is not None:
+            for slot, item_id in saved_equipment.items():
+                player_state.equip(slot, item_id)
 
         def npc_activity(dungeon, portals, now_ms):
             reserved = set(portals)
@@ -190,7 +191,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                     result = menu.handle_event(event)
                     if result == 'equipment_changed':
                         try:
-                            savedata.save_player_state(player_state, current_map_id, dungeon.player_position)
+                            savedata.save_equipment(player_state)
                         except (OSError, ValueError) as error:
                             player_state.equip('weapon', previous_equipment[0])
                             player_state.equip('shield', previous_equipment[1])

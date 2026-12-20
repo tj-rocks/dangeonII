@@ -676,4 +676,6 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 
 `PlayerState.create` は `player.yml` の初期装備を適用し、`PlayerState.equip` は `weapons.yml`・`shields.yml` の装備IDを検証して攻撃力・軽減率の差分を反映する。装備を変更しても同じ補正は重複せず、`DamageCalculator.calculate` は軽減率を100%に制限する。盾は既存の軽減率を上げ、横・背後からの攻撃に対する既存ルールは維持する。`Menu._equipment_choices` と `_enter_equipment`、`handle_event`、`draw` は武器・盾の一覧と選択を提供する。現段階ではYAMLの全装備を選択可能で、所持・購入制限は未実装。`SaveData.save_player_state` / `load_player_state` は装備IDを既存の状態と共に保存・検証し、旧セーブは初期装備を使う。`game.main.main` は装備変更時に保存と描画更新を行う。
 
+`SaveData.save_equipment` は装備だけを独立して保存し、ダンジョン内で変更しても帰還先の位置やHPを上書きしない。`load_equipment` は独立した保存を優先し、以前の `player_state.equipment` も読み取る。
+
 `DungeonRenderer._battle_player_pose` は装備IDから画像設定を渡し、`OneHandedSwordAction._load_equipment_image` / `_load_weapon_image` はPNGと持ち手を読み、片手剣の動作で回転する。`_draw_shield` は反対側の手付近に盾を重ねる。武器画像は右向きで、`grip` は画像内の持ち手、`image_blade_length` は画像内の刃の長さをピクセルで指定する。盾画像も `grip` で持ち手を指定する。画像は `game/` からの相対パス。仮画像は `game/assets/equipment/` に置き、画像と持ち手を一緒に差し替えられる。

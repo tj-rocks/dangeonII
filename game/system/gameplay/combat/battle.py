@@ -219,7 +219,7 @@ class BattleSession:
             state = player_state if player_state is not None else PlayerState.create(player_growth)
             self.motion['duration_ms'] = self.status_rules.walk_duration_ms(state, self.motion['duration_ms'])
             profile = {**scene.player.profile, 'attack_power': state.attack_power,
-                       'damage_reduction_percent': state.damage_reduction_percent}
+                       'damage_reduction_percent': min(100, state.damage_reduction_percent)}
             self.player = self._create_actor(0, replace(scene.player, profile=profile))
             self.player.state = state
             self.enemies = []
