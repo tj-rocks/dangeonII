@@ -681,3 +681,5 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 `DungeonRenderer._battle_player_pose` は装備IDから画像設定を渡し、`OneHandedSwordAction._load_equipment_image` / `_load_weapon_image` はPNGと持ち手を読み、片手剣の動作で回転する。`_draw_shield` は反対側の手付近に盾を重ねる。武器画像は右向きで、`grip` は画像内の持ち手、`image_blade_length` は画像内の刃の長さをピクセルで指定する。盾画像も `grip` で持ち手を指定する。画像は `game/` からの相対パス。仮画像は `game/assets/equipment/` に置き、画像と持ち手を一緒に差し替えられる。
 
 盾の `hand_anchors` は主人公の64×128キャンバス上で8方向の取り付け位置を指定する。`OneHandedSwordAction._draw_shield` は剣の回転や位置から独立して盾を体の横に描き、攻撃中の上下移動に追従させる。
+
+`OneHandedSwordAction._make_shield_view` は `shields.yml` の `perspective` に従って盾の幅・傾き・左右反転と持ち手を方向別に変換し、生成結果を再利用する。`draw_walk` と `draw` は盾を体や武器より先に描く。
