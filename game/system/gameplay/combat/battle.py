@@ -174,7 +174,7 @@ class DamageCalculator:
     def calculate(self, attacker: BattleActor, defender: BattleActor, attack: BattleAttack,
                   *, side: bool = False, recovery: bool = False, counter: bool = False) -> int:
         base = attacker.attack_power * 100 + defender.max_hp * attack.max_hp_damage_percent
-        reduction = 0 if side else defender.damage_reduction_percent
+        reduction = 0 if side else min(100, defender.damage_reduction_percent)
         reduced = base * (100 - reduction) / 10_000
         if counter:
             reduced *= self.counter_multiplier

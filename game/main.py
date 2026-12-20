@@ -115,6 +115,9 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             player_state.gold = saved_player['gold']
             player_state.inventory = dict(saved_player.get('inventory', {}))
             player_state.collected_items = set(saved_player.get('collected_items', []))
+            if 'equipment' in saved_player:
+                for slot, item_id in saved_player['equipment'].items():
+                    player_state.equip(slot, item_id)
 
         def npc_activity(dungeon, portals, now_ms):
             reserved = set(portals)
@@ -127,6 +130,9 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                                        appearance=appearance, armed=armed, zoom=world["zoom"],
                                        npc_appearances=npc_appearances)
             renderer.game_progress = savedata.load_game_progress()
+            renderer.weapon_id = player_state.weapon_id
+            renderer.shield_id = player_state.shield_id
+            renderer._armed = bool(player_state.weapon_id or player_state.shield_id)
             if debug_surfaces:
                 renderer.config["surface_debug"]["enabled"] = True
             return renderer
@@ -180,7 +186,21 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             and event.key == controls.movement.settings.quit):
                         running = False
                         break
+                    previous_equipment = (player_state.weapon_id, player_state.shield_id)
                     result = menu.handle_event(event)
+                    if result == 'equipment_changed':
+                        try:
+                            savedata.save_player_state(player_state, current_map_id, dungeon.player_position)
+                        except (OSError, ValueError) as error:
+                            player_state.equip('weapon', previous_equipment[0])
+                            player_state.equip('shield', previous_equipment[1])
+                            menu.message = '装備を保存できませんでした'
+                            logger.error1('装備のセーブに失敗: %s', error)
+                        renderer.weapon_id = player_state.weapon_id
+                        renderer.shield_id = player_state.shield_id
+                        renderer._armed = bool(player_state.weapon_id or player_state.shield_id)
+                        renderer._battle_player_sprite = None
+                        music.sound('confirm')
                     if result == 'close':
                         controls.release_keys('menu')
                     elif result in ('select', 'confirm'):

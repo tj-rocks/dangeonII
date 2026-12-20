@@ -18,6 +18,7 @@ class Menu:
             raise ValueError('menu.ymlにはメニュー項目が必要です')
         self.display = config['display']
         self.items = load_settings('items.yml')
+        self.equipment = {'weapon': load_settings('weapons.yml'), 'shield': load_settings('shields.yml')}
         self.item_events = ItemEvent(player, self.items)
         self.item_images = {}
         self.font = pygame.font.Font(self.display['font_path'], self.display['font_size'])
@@ -54,12 +55,20 @@ class Menu:
         self.back_selected = False
         if self.mode == 'confirm':
             self.mode = 'items'
-        elif self.mode == 'items':
+        elif self.mode in ('items', 'equipment'):
             self.mode = 'categories'
         else:
             self.close()
             return 'close'
         return 'select'
+
+    def _equipment_choices(self):
+        return [(slot, item_id) for slot in ('weapon', 'shield')
+                for item_id in (None, *self.equipment[slot])]
+
+    def _enter_equipment(self):
+        self.mode = 'equipment'
+        self.item_index = 0
 
     def _back_rect(self, screen):
         c = self.display
@@ -82,13 +91,15 @@ class Menu:
                 count, index = len(self.entries), self.category_index
             elif self.mode == 'items':
                 count, index = len(self._item_ids()), self.item_index
+            elif self.mode == 'equipment':
+                count, index = len(self._equipment_choices()), self.item_index
             else:
                 count, index = 1, 0
             index = ((count if self.back_selected else index) + direction) % (count + 1)
             self.back_selected = index == count
             if not self.back_selected and self.mode == 'categories':
                 self.category_index = index
-            elif not self.back_selected and self.mode == 'items':
+            elif not self.back_selected and self.mode in ('items', 'equipment'):
                 self.item_index = index
             self.message = ''
             return 'select'
@@ -97,7 +108,7 @@ class Menu:
                 self.back_selected = False
             elif self.mode == 'confirm':
                 self.confirm_index = 0
-            elif self.mode == 'items':
+            elif self.mode in ('items', 'equipment'):
                 self.mode = 'categories'
             return 'select'
         if key == move.move_right:
@@ -107,6 +118,8 @@ class Menu:
                 self.confirm_index = 1
             elif self.mode == 'categories' and self.entries[self.category_index]['content'] == 'item_list':
                 self._enter_items()
+            elif self.mode == 'categories' and self.entries[self.category_index]['content'] == 'equipment':
+                self._enter_equipment()
             return 'select'
         if key != self.controls.reaction_key:
             return None
@@ -115,6 +128,12 @@ class Menu:
         if self.mode == 'categories':
             if self.entries[self.category_index]['content'] == 'item_list':
                 self._enter_items()
+            elif self.entries[self.category_index]['content'] == 'equipment':
+                self._enter_equipment()
+        elif self.mode == 'equipment':
+            slot, item_id = self._equipment_choices()[self.item_index]
+            self.player.equip(slot, item_id)
+            return 'equipment_changed'
         elif self.mode == 'items' and self._item_ids():
             self.mode = 'confirm'
             self.confirm_index = 0
@@ -210,6 +229,18 @@ class Menu:
             text(f'SPD  {self.player.speed}', right, top + row * 5)
             text(f'ゴールド  {self.player.gold}', right, top + row * 6)
         elif section['content'] == 'equipment':
-            text('装備の設定は準備中', right, top + row)
+            choices = self._equipment_choices()
+            visible_count = max(1, (rect.height - padding - row * 3) // row)
+            start = max(0, self.item_index - visible_count + 1) if self.mode == 'equipment' else 0
+            for index in range(start, min(len(choices), start + visible_count)):
+                slot, item_id = choices[index]
+                label = '武器' if slot == 'weapon' else '盾'
+                name = 'なし' if item_id is None else self.equipment[slot][item_id]['name']
+                equipped = getattr(self.player, slot + '_id') == item_id
+                selected = self.mode == 'equipment' and not self.back_selected and index == self.item_index
+                text(('▶ ' if selected else '　 ') + f'{label}: {name}' + ('（装備中）' if equipped else ''),
+                     right, top + row * (index - start + 1), selected)
+            if self.message:
+                text(self.message, right, rect.bottom - row)
         else:
             raise ValueError(f'未知のメニュー内容: {section["content"]}')
