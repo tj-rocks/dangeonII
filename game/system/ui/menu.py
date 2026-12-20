@@ -232,16 +232,20 @@ class Menu:
             text(f'ゴールド  {self.player.gold}', right, top + row * 6)
         elif section['content'] == 'equipment':
             choices = self._equipment_choices()
-            visible_count = max(1, (rect.height - padding - row * 3) // row)
-            start = max(0, self.item_index - visible_count + 1) if self.mode == 'equipment' else 0
-            for index in range(start, min(len(choices), start + visible_count)):
-                slot, item_id = choices[index]
-                label = '武器' if slot == 'weapon' else '盾'
+            rows = []
+            for index, (slot, item_id) in enumerate(choices):
+                if index == 0 or choices[index - 1][0] != slot:
+                    rows.append((None, '武器' if slot == 'weapon' else '盾'))
                 name = 'なし' if item_id is None else self.equipment[slot][item_id]['name']
                 equipped = getattr(self.player, slot + '_id') == item_id
-                selected = self.mode == 'equipment' and not self.back_selected and index == self.item_index
-                text(('▶ ' if selected else '　 ') + f'{label}: {name}' + ('（装備中）' if equipped else ''),
-                     right, top + row * (index - start + 1), selected)
+                rows.append((index, name + ('（装備中）' if equipped else '')))
+            visible_count = max(1, (rect.height - padding - row * 3) // row)
+            selected_row = next((i for i, (index, _) in enumerate(rows) if index == self.item_index), 0)
+            start = max(0, selected_row - visible_count + 1) if self.mode == 'equipment' else 0
+            for row_index, (index, label) in enumerate(rows[start:start + visible_count]):
+                selected = index is not None and self.mode == 'equipment' and not self.back_selected and index == self.item_index
+                prefix = '' if index is None else ('  ▶ ' if selected else '     ')
+                text(prefix + label, right, top + row * (row_index + 1), selected)
             if self.message:
                 text(self.message, right, rect.bottom - row)
         else:
