@@ -44,6 +44,22 @@ class SaveData:
         data['game_progress'] = progress
         self._save(data)
 
+    def load_equipment(self):
+        data = self.load()
+        equipment = data.get('player_equipment')
+        if equipment is None:
+            state = data.get('player_state')
+            equipment = state.get('equipment') if isinstance(state, dict) else None
+        if equipment is not None and (not isinstance(equipment, dict) or set(equipment) != {'weapon', 'shield'}
+                or any(value is not None and (not isinstance(value, str) or not value) for value in equipment.values())):
+            raise ValueError(f'{self.path}: 装備データが不正です')
+        return equipment
+
+    def save_equipment(self, player):
+        data = self.load()
+        data['player_equipment'] = {'weapon': player.weapon_id, 'shield': player.shield_id}
+        self._save(data)
+
     def load_player_growth(self) -> dict[str, int]:
         growth = self.load().get('player_growth', {})
         if (not isinstance(growth, dict) or any(

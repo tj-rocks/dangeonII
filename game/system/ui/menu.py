@@ -132,6 +132,8 @@ class Menu:
                 self._enter_equipment()
         elif self.mode == 'equipment':
             slot, item_id = self._equipment_choices()[self.item_index]
+            if getattr(self.player, slot + '_id') == item_id:
+                return 'confirm'
             self.player.equip(slot, item_id)
             return 'equipment_changed'
         elif self.mode == 'items' and self._item_ids():
@@ -224,7 +226,7 @@ class Menu:
         elif section['content'] == 'player_status':
             text(f'HP  {self.player.hp} / {self.player.max_hp}', right, top + row)
             text(f'攻撃力  {self.player.attack_power}', right, top + row * 2)
-            text(f'軽減率  {self.player.damage_reduction_percent}%', right, top + row * 3)
+            text(f'軽減率  {min(100, self.player.damage_reduction_percent)}%', right, top + row * 3)
             text(f'DEX  {self.player.dexterity}', right, top + row * 4)
             text(f'SPD  {self.player.speed}', right, top + row * 5)
             text(f'ゴールド  {self.player.gold}', right, top + row * 6)
