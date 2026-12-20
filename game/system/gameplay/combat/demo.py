@@ -10,6 +10,7 @@ def run_combat_demo(log_detail: int | None = None) -> None:
     from game.system.gameplay.combat.battle import BattleSession
     from game.system.operate import BattleReactionOperate
     from game.system.renderer import BattleRenderer
+    from game.system.music import Music
     from game.system.logs.tracing import begin_trace_frame, configure_logging
 
     settings = load_settings('setting.yml')
@@ -20,12 +21,14 @@ def run_combat_demo(log_detail: int | None = None) -> None:
         raise ValueError('battle_playtestのspeedsは正の倍率を昇順で指定し、initial_speedはその中から選んでください')
     speed_index = speeds.index(playback['initial_speed'])
     configure_logging(settings['logging']['detail'] if log_detail is None else log_detail)
+    pygame.mixer.pre_init(buffer=load_settings('music.yml')['audio']['buffer_samples'])
     pygame.init()
     try:
         window = settings['window']
         screen = pygame.display.set_mode((window['width'], window['height']))
         pygame.display.set_caption('Battle playtest')
         renderer = BattleRenderer(screen)
+        music = Music()
         battle = BattleSession()
         controls = BattleReactionOperate()
         if controls.attack_tap_ms >= battle.settings['charge_input']['hold_ms']:
@@ -44,7 +47,9 @@ def run_combat_demo(log_detail: int | None = None) -> None:
             if (turn := controls.take_turn()) is not None:
                 battle.face_player(turn)
             for event in pygame.event.get():
-                command = controls.track(event, now_ms=now_ms)
+                step_facing = (battle.player.direction
+                               if battle is not None and battle.directional_step_available else None)
+                command = controls.track(event, now_ms=now_ms, step_facing=step_facing)
                 if (turn := controls.take_turn()) is not None:
                     battle.face_player(turn)
                 if command == 'quit':
@@ -72,6 +77,7 @@ def run_combat_demo(log_detail: int | None = None) -> None:
             direction = controls.held_direction
             if direction is not None:
                 battle.move(battle.player, direction)
+            music.battle_sounds(battle)
             renderer.draw(battle, controls, speed=speeds[speed_index])
             pygame.display.flip()
     finally:

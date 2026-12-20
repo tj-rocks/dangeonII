@@ -1,0 +1,7 @@
+heal_portion:
+  name: 回復ポーション
+  photo: assets/items/healPosion.sprite.png
+  description: HPを30回復する。
+  event: use_heal_portion
+  recovery_amount: 30
+  effect: null

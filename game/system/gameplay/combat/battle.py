@@ -1,11 +1,13 @@
 """複数敵が独立した時間で行動する、描画から独立したマス戦闘。"""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite
+from random import randrange
 from typing import Any, TypeAlias
 
 from game.system.configuration import load_settings
+from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
 from game.system.gameplay.dungeon import Enemy, MoveResult, Player, Tile
-from ..enemy.ai import choose_enemy_action, point_towards
+from ..enemy.ai import EnemyAI, choose_enemy_action, point_towards
 from .scene import BattleScene, BattleSpawn, load_battle_scene
 from game.system.logs.tracing import logger, trace_class
 
@@ -28,7 +30,7 @@ def positive(value: object, label: str, allow_zero: bool = False) -> int:
 class BattleAttack:
     name: str
     phases_ms: tuple[int, ...]
-    damage: int
+    max_hp_damage_percent: int
     recovery_bonus: int
     reach: int
     tracking_phases: tuple[int, ...]
@@ -48,7 +50,10 @@ class BattleAttack:
         delay = positive(data['impact_delay_ms'], 'impact_delay_ms', True)
         if delay >= durations[2]:
             raise ValueError('impact_delay_msは攻撃フェーズの長さ未満にしてください')
-        return cls(data['name'], durations, positive(data['damage'], 'damage'),
+        hp_percent = positive(data['max_hp_damage_percent'], 'max_hp_damage_percent', True)
+        if hp_percent > 100:
+            raise ValueError('max_hp_damage_percentは100以下にしてください')
+        return cls(data['name'], durations, hp_percent,
                    positive(data['recovery_bonus'], 'recovery_bonus', True),
                    positive(data['reach'], 'reach'),
                    tuple(PHASE_KEYS.index(p) for p in tracking), delay)
@@ -63,6 +68,10 @@ class BattleAction:
     suppressed: bool = False
     interrupted: bool = False
     reaction: str | None = None
+    charge_elapsed_ms: float | None = None
+    lunge_tiles: int | None = None
+    prepare_resolved: bool = False
+    sound_played: bool = False
 
     @property
     def impact_at(self) -> float:
@@ -92,9 +101,7 @@ class BattleActor:
     actor_id: int
     entity: Player | Enemy
     name: str
-    hp: int
-    max_hp: int
-    defense: int
+    state: PlayerState
     direction: tuple[int, int]
     attacks: dict[str, BattleAttack]
     profile: dict
@@ -118,8 +125,61 @@ class BattleActor:
     last_evade_direction: GridPoint = (0, 0)
 
     @property
+    def hp(self):
+        return self.state.hp
+
+    @hp.setter
+    def hp(self, value):
+        self.state.hp = value
+
+    @property
+    def max_hp(self):
+        return self.state.max_hp
+
+    @max_hp.setter
+    def max_hp(self, value):
+        self.state.max_hp = value
+
+    @property
+    def attack_power(self):
+        return self.state.attack_power
+
+    @attack_power.setter
+    def attack_power(self, value):
+        self.state.attack_power = value
+
+    @property
+    def damage_reduction_percent(self):
+        return self.state.damage_reduction_percent
+
+    @damage_reduction_percent.setter
+    def damage_reduction_percent(self, value):
+        self.state.damage_reduction_percent = value
+
+    @property
     def move_midpoint_at(self) -> float:
         return self.move_at + self.move_duration / 2
+
+
+class DamageCalculator:
+    """戦闘で確定した命中条件から、敵味方共通のダメージを計算する。"""
+
+    def __init__(self, settings: BattleConfig) -> None:
+        self.minimum_damage = positive(settings['minimum_damage'], 'minimum_damage', True)
+        self.counter_multiplier = settings['counter_damage_multiplier']
+        if (type(self.counter_multiplier) not in (int, float)
+                or not isfinite(self.counter_multiplier) or self.counter_multiplier < 1):
+            raise ValueError('counter_damage_multiplierは1以上の有限な数値にしてください')
+
+    def calculate(self, attacker: BattleActor, defender: BattleActor, attack: BattleAttack,
+                  *, side: bool = False, recovery: bool = False, counter: bool = False) -> int:
+        base = attacker.attack_power * 100 + defender.max_hp * attack.max_hp_damage_percent
+        reduction = 0 if side else defender.damage_reduction_percent
+        reduced = base * (100 - reduction) / 10_000
+        if counter:
+            reduced *= self.counter_multiplier
+        damage = max(self.minimum_damage, int(reduced))
+        return damage + attack.recovery_bonus if recovery else damage
 
 
 HitResult: TypeAlias = tuple[BattleActor, BattleActor, int, bool, bool, bool]
@@ -138,11 +198,15 @@ class BattleSession:
     """位置の正本はDungeon。戦闘状態・攻撃サイクルはキャラごとに保持。"""
 
     def __init__(self, scene_name: str | None = None, settings: BattleConfig | None = None,
-                 *, scene: BattleScene | None = None) -> None:
+                 *, scene: BattleScene | None = None, player_growth: dict[str, int] | None = None,
+                 player_state: PlayerState | None = None) -> None:
         self.settings = load_settings('combat.yml')['battle'] if settings is None else settings
+        self._enemy_ai = EnemyAI()
         player_settings = load_settings('player.yml')
-        self.motion = player_settings['walk']
+        self.status_rules = PlayerStatusRules(player_settings['status_rules'])
+        self.motion = dict(player_settings['walk'])
         movement = player_settings['combat_movement']
+        self._maneuver_ms = positive(movement['duration_ms_per_tile'], 'combat_movement.duration_ms_per_tile')
         self._dash_tiles = positive(movement['dash_tiles'], 'dash_tiles', True)
         self._backstep_tiles = positive(movement['backstep_tiles'], 'backstep_tiles', True)
         self.player_hit_stun_ms = positive(player_settings['hit_stun_ms'], 'hit_stun_ms', True)
@@ -152,7 +216,12 @@ class BattleSession:
             self.scene_name, self.scene_title = scene.name, scene.title
             self.world = scene.world
             self.engagement_radius = scene.engagement_radius
-            self.player = self._create_actor(0, scene.player)
+            state = player_state if player_state is not None else PlayerState.create(player_growth)
+            self.motion['duration_ms'] = self.status_rules.walk_duration_ms(state, self.motion['duration_ms'])
+            profile = {**scene.player.profile, 'attack_power': state.attack_power,
+                       'damage_reduction_percent': state.damage_reduction_percent}
+            self.player = self._create_actor(0, replace(scene.player, profile=profile))
+            self.player.state = state
             self.enemies = []
             for number, spawn in enumerate(scene.enemies, 1):
                 state = self._create_actor(number, spawn)
@@ -190,10 +259,13 @@ class BattleSession:
             self.message = 'Spaceで攻撃。正面から狙われたら、敵の動きに合わせて反応。'
             self.message_at = 0
             self.events = []
+            self._sound_events = []
+            self._attack_sound_lead_ms = positive(
+                load_settings('music.yml')['audio']['attack_lead_ms'], 'attack_lead_ms', True)
             self.retreat_ms = positive(self.settings['reaction']['retreat_ms'], 'reaction.retreat_ms')
             self._double_tap_ms = positive(
                 load_settings('setting.yml')['battle_input']['double_tap_ms'], 'battle_input.double_tap_ms')
-            positive(self.settings['minimum_damage'], 'minimum_damage', True)
+            self.damage_calculator = DamageCalculator(self.settings)
             if self.settings['charge_input']['release_policy'] not in ('cancel', 'weak', 'finish'):
                 raise ValueError('charge_input.release_policyが不正です')
             if type(self.settings['evasion']['side_includes_back']) is not bool:
@@ -204,10 +276,19 @@ class BattleSession:
     def _create_actor(self, number: int, spawn: BattleSpawn) -> BattleActor:
         profile = spawn.profile
         hp = positive(profile['hp'], 'hp')
-        defense = positive(profile['defense'], 'defense', True)
+        attack_power = positive(profile['attack_power'], 'attack_power', True)
+        reduction = positive(profile['damage_reduction_percent'], 'damage_reduction_percent', True)
+        if reduction > 100:
+            raise ValueError('damage_reduction_percentは100以下にしてください')
         direction = spawn.direction
         if direction not in DIRECTIONS:
             raise ValueError('向きは上下左右の単位ベクトルが必要です')
+        recovery_ms = None
+        if number != 0 and 'recovery_ms' in profile:
+            recovery_ms = positive(profile['recovery_ms'], 'recovery_ms')
+        track_prepare = profile.get('prepare_tracks_target', False) if number != 0 else False
+        if type(track_prepare) is not bool:
+            raise ValueError('prepare_tracks_targetは真偽値にしてください')
         attacks = {}
         for key, data in profile['attacks'].items():
             if number == 0 and key == 'charged':
@@ -221,7 +302,12 @@ class BattleSession:
                     raise ValueError('hold_msはchargedの構え時間より長くしてください')
                 phases['charge'] = hold - prepare
                 data['phases_ms'] = phases
-            attacks[key] = BattleAttack.from_dict(data)
+            spec = BattleAttack.from_dict(data)
+            if recovery_ms is not None:
+                spec = replace(spec, phases_ms=(*spec.phases_ms[:3], recovery_ms))
+            if track_prepare and 0 not in spec.tracking_phases:
+                spec = replace(spec, tracking_phases=(0, *spec.tracking_phases))
+            attacks[key] = spec
         if not attacks:
             raise ValueError('攻撃が必要です')
         if number == 0:
@@ -234,7 +320,26 @@ class BattleSession:
                 raise ValueError('attack_sequenceには定義済みの技が必要です')
             for key in ('observe_ms', 'move_ms', 'wait_ms', 'approach_steps'):
                 positive(profile[key], key)
-        return BattleActor(number, spawn.entity, profile['name'], hp, hp, defense, direction, attacks, profile)
+            cancel = profile.get('prepare_cancel_probability', 0)
+            if type(cancel) not in (int, float) or not 0 <= cancel <= 1:
+                raise ValueError('prepare_cancel_probabilityは0〜1の数値にしてください')
+            if 'prepare_timing' in profile:
+                timing = profile['prepare_timing']
+                short = positive(timing['short_ms'], 'prepare_timing.short_ms')
+                long = positive(timing['long_ms'], 'prepare_timing.long_ms')
+                probability = timing['long_probability']
+                if long < short:
+                    raise ValueError('prepare_timing.long_msはshort_ms以上にしてください')
+                if type(probability) not in (int, float) or not 0 <= probability <= 1:
+                    raise ValueError('prepare_timing.long_probabilityは0〜1の数値にしてください')
+            if 'charge_range_ms' in profile:
+                bounds = profile['charge_range_ms']
+                if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
+                    raise ValueError('charge_range_msには最短・最長の2値が必要です')
+                minimum, maximum = (positive(value, 'charge_range_ms') for value in bounds)
+                if minimum > maximum:
+                    raise ValueError('charge_range_msは最短、最長の順に指定してください')
+        return BattleActor(number, spawn.entity, profile['name'], PlayerState(hp, hp, attack_power, reduction), direction, attacks, profile)
 
     @property
     def actors(self) -> list[BattleActor]:
@@ -425,7 +530,9 @@ class BattleSession:
             self.notify('攻撃をかわされた！ 敵が反撃する')
         elif phase == 1:
             action.reaction = 'evade'
+            action.charge_elapsed_ms = self.time_ms - action.started_ms - action.spec.phases_ms[0]
             action.started_ms = self.time_ms - sum(action.spec.phases_ms[:2])
+            self._record_enemy_lunge(enemy)
             self._begin_evade()
             self.notify('回避開始')
         else:
@@ -433,6 +540,7 @@ class BattleSession:
         return True
 
     def _begin_evade(self) -> None:
+        self._sound_events.append('evade')
         self.last_evade_at = self.time_ms
         self.last_evade_direction = self.player.direction
 
@@ -447,9 +555,9 @@ class BattleSession:
             result = self.world.move_actor(self.player.entity, *self.player.direction)
             if not result.moved:
                 return False
-            self._record_move(self.player, before, self.motion['duration_ms'], result)
+            self._record_move(self.player, before, self._maneuver_ms, result)
         enemy.action.reaction = 'counter'
-        damage = max(self.settings['minimum_damage'], spec.damage - enemy.defense)
+        damage = self.damage_calculator.calculate(self.player, enemy, spec, counter=True)
         self._apply_hits([(self.player, enemy, damage, False, False, True)])
         return True
 
@@ -475,8 +583,18 @@ class BattleSession:
             if self.player_staggered:
                 return False
             self.counter_motion = None
+        spec = actor.attacks[attack_name]
+        if actor is not self.player:
+            prepare, charge, strike, recovery = spec.phases_ms
+            if 'prepare_timing' in actor.profile:
+                prepare = self._enemy_ai.choose_prepare_ms(**actor.profile['prepare_timing'])
+            if 'charge_range_ms' in actor.profile:
+                charge = self._enemy_ai.choose_charge_ms(*actor.profile['charge_range_ms'])
+            phases = (prepare, charge, strike, recovery)
+            if phases != spec.phases_ms:
+                spec = replace(spec, phases_ms=phases)
         actor.cycle += 1
-        actor.action = BattleAction(actor.attacks[attack_name], self.time_ms, actor.cycle)
+        actor.action = BattleAction(spec, self.time_ms, actor.cycle)
         actor.target = None
         return True
 
@@ -612,12 +730,15 @@ class BattleSession:
     def _move_maneuver(self, origin: GridPoint, direction: GridPoint, tiles: int, now: float, *,
                        keep_facing: bool = False) -> int:
         items = []
+        item_positions = []
         for _ in range(tiles):
             result = self.world.move_actor(self.player.entity, *direction)
             if result.item is not None:
                 items.append(result.item)
-        collected = MoveResult(True, 'moved', items[0] if items else None, additional_items=tuple(items[1:]))
-        duration = self.motion['duration_ms'] * tiles
+                item_positions.extend(result.item_positions)
+        collected = MoveResult(True, 'moved', items[0] if items else None, additional_items=tuple(items[1:]),
+                               item_positions=tuple(item_positions))
+        duration = self._maneuver_ms * tiles
         self._record_move(self.player, origin, duration, collected, at=now, keep_facing=keep_facing)
         return duration
 
@@ -639,6 +760,11 @@ class BattleSession:
         if (direction in DIRECTIONS and self.player.hp > 0
                 and not self.space_action_pending and not self.fixed_step_pending):
             self.player.direction = direction
+
+    @property
+    def directional_step_available(self) -> bool:
+        """敵の溜め・斬撃中は方向キーで横・後ろにステップできる。"""
+        return any(enemy.hp > 0 and self.phase(enemy) in (1, 2) for enemy in self.enemies)
 
     @property
     def fixed_step_pending(self) -> bool:
@@ -729,6 +855,19 @@ class BattleSession:
             if enemy.hp > 0 and enemy.action and self.phase(enemy) in enemy.action.spec.tracking_phases:
                 enemy.direction = point_towards(self.position(enemy), self.position(self.player), enemy.direction)
 
+    def _resolve_enemy_prepares(self) -> None:
+        """溜めへの切り替えで一度だけ、構えを解くか判定する。"""
+        for enemy in self.enemies:
+            action = enemy.action
+            if (enemy.hp <= 0 or action is None or action.reaction is not None
+                    or action.prepare_resolved or self.phase(enemy) != 1):
+                continue
+            action.prepare_resolved = True
+            probability = enemy.profile.get('prepare_cancel_probability', 0)
+            if probability and self._enemy_ai.should_cancel_prepare(probability):
+                enemy.action = None
+                enemy.think_at = self.time_ms + enemy.profile['observe_ms']
+
     def _enemy_decisions(self) -> None:
         """同時刻の判断は開始時の占有を参照し、移動先をID順に予約する。"""
         occupied = {self.position(a) for a in self.actors if a.hp > 0}
@@ -799,12 +938,14 @@ class BattleSession:
             if actor is self.player and self.phase(other) == 3:
                 self._enemy_recovery_evade(other)
                 continue
+            if actor is self.player and randrange(100) >= self.status_rules.hit_percent(actor.state):
+                actor.action.hit_ids.add(other.actor_id)
+                self.notify(f'{other.name}への攻撃が外れた')
+                continue
             side = self._is_side(actor, other)
             recovery = self.phase(other) == 3
             spec = actor.action.spec
-            damage = max(self.settings['minimum_damage'], spec.damage - (0 if side else other.defense))
-            if recovery:
-                damage += spec.recovery_bonus
+            damage = self.damage_calculator.calculate(actor, other, spec, side=side, recovery=recovery)
             results.append((actor, other, damage, side, recovery, False))
         self._resolve_hit_priority(results)
         self._apply_hits(results)
@@ -845,7 +986,8 @@ class BattleSession:
         for actor, other, damage, side, recovery, counter in results:
             if actor.action is not None:
                 actor.action.hit_ids.add(other.actor_id)
-            other.hp = max(0, other.hp - damage)
+            self._sound_events.append('counter' if counter else 'hit')
+            other.state.take_damage(damage)
             other.last_hit_at = self.time_ms
             other.last_hit_direction = actor.direction
             self.events.append({'at': self.time_ms, 'attacker': actor.actor_id,
@@ -867,8 +1009,18 @@ class BattleSession:
             self.notify(f'{actor.name} → {other.name}：{label} {damage}ダメージ')
         for enemy in self.enemies:
             if enemy.hp <= 0 and enemy.actor_id not in self.defeated_positions:
+                self._sound_events.append('defeat')
                 self.defeated_positions[enemy.actor_id] = self.position(enemy)
                 self.world.remove_actor(enemy.entity)
+
+    def _record_enemy_lunge(self, enemy: BattleActor) -> None:
+        """射程内の主人公までの距離を斬撃開始時に記録する。"""
+        action = enemy.action
+        if action is None or action.spec.reach < 2 or action.lunge_tiles is not None or self.phase(enemy) != 2:
+            return
+        target = self.position(self.player)
+        action.lunge_tiles = next((distance for distance, cell in enumerate(self.attack_cells(enemy), 1)
+                                   if cell == target), 0)
 
     def _next_event(self, target: float) -> float:
         times = [target]
@@ -883,6 +1035,9 @@ class BattleSession:
                 times.extend(when for when in (actor.move_midpoint_at, actor.ready_at)
                              if when > self.time_ms + 1e-7)
             if actor.action:
+                sound_at = actor.action.active_at - self._attack_sound_lead_ms
+                if not actor.action.sound_played and sound_at > self.time_ms + 1e-7:
+                    times.append(sound_at)
                 if actor.action.impact_at > self.time_ms + 1e-7:
                     times.append(actor.action.impact_at)
                 end = actor.action.started_ms
@@ -897,6 +1052,10 @@ class BattleSession:
                     times.append(when)
         return min(times)
 
+    def take_sound_events(self) -> list[str]:
+        events, self._sound_events = self._sound_events, []
+        return events
+
     def step(self, delta_ms: float) -> None:
         if not isinstance(delta_ms, (int, float)) or not isfinite(delta_ms) or delta_ms < 0:
             raise ValueError('経過時間は有限の0以上の数値が必要です')
@@ -905,8 +1064,20 @@ class BattleSession:
             self._advance_enemy_moves()
             self._finish_actions()
             self._finish_dash_weak()
+            self._resolve_enemy_prepares()
             self._track_attacks()
             self._enemy_decisions()
+            for enemy in self.enemies:
+                if enemy.hp > 0:
+                    self._record_enemy_lunge(enemy)
+            for actor in self.actors:
+                action = actor.action
+                if action is not None and not action.sound_played and self.time_ms >= action.active_at - self._attack_sound_lead_ms:
+                    action.sound_played = True
+                    if actor is self.player:
+                        self._sound_events.append('player_attack')
+                    elif actor.profile.get('attack_motion') == 'fish':
+                        self._sound_events.append('enemy_attack')
             self._resolve_hits()
             self._finish_backstep()
             if self.time_ms >= target - 1e-7 or self.finished:

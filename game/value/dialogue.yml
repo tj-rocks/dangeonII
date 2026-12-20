@@ -1,0 +1,10 @@
+font_path: /System/Library/Fonts/Supplemental/Arial Unicode.ttf
+font_size: 22
+margin: 20
+height: 145
+padding: 16
+line_gap: 8
+background: [16, 22, 32, 215]
+border: [190, 200, 214]
+name_color: [247, 215, 153]
+text_color: [244, 245, 248]

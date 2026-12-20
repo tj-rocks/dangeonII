@@ -1,6 +1,6 @@
-defaults: {body: adventures, hair: standard, face: standard, armor_color: original}
+defaults: {equipment: adventure_cloth, hair: standard, face: standard, shoulder: null, armor_color: original}
 aliases:
-  body: {adventurer: adventures}
+  equipment: {adventurer: adventure_cloth, adventures: adventure_cloth}
   hair: {tousled: standard}
 armor_colors:
   pilgrim_armor:
@@ -10,3 +10,6 @@ armor_colors:
     min_value: 18
     choices:
       blue: 218
+
+shoulders:
+  standard: {front: standard_05.png, back: standard_01.png}

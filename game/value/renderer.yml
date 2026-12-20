@@ -1,9 +1,48 @@
 tile_width: 64
 tile_height: 32
+contact_shadow:
+  enabled: true
+  color: [0, 0, 0]
+  max_opacity: 0.3
+  width_pixels: 4
+  blur_pixels: 2
+cast_shadow:
+  enabled: true
+  color: [0, 0, 0]
+  opacity: 0.12
+  direction: [1, -1]  # 影が伸びるマップ上の方向
+  length_per_height: 0.6
+  max_length_tiles: 5
+  samples_per_tile: 4
+  blur_pixels: 2
+  legacy_building_height_tiles: 4
+map_objects:  # assets/texture/exterior の画像を1マスへ立てて置く設定。画像ごとに sprites で上書きできる
+  default:
+    width_tiles: 1.0  # 画像の幅がマス幅の何倍になるか
+    anchor: [0.5, 0.88]  # 画像内の足元位置（幅・高さに対する割合）がマスの中心に合う
+  sprites: {}
+building_grid:
+  - canvas: [128, 128]
+    footprint_tiles: 4
+    tile_pixels: [24, 12]
+    front_corner: [64, 124]
+  - canvas: [256, 256]
+    footprint_tiles: 4
+    tile_pixels: [64, 32]
+    front_corner: [128, 255]
+  - canvas: [256, 512]
+    footprint_tiles: 4
+    tile_pixels: [64, 32]
+    front_corner: [128, 511]
+  - canvas: [512, 512]
+    footprint_tiles: 8
+    tile_pixels: [64, 32]
+    front_corner: [256, 511]
 origin_y: 130
 font_size: 26
 small_font_size: 20
 grid_line_width: 1
+item_size: [16, 16]
 item_points:
 - - 0
   - -18
@@ -13,6 +52,10 @@ item_points:
   - 0
 - - -8
   - -9
+village_portal:
+  base_color: [69, 75, 103]
+  stone_color: [65, 132, 151]
+  glow_color: [143, 245, 232]
 shadow_rect:
 - -13
 - -5
@@ -33,6 +76,13 @@ hud:
   x: 20
   y: 16
   line_spacing: 24
+  health_bar:
+    size: [220, 25]
+    radius: 5
+    gap: 8
+    background: [36, 24, 30]
+    fill: [150, 44, 58]
+    border: [222, 186, 174]
 colors:
   wall_ground:
   - 0
@@ -141,6 +191,32 @@ level_stairs:
   opening_border_color: [116, 124, 142]
   opening_border_width: 2
 
+void_surfaces:
+  black:
+    color: [0, 0, 0]
+  water:
+    color: [49, 111, 150]
+    frames: [village/water/river.sprite.png]  # game/assets/texture/ からの相対PNGパス
+    frame_duration_ms: 200
+    liquid: true
+    hide_cliff_outline: true
+  magma:
+    color: [191, 65, 28]
+    frames: [magma.sprite.png]
+    frame_duration_ms: 200
+    liquid: true
+    drop_colors:
+      face_color: [191, 65, 28]
+      crest_color: [255, 184, 82]
+
+surface_overlay:
+  height: 1  # 0.5マス単位
+  opacity: 65
+waterfall:
+  face_color: [49, 111, 150]
+  crest_color: [107, 191, 215]
+  corner_radius_pixels: 3
+
 player_occlusion:
   enabled: true
   alpha: 180
@@ -156,14 +232,25 @@ surface_debug:
     floor: [130, 145, 155]
 
 elevation_style:
+  plan_preview:
+    alpha_per_half_tile: 24
+    maximum_alpha: 144
+    below_ground_color: [15, 31, 62]
+    boundary_color: [255, 209, 116]
+    boundary_width: 2
+    label_color: [255, 255, 255]
+    label_background: [18, 24, 35, 220]
+  side_texture_brightness: 0.62
   reference_height: 1
   brightness_per_height: 12
   maximum_brightness_gain: 36
-  edge_width: 3
-  edge_color: [0, 0, 0]  # 段差の縁取り色（RGB: 0〜255）
+  edge_width: 2
+  edge_color: [58, 58, 58]  # 段差の縁取り色（RGB: 0〜255）
+  edge_opacity: 145  # 0〜255
 
 wall_corner_post:
   enabled: true
+  texture: null  # 例: pillar/stone_pillar.png（game/assets/texture/ からの相対パス）
   width_pixels: 13
   cap_width_pixels: 17
   cap_depth_pixels: 8
@@ -178,8 +265,14 @@ textures:
   wall_lower: []
   floor: []
   corridor: []
-  stairs: []
+  stairs: []  # 階段の共通画像。例: [assets/texture/stair/stone_steps.png]
 texture_cache_size: 256
+texture_frame_duration_ms: 200
+# 村の地形素材を配置するときのコマ別の重み。未指定のコマ数は均等。
+texture_frame_choice:
+  default: uniform
+  weights_by_frame_count:
+    4: [50, 25, 15, 10]
 
 battle:
   tile_width: 54
@@ -237,17 +330,10 @@ battle:
     strokes: [[12, 2, 12], [16, -5, 8]]
   player_sprite:
     outfit: pilgrim_armor
-    outfits:
-      pilgrim_armor:
-        parts: {body: pilgrim_armor, hair: pilgrim_armor}
-        strike_upper:
-          front: assets/characters/man/attack/pilgrim_armor_front_05_upper.png
-          back: assets/characters/man/attack/pilgrim_armor_back_05_upper.png
     phase_frames:
-      SE: [front/combat/01, front/combat/02, front/combat/03, front/combat/03]
-      NE: [back/combat/right/01, back/combat/right/02, back/combat/right/03, back/combat/right/04]
-      NW: [back/combat/left/01, back/combat/left/02, back/combat/left/03, back/combat/left/04]
-    flip_sources: {SW: SE}
+      SE: [front/01, front/01, front/05, front/05]
+      NW: [back/01, back/01, back/05, back/05]
+    flip_sources: {SW: SE, NE: NW}
     charge_blink: {interval_ms: 100, dim_alpha: 80}
     one_handed_sword:
       enabled: true
@@ -290,44 +376,12 @@ battle:
       arm_behind_body: [SW, NW]
       free_arm_rotation:
         NW: {part: left_arm, shoulder: [21, 55], degrees: -14}
-      drawn_strikes:
-        SE:
-          image: assets/characters/man/attack/front_05_upper.png
-          legs: front/05
-          legs_offset_y: 0
-          arm: assets/characters/man/attack/front_05_arm.png
-          flip: false
-          arm_behind_body: false
-          shoulder: [21, 55]
-          hand: [13, 80]
-        SW:
-          image: assets/characters/man/attack/front_05_upper.png
-          legs: front/02
-          legs_offset_y: 9
-          arm: assets/characters/man/attack/front_05_arm.png
-          flip: true
-          arm_behind_body: false
-          shoulder: [43, 55]
-          hand: [51, 80]
-        NW:
-          image: assets/characters/man/attack/back_05_upper.png
-          legs: back/05
-          legs_offset_y: 0
-          arm: assets/characters/man/attack/back_05_arm.png
-          flip: false
-          arm_behind_body: true
-          shoulder: [44, 49]
-          hand: [37, 77]
-        NE:
-          image: assets/characters/man/attack/back_05_upper.png
-          legs: back/04
-          legs_offset_y: -4
-          arm: assets/characters/man/attack/back_05_arm.png
-          flip: true
-          arm_behind_body: true
-          shoulder: [20, 49]
-          hand: [27, 77]
-      step_frame: 2
+      step_frame: 5
+      attack_leg_frames:
+        SE: {frame: '05', offset_y: 0}
+        SW: {frame: '02', offset_y: 9}
+        NW: {frame: '05', offset_y: 0}
+        NE: {frame: '04', offset_y: -4}
       plant_at: 0.35
       swing_end_at: 0.82
       lean_waist_y: 88
@@ -430,6 +484,17 @@ battle:
         SW: [13, 78]
         NE: [53, 85]
         NW: [37, 77]
+enemy_sprite:
+  asset_dir: assets/characters/enemies
+  preview_enemy_id: fuguu
+  display_size: [42, 84]
+  anchor: [32, 127]
+  defeat_blink: {duration_ms: 360, interval_ms: 60}
+  attack_motions:
+    fish:
+      step_tiles: 0.5
+      lunge_ms: 100
+      blink: {interval_ms: 65, dim_alpha: 80}
 player_sprite:
   enabled: true
   display_size: [34, 68]
@@ -441,39 +506,24 @@ player_sprite:
     directory: assets/characters/man
     canvas: [64, 128]
     feet_anchor: [32, 124]
-    draw_order: [right_arm, left_leg, right_leg, body, left_arm, head, eyes, hair]
+    draw_order: [right_arm, left_leg, right_leg, body, left_arm, shoulder, head, eyes, hair]
     draw_order_by_folder:
-      front: [right_arm, left_leg, right_leg, body, left_arm, head, eyes, hair]
-      back: &back_draw_order [right_arm, right_leg, left_leg, body, left_arm, head, eyes, hair]
-      back/combat/left: *back_draw_order
-      back/combat/right: *back_draw_order
+      front: [right_arm, left_leg, right_leg, body, left_arm, shoulder, head, eyes, hair]
+      back: &back_draw_order [right_arm, right_leg, left_leg, body, left_arm, shoulder, head, eyes, hair]
     leg_parts: [right_leg, left_leg]
-    combat_leg_sources:
-      front/combat:
-        flip: false
-        frames: {'01': front/01, '02': front/02, '03': front/05}
-      back/combat/left:
-        flip: false
-        frames: {'01': back/01, '02': back/02, '03': back/05, '04': back/01}
-      back/combat/right:
-        flip: true
-        frames: {'01': back/01, '02': back/04, '03': back/04, '04': back/01}
     part_prefixes:
       right_arm: standard
       left_leg: standard
       right_leg: standard
       body: adventures
       left_arm: standard
+      shoulder: standard
       head: standard
       eyes: standard
       hair: standard
-    combat_hair_sources:
-      back/combat/left: {frame: back/01, flip: false}
-      back/combat/right: {frame: back/01, flip: true}
     walk_upper_body:
-      parts: [right_arm, body, left_arm, head, eyes, hair]
-      shared_parts: [body]
-      shared_folders: [front, back]
+      parts: [right_arm, body, left_arm, shoulder, head, eyes, hair]
+      shared_parts: [body, head, eyes, hair, shoulder]
     frames:
       walk:
         SE: [front/01, front/02, front/03, front/04]

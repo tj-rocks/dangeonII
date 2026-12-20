@@ -27,7 +27,7 @@ def enemy_spawn_range(encounter: dict) -> tuple[int, int]:
 
 
 def spawn_floor(dungeon: Dungeon, start: GridPoint, random: Random, player_name: str,
-                item_names: list[str], enemy_names: list[str], *,
+                item_names: list[str], enemy_names: list[str | Enemy], *,
                 excluded: tuple[GridPoint, ...] = (), reserve_level_stairs: bool = True,
                 avoid_occupied: bool = False, enemy_distance: tuple[int, int] | None = None) -> None:
     """ジェネレーターごとの予約条件を使い、従来の順で配置する。"""
@@ -60,8 +60,8 @@ def spawn_floor(dungeon: Dungeon, start: GridPoint, random: Random, player_name:
     if enemy_distance is not None:
         candidates = reserved_enemies
         enemy_names = enemy_names[:len(candidates)]
-    for name in enemy_names:
-        dungeon.place(Enemy(name), *candidates.pop())
+    for enemy in enemy_names:
+        dungeon.place(Enemy(enemy) if isinstance(enemy, str) else enemy, *candidates.pop())
 
 
 def _nearby_flat_cells(dungeon: Dungeon, start: GridPoint, distance_range: tuple[int, int],

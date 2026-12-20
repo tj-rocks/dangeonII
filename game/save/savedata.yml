@@ -1,5 +1,32 @@
 dungeon: true
 character:
-  body: adventurer
+  equipment: adventure_cloth
   face: standard
   hair: tousled
+npcs:
+  weapon_shopkeeper:
+    equipment: adventure_cloth
+    face: standard
+    hair: hair4
+  innkeeper:
+    equipment: adventure_cloth
+    face: standard
+    hair: hair6
+  merchant01:
+    equipment: mura2
+    hair: hair9
+    face: standard
+    shoulder: null
+    armor_color: original
+player_growth:
+  attack_power: 0
+  damage_reduction_percent: 0
+player_state:
+  hp: 100
+  gold: 0
+  inventory:
+    heal_portion: 3
+  map: village
+  position:
+  - 22
+  - 42

@@ -3,6 +3,10 @@ window:
   height: 600
   title: Dungeon
   fps: 60
+start_map: village
+initial_game_progress: 1  # 建物の表示コマは1から数える
+village_editor:
+  foundation_height: 0  # 地形からの高さの差。1は半マス
 logging:
   detail: 1
 battle_input:
@@ -11,15 +15,17 @@ battle_playtest:
   speeds: [0.25, 0.5, 0.75, 1.0]
   initial_speed: 0.5
 dungeon:
-  zoom: 1.15
-  pattern: islands_and_bridges  # 一覧・解説はdungeon_patterns.yml。起動時にこのパターンを生成
+  entrance_id: dungeon_1
+  zoom: 1.25
+  pattern: islands_and_bridges  # 一覧・解説はdungeon_patterns.yml。入場時にこのパターンを生成
   width: 100
   height: 100
   generation_mode: descent  # classic / descent / mixed
   player:
     name: Player
   items:
-  - name: 回復薬
+  - name: heal_portion
+    count: 10
   generation:
     section_count: 12
     section_sizes:

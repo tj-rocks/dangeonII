@@ -46,6 +46,10 @@ def test_partial_offscreen_sprite_snapshot_is_clipped(renderer):
     assert shape.get_size() == original.get_size() == rect.size
 
 
+def test_fully_offscreen_sprite_has_no_visibility_snapshot(renderer):
+    assert renderer._player_visibility_snapshot(160, 400) is None
+
+
 def test_idle_walk_frames_and_silhouettes_advance_together(renderer):
     sprites = renderer.player_sprites
     player = load_settings('player.yml')
@@ -78,6 +82,7 @@ def test_game_and_preview_share_the_current_parts(renderer, direction, source, f
     offsets = load_settings('player.yml')['walk']['breathing']['offsets_y']
     preview = DungeonRenderer(renderer.screen, preview_walk=True).player_sprites
     game = renderer.player_sprites
+    assert preview.durations['walk'] == game.durations['walk']
     for index, filename in enumerate(config['frames']['walk'][source]):
         actual = game.frames['walk'][direction][index]
         original = PlayerSprites._compose_layered_frame(config, filename, tuple(config['canvas']), walk_offsets=offsets)
@@ -89,3 +94,32 @@ def test_game_and_preview_share_the_current_parts(renderer, direction, source, f
             preview.frames['walk'][direction][index], 'RGBA'
         )
     assert game.frames['idle'][direction][0] is game.frames['walk'][direction][0]
+
+
+
+def test_village_outfits_use_shared_arms():
+    from game.system.character_appearance import CharacterAppearance
+    from game.system.configuration import load_settings
+
+    parts = load_settings('renderer.yml')['player_sprite']['parts']
+    appearance = CharacterAppearance(parts)
+    for body in ('mura1', 'mura2', 'mura3'):
+        outfit = appearance.sprite_parts({'body': body, 'hair': 'standard'})['outfit_parts']
+        assert outfit['body'] == body and outfit['hair'] == 'standard'
+        assert all(outfit[part] == 'standard' for part in ('left_arm', 'right_arm', 'left_leg', 'right_leg'))
+
+
+def test_equipment_definitions_drive_appearance_and_legacy_saves():
+    from game.system.character_appearance import CharacterAppearance
+    from game.system.configuration import load_settings
+
+    parts = load_settings('renderer.yml')['player_sprite']['parts']
+    appearance = CharacterAppearance(parts)
+    assert appearance.resolve({'body': 'adventures'})['equipment'] == 'adventure_cloth'
+    assert appearance.resolve({'body': 'adventurer'})['equipment'] == 'adventure_cloth'
+    chosen = appearance.sprite_parts({'body': 'pilgrim_armor', 'hair': 'standard'})
+    images = load_settings('equipment.yml')['pilgrim_armor']['image']
+    assert chosen['outfit_sources']['body'] == images['body']
+    assert chosen['outfit_sources']['hair'] == images['head']
+    for frame in ('front/01', 'back/01'):
+        assert PlayerSprites._compose_layered_frame(chosen, frame, (64, 128)).get_bounding_rect()

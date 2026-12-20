@@ -1,13 +1,28 @@
+initial_gold: 100  # 宿泊の動作確認用
+inventory_slots: 20  # アイテム1個につき1枠
+base_stats:
+  attack_power: 10
+  damage_reduction_percent: 0
+  dexterity: 20
+  speed: 10
+
+status_rules:
+  hit_base_percent: 100
+  hit_reference_dexterity: 20
+  hit_percent_per_dexterity: 1
+  speed_reference: 10
+  minimum_walk_duration_ms: 50
+
 hit_stun_ms: 160  # 被弾後に新しい攻撃を出せない時間。0で無効
 combat_movement:
+  duration_ms_per_tile: 90
   dash_tiles: 1
   backstep_tiles: 1
 
 walk:
-  duration_ms: 90  # 1マスの移動時間。短いほど速い
-  preview_duration_ms: 200
+  duration_ms: 140  # 1マスの移動時間。短いほど速い
   breathing:
-    frame_duration_ms: {dungeon: 45, preview: 100, battle: 45}
+    frame_duration_ms: {dungeon: 80, battle: 80}
     offsets_y:  # 原寸のドット数。正の値で上半身が下がる
       front: {'03': 5, '04': 5}
       back: {'03': 5, '04': 5}

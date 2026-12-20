@@ -1,0 +1,2552 @@
+level_wall_tops: true
+allow_half_tile_steps: true
+show_floor_grid: false
+floor_brightness_by_elevation:
+  0: 0.94
+  1: 0.97
+  2: 1.02
+  3: 1.04
+  4: 1.06
+terrain:
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2,
+  2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2,
+  2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2,
+  2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+textures:
+- [common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- ['vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png]
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', null, null, null, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  null, null, null, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  common/glass/glass1.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png, floor/stone_floor1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png]
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png,
+  'horizontal:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, floor/renga.sprite.sprite.png,
+  'horizontal:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  floor/renga.sprite.sprite.png, 'vertical:floor/renga.sprite.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png]
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/stone/river_stone.sprite.png', 'horizontal:common/stone/river_stone.sprite.png',
+  'horizontal:common/stone/river_stone.sprite.png', 'horizontal:common/stone/river_stone.sprite.png',
+  common/stone/river_stone.sprite.png, 'vertical:common/stone/river_stone.sprite.png', 'vertical:common/stone/river_stone.sprite.png',
+  'horizontal:common/stone/river_stone.sprite.png', 'horizontal:common/stone/river_stone.sprite.png',
+  'horizontal:common/stone/river_stone.sprite.png', common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/stone/river_stone.sprite.png, 'horizontal:common/stone/river_stone.sprite.png', 'horizontal:common/stone/river_stone.sprite.png',
+  'horizontal:common/stone/river_stone.sprite.png', common/stone/river_stone.sprite.png, 'horizontal:common/stone/river_stone.sprite.png',
+  'vertical:common/stone/river_stone.sprite.png', common/stone/river_stone.sprite.png, 'horizontal:common/stone/river_stone.sprite.png',
+  'horizontal:common/stone/river_stone.sprite.png', common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/stone/river_stone.sprite.png', 'horizontal:common/stone/river_stone.sprite.png',
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, 'vertical:common/stone/river_stone.sprite.png',
+  'vertical:common/stone/river_stone.sprite.png', 'vertical:common/stone/river_stone.sprite.png',
+  'vertical:common/stone/river_stone.sprite.png', 'vertical:common/stone/river_stone.sprite.png',
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', floor/renga.sprite.sprite.png,
+  'vertical:floor/renga.sprite.sprite.png', floor/renga.sprite.sprite.png, 'horizontal:floor/renga.sprite.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- [common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'vertical:floor/renga.sprite.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/stone/river_stone.sprite.png, common/stone/river_stone.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', 'horizontal:floor/renga.sprite.sprite.png',
+  'horizontal:floor/renga.sprite.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png]
+- [common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png']
+- ['horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, common/glass/glass1.sprite.png,
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png',
+  'horizontal:common/glass/glass1.sprite.png', 'horizontal:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png,
+  'horizontal:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png', 'vertical:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'horizontal:common/glass/glass1.sprite.png',
+  'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png',
+  common/glass/glass1.sprite.png, 'vertical:common/glass/glass1.sprite.png', common/glass/glass1.sprite.png]
+elevations:
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 8, 8, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 5, 6, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 5, 6, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 3, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 3, 3, 2, 2, 2,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 7, 7, 7,
+  7, 7, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3,
+  3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3,
+  3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3,
+  3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 2, 2, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 2, 2, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 2, 2, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 1, 1, 1, 1, 1, 1,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0]
+stairs:
+- position:
+  - 31
+  - 14
+  base_height: 4
+  up: N
+  texture: floor/renga.sprite.sprite.png
+- position:
+  - 31
+  - 13
+  base_height: 5
+  up: N
+  texture: floor/renga.sprite.sprite.png
+- position:
+  - 32
+  - 14
+  base_height: 4
+  up: N
+  texture: floor/renga.sprite.sprite.png
+- position:
+  - 32
+  - 13
+  base_height: 5
+  up: N
+  texture: floor/renga.sprite.sprite.png
+- position:
+  - 33
+  - 14
+  base_height: 4
+  up: N
+  texture: floor/renga.sprite.sprite.png
+- position:
+  - 33
+  - 13
+  base_height: 5
+  up: N
+  texture: floor/renga.sprite.sprite.png
+player_start:
+- 22
+- 42
+items: {}
+npcs: {}
+portals: {}
+buildings:
+- sprite: house1.sprite.png
+  origin:
+  - 42
+  - 31
+  size:
+  - 5
+  - 5
+  anchor_tile:
+  - 46
+  - 35
+  anchor_uv:
+  - 0.5
+  - 1
+  width_tiles: 6.75
+  rotation_degrees: 0
+  flip_x: false
+  flip_y: false
+- sprite: house_4.sprite.png
+  origin:
+  - 27
+  - 35
+  size:
+  - 6
+  - 6
+  anchor_tile:
+  - 32
+  - 40
+  anchor_uv:
+  - 0.5
+  - 1
+  width_tiles: 8.100000000000001
+  rotation_degrees: 0
+  flip_x: true
+  flip_y: false
+- sprite: house2.sprite.png
+  origin:
+  - 24
+  - 18
+  size:
+  - 4
+  - 4
+  anchor_tile:
+  - 27
+  - 21
+  anchor_uv:
+  - 0.5
+  - 1
+  width_tiles: 5.4
+  rotation_degrees: 0
+  flip_x: false
+  flip_y: false
+- sprite: house2.sprite.png
+  origin:
+  - 27
+  - 7
+  size:
+  - 4
+  - 4
+  anchor_tile:
+  - 30
+  - 10
+  anchor_uv:
+  - 0.5
+  - 1
+  width_tiles: 5.4
+  rotation_degrees: 0
+  flip_x: false
+  flip_y: false
+- sprite: house1.sprite.png
+  origin:
+  - 13
+  - 23
+  size:
+  - 4
+  - 4
+  anchor_tile:
+  - 16
+  - 26
+  anchor_uv:
+  - 0.5
+  - 1
+  width_tiles: 5.4
+  rotation_degrees: 0
+  flip_x: false
+  flip_y: false
+surface_overlays:
+- position:
+  - 46
+  - 49
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 47
+  - 49
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 46
+  - 50
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 47
+  - 50
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 46
+  - 51
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 47
+  - 51
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 46
+  - 52
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 47
+  - 52
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 46
+  - 53
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 47
+  - 53
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 40
+  shape: full
+- position:
+  - 31
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 32
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 33
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 34
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 35
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 36
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 37
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 38
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 39
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 40
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 41
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 42
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 43
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 44
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 45
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 46
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 47
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 48
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 49
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 50
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 51
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 52
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 53
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 31
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 32
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 33
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 34
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 35
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 36
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 37
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 38
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 39
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 40
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 41
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 42
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 43
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 44
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 45
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 46
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 47
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 48
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 49
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 50
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 51
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 52
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 53
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 32
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 33
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 34
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 35
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 36
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 37
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 38
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 39
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 40
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 41
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 42
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 43
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 44
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 45
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 46
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 47
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 48
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 49
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 50
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 51
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 52
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 53
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 31
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 21
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 22
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 23
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 24
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 25
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 26
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 27
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 28
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 29
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 30
+  - 46
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 21
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 22
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 23
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 24
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 25
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 26
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 27
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 28
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 29
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 30
+  - 47
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 21
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 22
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 23
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 24
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 25
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 26
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 27
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 28
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 29
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+- position:
+  - 30
+  - 48
+  texture: village/water/river.sprite.png
+  height: 1
+  opacity: 65
+  shape: full
+elevation_textures:
+- position:
+  - 43
+  - 49
+  texture: vertical:village/water/river_side.sprite.png
+- position:
+  - 36
+  - 49
+  texture: vertical:village/water/river_side.sprite.png
+- position:
+  - 37
+  - 49
+  texture: vertical:village/water/river_side.sprite.png
+- position:
+  - 38
+  - 49
+  texture: vertical:village/water/river_side.sprite.png
+- position:
+  - 39
+  - 49
+  texture: vertical:village/water/river_side.sprite.png
+- position:
+  - 40
+  - 49
+  texture: vertical:village/water/river_side.sprite.png
+- position:
+  - 41
+  - 49
+  texture: vertical:village/water/river_side.sprite.png
+- position:
+  - 28
+  - 49
+  texture: village/water/river_side.sprite.png
+- position:
+  - 29
+  - 49
+  texture: village/water/river_side.sprite.png
+- position:
+  - 30
+  - 49
+  texture: village/water/river_side.sprite.png
+- position:
+  - 31
+  - 49
+  texture: village/water/river_side.sprite.png
+- position:
+  - 28
+  - 50
+  texture: village/water/river_side.sprite.png
+- position:
+  - 29
+  - 50
+  texture: village/water/river_side.sprite.png
+- position:
+  - 30
+  - 50
+  texture: village/water/river_side.sprite.png
+- position:
+  - 28
+  - 51
+  texture: village/water/river_side.sprite.png
+- position:
+  - 29
+  - 51
+  texture: village/water/river_side.sprite.png
+- position:
+  - 30
+  - 51
+  texture: village/water/river_side.sprite.png
+- position:
+  - 31
+  - 51
+  texture: village/water/river_side.sprite.png

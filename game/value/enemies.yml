@@ -1,8 +1,34 @@
+enemy_defaults:
+  hue_shift_deg: null
+  prepare_tracks_target: true
+  prepare_cancel_probability: 0.10
+
+families:
+  fish:
+    battle_profile: brute
+    hp: 27
+    damage_reduction_percent: 20
+    move_ms: 650
+    attack_motion: fish
+    recovery_ms: 200
+    prepare_timing:
+      short_ms: 80
+      long_ms: 300
+      long_probability: 0.15
+
+enemies:
+  fuguu:
+    inherits: fish
+    name: フグー
+    sprite: fuguu
+    hue_shift_deg: null
+    charge_range_ms: [200, 500]
+
 initial:
-  - name: スライム
+  - id: fuguu
 
 encounter:
-  enemy_profile: brute
+  enemy_id: fuguu
   spawn_min_distance_tiles: 10
   spawn_radius_tiles: 15
   activate_radius_tiles: 6
@@ -10,6 +36,6 @@ encounter:
   respawn:
     delay_ms: 2500
     defeat_cooldown_ms: 3000
-    enemy_name: スライム
+    enemy_id: fuguu
     base_max_alive: 5
     extra_per_depth: 1

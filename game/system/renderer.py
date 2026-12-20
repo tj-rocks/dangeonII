@@ -2,16 +2,24 @@
 
 import pygame
 from collections import OrderedDict
+from collections.abc import Collection
 from functools import cache
 from pathlib import Path
-from math import cos, hypot, isfinite, radians, sin, sqrt
+from math import ceil, cos, floor, gcd, hypot, isfinite, radians, sin, sqrt
 from typing import Any, Protocol, TypeAlias
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from game.system.gameplay.dungeon import Dungeon, Player, Tile
+from game.system.gameplay.dungeon import Dungeon, Enemy, Player, Tile
+from game.system.gameplay.dungeon.dungeon import OVERLAY_SHAPES, Npc
+from game.system.gameplay.dungeon.fixed_map import (
+    BUILDING_ROOT, OBJECT_ROOT, TEXTURE_ROOT, parse_texture_ref, side_texture_ref, split_texture_ref,
+)
+from game.system.texture_sprite import building_footprint, load_building_grid, load_texture_sprite
+from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.logs.tracing import trace_class
 from game.system.configuration import load_settings
 from game.system.character_appearance import CharacterAppearance
-from game.system.gameplay.combat.battle import BattleAction, BattleActor, BattleSession, PHASE_KEYS, REACTION_NAMES
+from game.system.gameplay.combat.battle import BattleAction, BattleActor, BattleSession, PHASE_KEYS, REACTION_NAMES, positive
 from game.system.operate import BattleReactionOperate, OperateSettings
 
 ScreenPoint: TypeAlias = tuple[int, int]
@@ -31,12 +39,7 @@ def battle_sprite_assets(settings: RenderConfig) -> tuple[RenderConfig, RenderCo
     outfit_name = combat['outfit']
     if outfit_name is None:
         return parts, sword
-    outfit = combat['outfits'][outfit_name]
-    strikes = {
-        direction: {**pose, 'image': outfit['strike_upper'][pose['legs'].split('/')[0]]}
-        for direction, pose in sword['drawn_strikes'].items()
-    }
-    return {**parts, 'outfit_parts': outfit['parts']}, {**sword, 'drawn_strikes': strikes}
+    return CharacterAppearance(parts).sprite_parts({'equipment': outfit_name}), sword
 
 
 @trace_class(info_methods=('__init__', 'face_move', 'update'))
@@ -137,7 +140,8 @@ class PlayerSprites:
     def _compose_layered_frame(settings: RenderConfig, frame: str, canvas: ScreenPoint,
                                *, draw_order: tuple[str, ...] | None = None,
                                arm_rotation: tuple[str, ScreenPoint, float] | None = None,
-                               walk_offsets: RenderConfig | None = None) -> pygame.Surface:
+                               walk_offsets: RenderConfig | None = None,
+                               leg_frame: str | None = None, leg_offset_y: int = 0) -> pygame.Surface:
         """パーツのキャンバス座標を保ち、Asepriteと同じ順に重ねる。"""
         root = Path(__file__).resolve().parent.parent / settings['directory']
         image = pygame.Surface(canvas, pygame.SRCALPHA)
@@ -146,34 +150,44 @@ class PlayerSprites:
             draw_order = settings['draw_order_by_folder'].get(folder, settings['draw_order'])
         upper_body = settings['walk_upper_body']
         bob = walk_offsets.get(folder, {}).get(number, 0) if walk_offsets is not None else 0
-        combat_legs = settings['combat_leg_sources'].get(folder)
-        combat_hair = settings['combat_hair_sources'].get(folder)
         outfit_parts = settings.get('outfit_parts', {})
+        outfit_sources = settings.get('outfit_sources', {})
         for part in draw_order:
+            if part == 'shoulder' and 'shoulder_sources' not in settings and part not in outfit_sources:
+                continue
             prefix = settings['part_prefixes'][part]
-            shared = folder in upper_body['shared_folders'] and part in upper_body['shared_parts']
+            shared = part in upper_body['shared_parts']
             part_number = '01' if shared else number
             part_folder = folder
-            flip_part = False
-            if combat_legs is not None and part in settings['leg_parts']:
-                part_folder, part_number = combat_legs['frames'][number].rsplit('/', 1)
-                flip_part = combat_legs['flip']
-            elif combat_hair is not None and part == 'hair':
-                part_folder, part_number = combat_hair['frame'].rsplit('/', 1)
-                flip_part = combat_hair['flip']
             if part in outfit_parts:
                 prefix = outfit_parts[part]
+            if part in upper_body['shared_parts']:
                 part_folder, part_number = folder.split('/')[0], '01'
-                flip_part = combat_hair is not None and combat_hair['flip']
-            path = root / part / part_folder / f'{prefix}_{part_number}.png'
+            elif part in ('left_arm', 'right_arm') and part_number == '05':
+                part_number = '02'
+            if part == 'eyes' and folder.split('/')[0] == 'front' and 'eye_variant' in settings:
+                part_folder, part_number, prefix = 'front', '01', settings['eye_variant']
+            if part in ('left_leg', 'right_leg'):
+                if leg_frame is not None:
+                    part_number = leg_frame
+                action = 'attack' if part_number == '05' else 'walk'
+                part_folder = f'{part_folder}/{action}'
+                if action == 'attack':
+                    part_number = '01'
+            elif part in ('left_arm', 'right_arm'):
+                part_folder = f'{part_folder}/walk'
+            filename = (settings['shoulder_sources'][part_folder] if part == 'shoulder' and 'shoulder_sources' in settings
+                        else f'{prefix}_{part_number}.png')
+            path = (Path(__file__).resolve().parent.parent / outfit_sources[part][folder.split('/')[0]]
+                    if part in outfit_sources else root / part / part_folder / filename)
             layer = pygame.image.load(str(path))
             if layer.get_size() != canvas:
                 raise ValueError(f'パーツのキャンバス寸法が一致しません: {path}')
             if part == 'body' and 'body_tint' in settings:
                 CharacterAppearance.tint_body(layer, settings['body_tint'])
-            if flip_part:
-                layer = pygame.transform.flip(layer, True, False)
             offset_y = bob if part in upper_body['parts'] else 0
+            if part in ('left_leg', 'right_leg'):
+                offset_y += leg_offset_y
             if arm_rotation is not None and part == arm_rotation[0]:
                 _, anchor, angle = arm_rotation
                 pivot = pygame.Vector2(anchor)
@@ -215,11 +229,16 @@ class TexturePalette:
 
     KINDS = ("wall_upper", "wall_lower", "floor", "corridor", "stairs")
 
-    def __init__(self, settings, root, cache_size):
+    def __init__(self, settings, root, cache_size, frame_duration_ms):
         if type(cache_size) is not int or cache_size < 1:
             raise ValueError("texture_cache_sizeは正の整数にしてください")
         self.cache_size = cache_size
+        if type(frame_duration_ms) is not int or frame_duration_ms <= 0:
+            raise ValueError("texture_frame_duration_msは正の整数にしてください")
+        self.frame_duration_ms = frame_duration_ms
+        self.now_ms = 0
         self.images = {}
+        self.fixed_images = {}
         self.cache = OrderedDict()
         for kind in self.KINDS:
             paths = settings[kind]
@@ -229,21 +248,49 @@ class TexturePalette:
             for path in paths:
                 filename = Path(root) / path
                 try:
-                    self.images[kind].append(pygame.image.load(str(filename)))
-                except (OSError, pygame.error) as error:
+                    self.images[kind].append(load_texture_sprite(filename))
+                except (OSError, ValueError, pygame.error) as error:
                     raise ValueError(f"textures.{kind}: 画像を読み込めません: {filename}") from error
 
-    def draw(self, target, kind, index, points):
-        images = self.images[kind]
-        if not images:
-            return
+    def draw(self, target, kind, index, points, *, brightness=1, flip=None, opacity=100, outline=None,
+             vertical_fraction=1, rotation=0):
+        selected_frame = None
+        if kind in ("fixed_floor", "fixed_wall", "fixed_pillar", "fixed_stair", "fixed_elevation", "fixed_void",
+                    "fixed_overlay"):
+            variant, saved_flip, selected_frame = parse_texture_ref(index)
+            flip = flip or saved_flip
+            if variant not in self.fixed_images:
+                path = TEXTURE_ROOT / variant
+                if kind == "fixed_floor" and not path.is_file():
+                    path = TEXTURE_ROOT / "floor" / variant
+                try:
+                    self.fixed_images[variant] = load_texture_sprite(path)
+                except (OSError, ValueError, pygame.error):
+                    self.fixed_images[variant] = None
+            frames = self.fixed_images[variant]
+            if frames is None:
+                return
+        else:
+            images = self.images[kind]
+            if not images:
+                return
+            variant = index % len(images)
+            frames = images[variant]
+        frame = (int(self.now_ms // self.frame_duration_ms) % len(frames)
+                 if selected_frame is None else selected_frame)
+        if frame >= len(frames):
+            raise ValueError(f'テクスチャのコマ番号が範囲外です: {variant}, {frame}')
+        source = frames[frame]
+        if rotation not in (0, 90, 180, 270):
+            raise ValueError('テクスチャの回転は90度単位で指定してください')
         points = tuple((round(x), round(y)) for x,y in points)
         left,top = min(x for x,y in points),min(y for x,y in points)
         shape = tuple((x-left,y-top) for x,y in points)
-        variant = index % len(images)
-        key = kind,variant,shape
+        clip = tuple((x - left, y - top) for x, y in outline) if outline is not None else None
+        key = kind,variant,frame,shape,brightness,flip,opacity,clip,vertical_fraction,rotation
         if key not in self.cache:
-            source = images[variant]
+            if rotation:
+                source = pygame.transform.rotate(source, -rotation)
             width,height = max(x for x,y in shape)+1,max(y for x,y in shape)+1
             projected = pygame.Surface((width,height),pygame.SRCALPHA)
             ax,ay = shape[0]
@@ -252,14 +299,38 @@ class TexturePalette:
             determinant = ux*vy-uy*vx
             if not determinant:
                 return
+            source_height = max(1, round(source.get_height() * vertical_fraction))
+            floor_mask = None
+            if kind in ('floor', 'corridor', 'fixed_floor'):
+                floor_mask = pygame.Surface((width, height), pygame.SRCALPHA)
+                pygame.draw.polygon(floor_mask, 'white', shape)
             for y in range(height):
                 for x in range(width):
                     u = ((x-ax)*vy-(y-ay)*vx)/determinant
                     v = (ux*(y-ay)-uy*(x-ax))/determinant
-                    if 0 <= u <= 1 and 0 <= v <= 1:
+                    inside = 0 <= u <= 1 and 0 <= v <= 1
+                    if inside or (floor_mask is not None and floor_mask.get_at((x, y)).a):
+                        u = max(0, min(1, u))
+                        v = max(0, min(1, v))
                         sx = min(source.get_width()-1,int(u*source.get_width()))
-                        sy = min(source.get_height()-1,int(v*source.get_height()))
-                        projected.set_at((x,y),source.get_at((sx,sy)))
+                        sy = min(source_height-1,int(v*source_height))
+                        if flip == 'horizontal':
+                            sx = source.get_width() - 1 - sx
+                        elif flip == 'vertical':
+                            sy = source.get_height() - 1 - sy
+                        color = source.get_at((sx,sy))
+                        if brightness > 1:
+                            color = (*(min(255, round(channel * brightness)) for channel in color[:3]), color.a)
+                        projected.set_at((x,y),color)
+            if brightness < 1:
+                shade = round(255 * brightness)
+                projected.fill((shade, shade, shade, 255), special_flags=pygame.BLEND_RGBA_MULT)
+            if clip is not None:
+                mask = pygame.Surface(projected.get_size(), pygame.SRCALPHA)
+                pygame.draw.polygon(mask, 'white', clip)
+                projected.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+            if opacity != 100:
+                projected.set_alpha(round(255 * opacity / 100))
             self.cache[key] = projected
             if len(self.cache) > self.cache_size:
                 self.cache.popitem(last=False)
@@ -307,6 +378,41 @@ class MoveAnimation:
         progress = min(1, max(0, (now_ms - self._started_ms) / self.duration_ms))
         return self._start_height + (self._end_height - self._start_height) * progress
 
+    def terrain_height(self, dungeon: Dungeon, stairs, now_ms: float) -> float:
+        """平床間の段差を補間し、階段上では地形の斜面に沿う。"""
+        position = self.position(now_ms)
+        if position is None:
+            return dungeon.surface_height(*dungeon.player_position)
+        if self.is_active(now_ms):
+            start, end = self._start, self._end
+            if (all(type(value) is int for value in (*start, *end))
+                    and abs(start[0] - end[0]) + abs(start[1] - end[1]) == 1
+                    and stairs[start[1]][start[0]] is None and stairs[end[1]][end[0]] is None):
+                return self.height(now_ms)
+        return dungeon.surface_height(*position)
+
+    def floor_restore_heights(self, stairs, now_ms: float) -> tuple[float, ...]:
+        """直近の半マス段差の両端を描画復元の対象にする。"""
+        if self._end is None:
+            return ()
+        start, end = self._start, self._end
+        if (all(type(value) is int for value in (*start, *end))
+                and abs(start[0] - end[0]) + abs(start[1] - end[1]) == 1
+                and stairs[start[1]][start[0]] is None and stairs[end[1]][end[0]] is None
+                and abs(self._end_height - self._start_height) == 0.5):
+            return self._start_height, self._end_height
+        return ()
+
+    def half_step_face(self, stairs, now_ms: float):
+        """通過中の半マス段差のうち、手前に描かれる側面を返す。"""
+        if not self.floor_restore_heights(stairs, now_ms):
+            return None
+        high, low = ((self._start, self._end) if self._start_height > self._end_height
+                     else (self._end, self._start))
+        direction = (low[0] - high[0], low[1] - high[1])
+        face = {(0, 1): 'south', (1, 0): 'east'}.get(direction)
+        return (high, face) if face else None
+
     @property
     def direction(self) -> DrawPosition | None:
         """最後に開始した移動の整数ベクトル。未移動ならNone。"""
@@ -324,7 +430,9 @@ class AttackStepAction:
         self.distance_tiles = distance_tiles
 
     def position(self, origin: tuple[float, float], direction: tuple[int, int],
-                 action: BattleAction | None, now_ms: float, *, plant_fraction: float = 1, retreat_ms: int = 0
+                 action: BattleAction | None, now_ms: float, *, plant_fraction: float = 1, retreat_ms: int = 0,
+                 retreat_fraction: float = 1, forward_tiles: float | None = None,
+                 step_delay_ms: float = 0
                  ) -> tuple[float, float]:
         if action is None or action.interrupted:
             return origin
@@ -332,15 +440,16 @@ class AttackStepAction:
         attack_ms, recovery_ms = action.spec.phases_ms[2:]
         if elapsed < -retreat_ms or elapsed >= attack_ms + recovery_ms:
             return origin
+        forward = self.distance_tiles if forward_tiles is None else forward_tiles
         if elapsed < 0:
-            progress = -(elapsed + retreat_ms) / retreat_ms
+            distance = -self.distance_tiles * (elapsed + retreat_ms) / retreat_ms
         elif elapsed < attack_ms:
-            progress = min(1, elapsed / (attack_ms * plant_fraction))
-            if retreat_ms:
-                progress = 2 * progress - 1
+            step_ms = attack_ms * plant_fraction
+            progress = max(0, min(1, (elapsed - step_delay_ms) / step_ms)) if step_ms else 1
+            start = -self.distance_tiles * retreat_fraction if retreat_ms else 0
+            distance = start + (forward - start) * progress
         else:
-            progress = 1 - (elapsed - attack_ms) / recovery_ms
-        distance = self.distance_tiles * progress
+            distance = forward * (1 - (elapsed - attack_ms) / recovery_ms)
         x, y = origin
         dx, dy = direction
         return x + dx * distance, y + dy * distance
@@ -515,47 +624,461 @@ class WaistSinkEffect:
         return lowered
 
 
+class EnemyDefeatEffect:
+    """撃破から短時間だけ敵の表示をオン・オフする。"""
+
+    def __init__(self, config: RenderConfig) -> None:
+        self.duration_ms = positive(config['duration_ms'], 'defeat_blink.duration_ms')
+        self.interval_ms = positive(config['interval_ms'], 'defeat_blink.interval_ms')
+
+    def visible(self, now_ms: float, defeated_at: float | None) -> bool:
+        if defeated_at is None:
+            return False
+        elapsed = now_ms - defeated_at
+        return 0 <= elapsed < self.duration_ms and int(elapsed // self.interval_ms) % 2 == 0
+
+
+class EnemySprites:
+    """探索と戦闘試遊で、敵の向きと攻撃段階に対応する画像を共用する。"""
+
+    def __init__(self, config: RenderConfig, hit_flash: HitFlashEffect, counter_step: AttackStepAction,
+                 zoom: float = 1) -> None:
+        self._root = Path(__file__).resolve().parent.parent / config['asset_dir']
+        self._size = tuple(max(1, round(length * zoom)) for length in config['display_size'])
+        self._source_anchor = config['anchor']
+        self._preview_enemy_id = config['preview_enemy_id']
+        self._enemies = resolve_enemies(load_settings('enemies.yml'))
+        self._variants = {}
+        self._hit_flash = hit_flash
+        self._defeat = EnemyDefeatEffect(config['defeat_blink'])
+        self._counter_step = counter_step
+        self._attack_motions = {
+            key: (AttackStepAction(motion['step_tiles']), motion['blink'], positive(motion['lunge_ms'], 'lunge_ms'))
+            for key, motion in config['attack_motions'].items()
+        }
+
+    def _attack_motion(self, actor: BattleActor):
+        enemy_id = actor.entity.enemy_id or self._preview_enemy_id
+        name = actor.profile.get('attack_motion', self._enemies[enemy_id].get('attack_motion'))
+        return self._attack_motions[name] if name is not None else None
+
+    def attack_position(self, origin: DrawPosition, actor: BattleActor, now_ms: float,
+                        counter_retreat_ms: int) -> DrawPosition | None:
+        """溜めで引いた位置から斬撃で踏み込み、残心で足元に戻す。"""
+        action = actor.action
+        if action is None or actor.hp <= 0:
+            return None
+        if action.reaction == 'retaliate':
+            attack_ms = action.spec.phases_ms[2]
+            plant = action.spec.impact_delay_ms / attack_ms
+            return self._counter_step.position(origin, actor.direction, action, now_ms,
+                                               plant_fraction=plant, retreat_ms=counter_retreat_ms)
+        motion = self._attack_motion(actor)
+        if motion is None:
+            return None
+        step, _, lunge_ms = motion
+        charge = action.spec.phases_ms[1]
+        fraction = 1 if action.charge_elapsed_ms is None else action.charge_elapsed_ms / charge
+        attack_ms = action.spec.phases_ms[2]
+        impact_ms = action.spec.impact_delay_ms
+        step_ms = min(lunge_ms, impact_ms)
+        return step.position(origin, actor.direction, action, now_ms,
+                             plant_fraction=step_ms / attack_ms, retreat_ms=charge, retreat_fraction=fraction,
+                             forward_tiles=action.lunge_tiles, step_delay_ms=impact_ms - step_ms)
+
+    def battle_pose(self, position: ScreenPoint, actor: BattleActor,
+                    now_ms: float) -> tuple[pygame.Surface, pygame.Rect]:
+        action = actor.action
+        phase = action.phase_at(now_ms) if action is not None else -1
+        image, rect = self.pose(position, actor.direction, phase, now_ms, actor.last_hit_at,
+                                enemy_id=actor.entity.enemy_id)
+        motion = self._attack_motion(actor)
+        if (phase == 1 and motion is not None and action.reaction != 'retaliate'
+                and not self._hit_flash.is_flashing(now_ms, actor.last_hit_at)):
+            _, blink, _ = motion
+            elapsed = now_ms - action.started_ms - action.spec.phases_ms[0]
+            if int(elapsed // blink['interval_ms']) % 2:
+                image = image.copy()
+                image.set_alpha(blink['dim_alpha'])
+        return image, rect
+
+    def defeat_pose(self, position: ScreenPoint, actor: BattleActor,
+                    now_ms: float) -> tuple[pygame.Surface, pygame.Rect] | None:
+        """通常の被弾色を使って、撃破時の点灯フレームを返す。"""
+        if not self._defeat.visible(now_ms, actor.last_hit_at):
+            return None
+        action = actor.action
+        phase = action.phase_at(actor.last_hit_at) if action is not None else -1
+        return self.pose(position, actor.direction, phase, actor.last_hit_at, actor.last_hit_at,
+                         enemy_id=actor.entity.enemy_id)
+
+    def _load_variant(self, sprite: str, hue: int | float | None) -> tuple:
+        """画像セットと色が同じ敵の描画素材を共有する。"""
+        images = {}
+        for name in ('front', 'front_attack', 'back', 'back_attack'):
+            source = pygame.image.load(self._root / sprite / f'{name}.png')
+            if hue:
+                for y in range(source.get_height()):
+                    for x in range(source.get_width()):
+                        color = source.get_at((x, y))
+                        if color.a and max(color.r, color.g, color.b) != min(color.r, color.g, color.b):
+                            angle, saturation, value, _ = color.hsva
+                            alpha = color.a
+                            color.hsva = ((angle + hue) % 360, saturation, value, 100)
+                            color.a = alpha
+                            source.set_at((x, y), color)
+            image = pygame.transform.scale(source, self._size)
+            images[name, False] = image
+            images[name, True] = pygame.transform.flip(image, True, False)
+            if name == 'front':
+                anchor = tuple(round(point * scaled / original) for point, scaled, original
+                               in zip(self._source_anchor, self._size, source.get_size()))
+        return images, {}, anchor
+
+    def pose(self, position: ScreenPoint, direction: Direction, phase: int,
+             now_ms: float, hit_at: float | None, *, enemy_id: str | None = None) -> tuple[pygame.Surface, pygame.Rect]:
+        enemy = self._enemies[self._preview_enemy_id if enemy_id is None else enemy_id]
+        hue = enemy['hue_shift_deg']
+        key = enemy['sprite'], hue % 360 if hue is not None else None
+        if key not in self._variants:
+            self._variants[key] = self._load_variant(*key)
+        images, flashes, anchor = self._variants[key]
+        dx, dy = direction
+        name = 'back' if dx + dy < 0 else 'front'
+        if phase >= 0:
+            name += '_attack'
+        frame = name, dx < dy
+        image = images[frame]
+        if self._hit_flash.is_flashing(now_ms, hit_at):
+            if frame not in flashes:
+                flashes[frame] = self._hit_flash.tint(image)
+            image = flashes[frame]
+        return image, image.get_rect(topleft=(position[0] - anchor[0], position[1] - anchor[1]))
+
+
+class ContactShadowCache:
+    """接地形状から平面タイルごとの影を作り、形状と表示倍率で再利用する。"""
+
+    def __init__(self, settings, tile_width, tile_height, zoom, capacity):
+        color = settings['color']
+        opacity = settings['max_opacity']
+        width, blur = settings['width_pixels'], settings['blur_pixels']
+        if (type(settings['enabled']) is not bool or not isinstance(color, list) or len(color) != 3
+                or any(type(c) is not int or not 0 <= c <= 255 for c in color)
+                or type(opacity) not in (int, float) or not isfinite(opacity) or not 0 <= opacity <= 1
+                or type(width) is not int or width <= 0 or type(blur) is not int or blur < 0):
+            raise ValueError('contact_shadowの設定が不正です')
+        self.enabled, self.color, self.opacity = settings['enabled'], tuple(color), opacity
+        self.width = max(1, round(width * zoom))
+        self.blur = round(blur * zoom)
+        self.tile_width, self.tile_height = tile_width, tile_height
+        self.capacity, self.cache = capacity, OrderedDict()
+
+    def patches(self, building, grid, aligned):
+        """建物の原点からのタイル座標と、ひし形に切り抜いた影画像を返す。"""
+        bw, bh = building.size
+        footprint = building_footprint(grid) if aligned else None
+        cells = (tuple(map(tuple, grid.get('ground_cells',
+                      ((x, y) for y in range(footprint[1]) for x in range(footprint[0])))))
+                 if aligned else tuple((x, y) for y in range(bh) for x in range(bw)))
+        source_geometry = ((grid['canvas'][1], grid['front_corner'][1], grid['tile_pixels'][1])
+                           if aligned else None)
+        key = (building.size, cells, footprint, source_geometry, building.flip_x, building.flip_y,
+               building.rotation_degrees, aligned)
+        if key not in self.cache:
+            self.cache[key] = self._make_patches(building, cells, footprint, source_geometry, aligned)
+            if len(self.cache) > self.capacity:
+                self.cache.popitem(last=False)
+        self.cache.move_to_end(key)
+        return self.cache[key]
+
+    def _make_patches(self, building, cells, footprint, source_geometry, aligned):
+        if not cells:
+            return ()
+        bw, bh = building.size
+        tw, th = self.tile_width, self.tile_height
+        ratio = bw / footprint[0] if aligned else 1
+        def point(x, y):
+            if aligned:
+                px = (x - y - footprint[0] + footprint[1]) * tw * ratio / 2
+                py = (x + y - sum(footprint)) * th * ratio / 2
+                if building.flip_x:
+                    px = -px
+                if building.flip_y:
+                    height, anchor, source_tile_height = source_geometry
+                    py = (height - 2 * anchor) * th * ratio / source_tile_height - py
+            else:
+                px, py = (x - y - (bw - bh)) * tw / 2, (x + y - bw - bh) * th / 2
+                if building.flip_x:
+                    px = -px
+                if building.flip_y:
+                    py = -py
+            return pygame.Vector2(px, py).rotate(building.rotation_degrees)
+
+        polygons = [[point(x, y), point(x + 1, y), point(x + 1, y + 1), point(x, y + 1)]
+                    for x, y in cells]
+        margin = self.width + 2 * self.blur + 2
+        left = floor(min(p.x for poly in polygons for p in poly)) - margin
+        top = floor(min(p.y for poly in polygons for p in poly)) - margin
+        right = ceil(max(p.x for poly in polygons for p in poly)) + margin + 1
+        bottom = ceil(max(p.y for poly in polygons for p in poly)) + margin + 1
+        silhouette = Image.new('L', (right - left, bottom - top))
+        draw = ImageDraw.Draw(silhouette)
+        for poly in polygons:
+            draw.polygon([(round(p.x - left), round(p.y - top)) for p in poly], fill=255)
+        shadow = silhouette.filter(ImageFilter.MaxFilter(self.width * 2 + 1))
+        if self.blur:
+            shadow = shadow.filter(ImageFilter.GaussianBlur(self.blur))
+        shadow = ImageChops.subtract(shadow, silhouette).point(lambda a: round(a * self.opacity))
+        corners = [(left, top), (right, top), (right, bottom), (left, bottom)]
+        coords = [(px / tw + py / th + bw - 0.5, py / th - px / tw + bh - 0.5)
+                  for px, py in corners]
+        patches = []
+        for y in range(floor(min(p[1] for p in coords)) - 1, ceil(max(p[1] for p in coords)) + 2):
+            for x in range(floor(min(p[0] for p in coords)) - 1, ceil(max(p[0] for p in coords)) + 2):
+                cx = round((x - y - bw + bh) * tw / 2)
+                cy = round((x + y - bw - bh + 1) * th / 2)
+                tile_left, tile_top = cx - tw // 2, cy - th // 2
+                alpha = shadow.crop((tile_left - left, tile_top - top,
+                                     tile_left - left + tw + 1, tile_top - top + th + 1))
+                tile = Image.new('L', alpha.size)
+                ImageDraw.Draw(tile).polygon([(tw // 2, 0), (tw, th // 2),
+                                              (tw // 2, th), (0, th // 2)], fill=255)
+                alpha = ImageChops.multiply(alpha, tile)
+                if alpha.getbbox():
+                    image = Image.new('RGBA', alpha.size, (*self.color, 0))
+                    image.putalpha(alpha)
+                    patches.append((x, y, pygame.image.frombytes(image.tobytes(), image.size, 'RGBA')))
+        return tuple(patches)
+
+
+class MapShadowCache:
+    """固定方向の光で地形・建物から地面へ落ちる薄い影をキャッシュする。"""
+
+    def __init__(self, settings, tile_width, tile_height, zoom, capacity):
+        color, opacity = settings['color'], settings['opacity']
+        direction, length = settings['direction'], settings['length_per_height']
+        maximum, samples, blur = (settings['max_length_tiles'], settings['samples_per_tile'],
+                                  settings['blur_pixels'])
+        legacy = settings['legacy_building_height_tiles']
+        if (type(settings['enabled']) is not bool or not isinstance(color, list) or len(color) != 3
+                or any(type(c) is not int or not 0 <= c <= 255 for c in color)
+                or type(opacity) not in (int, float) or not isfinite(opacity) or not 0 <= opacity <= 1
+                or not isinstance(direction, list) or len(direction) != 2
+                or any(type(v) not in (int, float) or not isfinite(v) for v in direction)
+                or not any(direction) or type(length) not in (int, float) or not isfinite(length) or length <= 0
+                or type(maximum) not in (int, float) or not isfinite(maximum) or maximum <= 0
+                or type(samples) is not int or not 1 <= samples <= 8 or type(blur) is not int or blur < 0
+                or type(legacy) not in (int, float) or not isfinite(legacy) or legacy <= 0):
+            raise ValueError('cast_shadowの設定が不正です')
+        self.enabled, self.color, self.opacity = settings['enabled'], tuple(color), opacity
+        scale = hypot(*direction)
+        self.direction = direction[0] / scale, direction[1] / scale
+        self.length, self.maximum, self.samples = length, maximum, samples
+        self.blur, self.legacy_height = round(blur * zoom), legacy
+        self.tile_width, self.tile_height = tile_width, tile_height
+        self.capacity = capacity
+        self.patterns = OrderedDict()
+        self.key = self.result = None
+
+    @staticmethod
+    def _building_cells(building, grid):
+        """新形式の接地マスを使い、閉じた室内を屋根で覆われた領域として補う。"""
+        width, height = building.size
+        if (grid is None or building_footprint(grid) != (width, height)
+                or 'ground_cells' not in grid or building.rotation_degrees or building.flip_y
+                or (building.flip_x and width != height)):
+            return {(x, y) for y in range(height) for x in range(width)}
+        cells = {tuple(cell) for cell in grid['ground_cells']}
+        if building.flip_x:
+            cells = {(y, x) for x, y in cells}
+        outside, pending = set(), [(-1, -1)]
+        while pending:
+            x, y = pending.pop()
+            if (x, y) in outside or (x, y) in cells or not (-1 <= x <= width and -1 <= y <= height):
+                continue
+            outside.add((x, y))
+            pending.extend(((x-1, y), (x+1, y), (x, y-1), (x, y+1)))
+        return cells | {(x, y) for y in range(height) for x in range(width) if (x, y) not in outside}
+
+    def _pattern(self, bits):
+        if bits not in self.patterns:
+            tw, th, n = self.tile_width, self.tile_height, self.samples
+            alpha = Image.new('L', (tw + 1, th + 1))
+            draw = ImageDraw.Draw(alpha)
+            for y in range(n):
+                for x in range(n):
+                    if not bits & (1 << (y * n + x)):
+                        continue
+                    def point(u, v):
+                        return (round(tw / 2 + (u - v) * tw / 2), round((u + v) * th / 2))
+                    draw.polygon([point(x/n, y/n), point((x+1)/n, y/n),
+                                  point((x+1)/n, (y+1)/n), point(x/n, (y+1)/n)],
+                                 fill=round(255 * self.opacity))
+            if self.blur:
+                alpha = alpha.filter(ImageFilter.GaussianBlur(self.blur))
+            clip = Image.new('L', alpha.size)
+            ImageDraw.Draw(clip).polygon([(tw//2, 0), (tw, th//2), (tw//2, th), (0, th//2)], fill=255)
+            alpha = ImageChops.multiply(alpha, clip)
+            image = Image.new('RGBA', alpha.size, (*self.color, 0))
+            image.putalpha(alpha)
+            self.patterns[bits] = pygame.image.frombytes(image.tobytes(), image.size, 'RGBA')
+            if len(self.patterns) > self.capacity:
+                self.patterns.popitem(last=False)
+        self.patterns.move_to_end(bits)
+        return self.patterns[bits]
+
+    def patches(self, dungeon, grids, wall_thickness):
+        """地形と建物が変わったときだけ、地面の各マスの影を更新する。"""
+        terrain, elevations, stairs = dungeon.terrain, dungeon.elevations, dungeon.stair_blocks
+        grid_keys = tuple((b, repr(grids.get(b.sprite))) for b in dungeon.buildings)
+        key = (tuple(map(tuple, terrain)), tuple(map(tuple, elevations)),
+               tuple(tuple((s.base_height, s.up_direction) if s else None for s in row) for row in stairs),
+               grid_keys, wall_thickness)
+        if key == self.key:
+            return self.result
+        width, height = dungeon.width, dungeon.height
+        buildings = {}
+        for building in dungeon.buildings:
+            grid = grids.get(building.sprite)
+            top = (grid.get('shadow_height_tiles', self.legacy_height) if grid else self.legacy_height)
+            if grid:
+                original_width, original_depth = building_footprint(grid)
+                if building.size[0] * original_depth == building.size[1] * original_width:
+                    top *= building.size[0] / original_width
+            top += dungeon.floor_height(*building.anchor_tile)
+            for x, y in self._building_cells(building, grid):
+                position = building.origin[0] + x, building.origin[1] + y
+                buildings[position] = max(top, buildings.get(position, top))
+
+        def ground(x, y, u, v):
+            stair = stairs[y][x]
+            if stair is not None:
+                dx, dy = stair.up_direction
+                return stair.base_height + max(0, min(1, (u - .5) * dx + (v - .5) * dy + .5))
+            return elevations[y][x] / 2
+
+        def obstacle(px, py):
+            x, y = floor(px), floor(py)
+            if not (0 <= x < width and 0 <= y < height):
+                return None
+            value = buildings.get((x, y))
+            if terrain[y][x] == Tile.VOID:
+                return value
+            if terrain[y][x] == Tile.FLOOR:
+                surface = ground(x, y, px-x, py-y)
+                return max(value, surface) if value is not None else surface
+            # 壁はマス全体ではなく、床との境界にある薄い面として扱う。
+            for dx, dy, near in ((-1, 0, px-x <= wall_thickness), (1, 0, 1-(px-x) <= wall_thickness),
+                                 (0, -1, py-y <= wall_thickness), (0, 1, 1-(py-y) <= wall_thickness)):
+                nx, ny = x + dx, y + dy
+                if near and 0 <= nx < width and 0 <= ny < height and terrain[ny][nx] == Tile.FLOOR:
+                    top = elevations[ny][nx] / 2 + 2
+                    value = top if value is None else max(value, top)
+            return value
+
+        result = []
+        n = self.samples
+        step = 1 / n
+        dx, dy = self.direction
+        distances = [step * i for i in range(1, floor(self.maximum / step) + 1)]
+        for y in range(height):
+            for x in range(width):
+                if terrain[y][x] != Tile.FLOOR or stairs[y][x] is not None:
+                    continue
+                bits = 0
+                for j in range(n):
+                    for i in range(n):
+                        u, v = (i + .5) / n, (j + .5) / n
+                        z = ground(x, y, u, v)
+                        for distance in distances:
+                            px, py = x + u - dx * distance, y + v - dy * distance
+                            top = obstacle(px, py)
+                            if top is not None and top > z + distance / self.length:
+                                bits |= 1 << (j * n + i)
+                                break
+                if bits:
+                    result.append((x, y, self._pattern(bits)))
+        self.key, self.result = key, tuple(result)
+        return self.result
+
+
 @trace_class(info_methods=("__init__", "draw"))
 class DungeonRenderer:
+    LIQUID_EDGES = (
+        (0, 1, (3, 2), (0, 1)), (1, 0, (2, 1), (3, 0)),
+        (0, -1, (0, 1), (3, 2)), (-1, 0, (3, 0), (2, 1)),
+    )
+
     def __init__(self, screen: pygame.Surface, operate_settings: OperateSettings | None = None,
                  *, preview_walk: bool = False, appearance: dict[str, str] | None = None,
-                 armed: bool = False, zoom: float = 1.0):
+                 armed: bool = False, zoom: float = 1.0,
+                 npc_appearances: dict[str, dict[str, str]] | None = None):
         if type(zoom) not in (int, float) or not isfinite(zoom) or zoom <= 0:
             raise ValueError('dungeon.zoomは有限の正の数値にしてください')
         self.screen = screen
+        self.game_progress = load_settings('setting.yml')['initial_game_progress']
         self._zoom = zoom
         self.config = load_settings("renderer.yml")
+        for name, surface in self.config['void_surfaces'].items():
+            if not surface.get('liquid'):
+                continue
+            if type(surface['frame_duration_ms']) is not int or surface['frame_duration_ms'] <= 0:
+                raise ValueError(f'void_surfaces.{name}.frame_duration_ms must be a positive integer.')
+            if not isinstance(surface['frames'], list) or any(
+                not isinstance(frame, str) or not frame for frame in surface['frames']
+            ):
+                raise ValueError(f'void_surfaces.{name}.frames must be a list of PNG paths.')
         if zoom != 1:
             self._scale_scene_pixels()
         player = load_settings("player.yml")
         self.textures = TexturePalette(self.config["textures"],Path(__file__).resolve().parent.parent,
-                                       self.config["texture_cache_size"])
+                                       self.config["texture_cache_size"], self.config["texture_frame_duration_ms"])
+        self._building_images = {}
+        self._building_grids = {}
+        self._item_definitions = load_settings('items.yml')
+        self._item_images = {}
+        self._building_sprites = OrderedDict()
+        self._object_sprites = OrderedDict()
+        self.contact_shadows = ContactShadowCache(self.config['contact_shadow'], self.config['tile_width'],
+                                                   self.config['tile_height'], zoom, self.config['texture_cache_size'])
+        self.map_shadows = MapShadowCache(self.config['cast_shadow'], self.config['tile_width'],
+                                          self.config['tile_height'], zoom, self.config['texture_cache_size'])
+        self._cliff_outlines = {}
         self.colors = self.config["colors"]
         sprite = self.config['player_sprite']
         parts = sprite['parts']
-        self._default_outfit = {}
+        character = CharacterAppearance(parts) if appearance is not None or npc_appearances else None
         if appearance is not None:
-            character = CharacterAppearance(parts)
-            self._default_outfit = character.config['defaults']
             parts = character.sprite_parts(appearance)
         self._battle_player_sprite = None
         self._evade_effect = EvadeEffect(self.config['battle']['evade_effect'])
         self._hit_flash = HitFlashEffect(self.config['battle']['hit_flash'])
+        counter_step = AttackStepAction(self.config['battle']['attack_step_tiles'])
+        self._enemy_sprites = EnemySprites(self.config['enemy_sprite'], self._hit_flash, counter_step, zoom)
         self._armed = armed
         self._battle_sprite_parts = parts
         self._player_settings = player
-        self.move_animation = MoveAnimation(
-            player['walk']['preview_duration_ms' if preview_walk else 'duration_ms']
-        )
+        self.move_animation = MoveAnimation(player['walk']['duration_ms'])
         self.player_sprites = None
-        if preview_walk or sprite['enabled']:
+        self._npc_sprites = {}
+        self._npc_motion: dict[str, MoveAnimation] = {}
+        if preview_walk or sprite['enabled'] or npc_appearances:
+            units = gcd(*sprite['display_size'])
+            scaled_units = max(1, round(units * zoom))
             walking_sprite = {**sprite, 'display_size': [
-                max(1, round(length * zoom)) for length in sprite['display_size']
+                length // units * scaled_units for length in sprite['display_size']
             ]}
-            self.player_sprites = PlayerSprites(
-                walking_sprite, parts, self.colors['player'], self.config['player_occlusion']['alpha'],
-                player=player, mode='preview' if preview_walk else 'dungeon',
-            )
+            if preview_walk or sprite['enabled']:
+                self.player_sprites = PlayerSprites(
+                    walking_sprite, parts, self.colors['player'], self.config['player_occlusion']['alpha'],
+                    player=player, mode='dungeon',
+                )
+            for npc_id, outfit in (npc_appearances or {}).items():
+                self._npc_sprites[npc_id] = PlayerSprites(
+                    walking_sprite, character.sprite_parts(outfit), self.colors['player'],
+                    self.config['player_occlusion']['alpha'], player=player, mode='dungeon',
+                )
         self.operate_settings = operate_settings if operate_settings is not None else OperateSettings.load()
         self.tile_width = self.config["tile_width"]
         self.tile_height = self.config["tile_height"]
@@ -594,9 +1117,9 @@ class DungeonRenderer:
             for key in keys:
                 config[group][key] = max(1, round(config[group][key] * zoom))
 
-    def _draw_texture(self, target, kind, index, points):
+    def _draw_texture(self, target, kind, index, points, *, brightness=1):
         if not self.config["surface_debug"]["enabled"]:
-            self.textures.draw(target,kind,index,points)
+            self.textures.draw(target,kind,index,points,brightness=brightness)
 
     def _make_fade_circle(self):
         setting = self.config["wall_occlusion"]
@@ -667,9 +1190,9 @@ class DungeonRenderer:
         debug = self.config["surface_debug"]
         return debug["colors"][kind] if debug["enabled"] else normal
 
-    def _wall_profiles(self, terrain, elevations, stairs):
+    def _wall_profiles(self, terrain, elevations, stairs, level_wall_tops=False):
         """床標高から壁の両端を求め、階段上では連続した斜面にする。"""
-        source = (terrain, elevations, stairs)
+        source = (terrain, elevations, stairs, level_wall_tops)
         if source == self._wall_profile_source:
             return self._wall_profile_cache
         corners = ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))
@@ -686,9 +1209,35 @@ class DungeonRenderer:
                         heights = tuple(block.base_height + .5 + corners[i][0]*dx + corners[i][1]*dy
                                         for i in edges[name])
                     profiles[x, y, name] = heights
+        if level_wall_tops:
+            self._level_wall_profiles(profiles, stairs, corners, edges)
         self._wall_profile_source = source
         self._wall_profile_cache = profiles
         return profiles
+
+    def _level_wall_profiles(self, profiles, stairs, corners, edges):
+        """階段で区切られた壁の連なりを、最も高い壁に揃える。"""
+        vertices = {}
+        faces_at = {}
+        for face in profiles:
+            x, y, name = face
+            if stairs[y][x] is not None:
+                continue
+            vertices[face] = tuple((x + corners[i][0], y + corners[i][1]) for i in edges[name])
+            for vertex in vertices[face]:
+                faces_at.setdefault(vertex, []).append(face)
+        pending = set(vertices)
+        while pending:
+            component = [pending.pop()]
+            for face in component:
+                for vertex in vertices[face]:
+                    for neighbor in faces_at.pop(vertex, ()):
+                        if neighbor in pending:
+                            pending.remove(neighbor)
+                            component.append(neighbor)
+            height = max(max(profiles[face]) for face in component)
+            for face in component:
+                profiles[face] = (height, height)
 
     def _wall_ends(self, profiles):
         """共有頂点から、開放端と天面を輪郭へ切り揃える端を求める。"""
@@ -697,13 +1246,17 @@ class DungeonRenderer:
         vertices = ((-1,-1),(1,-1),(1,1),(-1,1))
         edges = {"north":(0,1),"west":(3,0),"south":(3,2),"east":(2,1)}
         joins = {}
+        corner_heights = {}
         for (x,y,name),heights in profiles.items():
             for end,(vertex,z) in enumerate(zip(edges[name],heights)):
                 ox,oy = vertices[vertex]
                 other_x,other_y = vertices[edges[name][1-end]]
                 screen_dx = (other_x-other_y)-(ox-oy)
-                joins.setdefault((2*x+ox,2*y+oy,z),[]).append(((x,y,name),end,screen_dx))
+                corner = (2*x+ox, 2*y+oy)
+                joins.setdefault((*corner, z), []).append(((x,y,name),end,screen_dx))
+                corner_heights.setdefault(corner, set()).add(z)
         ends = {key:[] for key in profiles}
+        raised_ends = {key:{} for key in profiles}
         cap_ends = {key:[] for key in profiles}
         posts = []
         normals = {"north":(0,-1),"west":(-1,0),"south":(0,1),"east":(1,0)}
@@ -711,22 +1264,34 @@ class DungeonRenderer:
             if len(entries) == 1:
                 key,end,_ = entries[0]
                 ends[key].append(end)
+                adjacent = corner_heights[vx, vy] - {z}
+                if adjacent:
+                    raised_ends[key][end] = max(0, z - max(adjacent))
             elif len({dx > 0 for _,_,dx in entries}) == 1:
                 # 別マスの壁が回り込む角も、共有する縦の輪郭で天面を止める。
                 # 直線の継ぎ目は左右へ辺が続くため、切り欠かない。
                 for key,end,_ in entries:
                     cap_ends[key].append(end)
-            if len(entries) == 2:
-                first,second = (entry[0] for entry in entries)
-                ax,ay = normals[first[2]]
-                bx,by = normals[second[2]]
-                if first[:2] != second[:2] and ax*bx+ay*by == 0:
-                    depth = max(x+y+sum(normals[name])/2 for x,y,name in (first,second))
-                    fade = first[2] in ("south","east") or second[2] in ("south","east")
-                    left_corner = all(screen_dx > 0 for _,_,screen_dx in entries)
-                    posts.append((vx/2,vy/2,z,depth,fade,left_corner))
+        post_joins = [(vertex, entries) for vertex, entries in joins.items() if len(entries) == 2]
+        for (vx, vy), heights in corner_heights.items():
+            if len(heights) == 2:
+                low, high = sorted(heights)
+                lower = joins[vx, vy, low]
+                upper = joins[vx, vy, high]
+                if len(lower) == len(upper) == 1:
+                    post_joins.append(((vx, vy, high), lower + upper))
+        for (vx, vy, z), entries in post_joins:
+            first, second = (entry[0] for entry in entries)
+            ax, ay = normals[first[2]]
+            bx, by = normals[second[2]]
+            if first[:2] != second[:2] and ax * bx + ay * by == 0:
+                depth = max(x + y + sum(normals[name]) / 2 for x, y, name in (first, second))
+                fade = any(name in ("south", "east") for _, _, name in (first, second))
+                left_corner = all(screen_dx > 0 for _, _, screen_dx in entries)
+                posts.append((vx / 2, vy / 2, z, depth, fade, left_corner))
         self._wall_end_source = profiles
         self._wall_end_cache = {key:tuple(value) for key,value in ends.items()}
+        self._wall_raised_end_cache = raised_ends
         self._wall_cap_end_cache = {key:tuple(value) for key,value in cap_ends.items()}
         self._wall_join_post_cache = tuple(posts)
         return self._wall_end_cache
@@ -736,7 +1301,7 @@ class DungeonRenderer:
         self._wall_ends(profiles)
         return self._wall_join_post_cache
 
-    def _draw_wall_join_post(self, cx, cy, elevation, fade, left_corner=False):
+    def _draw_wall_join_post(self, cx, cy, elevation, fade, left_corner=False, *, pillar_texture=None):
         """共有頂点へ細い柱を重ね、別マスの壁の継ぎ目を閉じる。"""
         post = self.config["wall_corner_post"]
         if not post["enabled"]:
@@ -748,10 +1313,10 @@ class DungeonRenderer:
         rect = pygame.Rect(cx-half_cap,top-half_depth,2*half_cap+1,ground-top+half_depth+1)
         target = pygame.Surface(rect.size,pygame.SRCALPHA)
         side = "right" if left_corner else post["color_side"]
-        self._paint_wall_post(target,cx-rect.x,cy-rect.y,elevation,side)
+        self._paint_wall_post(target,cx-rect.x,cy-rect.y,elevation,side,pillar_texture)
         self._blit_wall_surface(target,rect,fade)
 
-    def _paint_wall_post(self, target, cx, cy, elevation, side):
+    def _paint_wall_post(self, target, cx, cy, elevation, side, texture=None):
         """柱本体と、壁より高い丸い柱頭を同じ座標系で描く。"""
         post = self.config["wall_corner_post"]
         width = post["width_pixels"]
@@ -769,6 +1334,11 @@ class DungeonRenderer:
             offset += height
             pygame.draw.rect(target,self._surface_color("wall",layer["colors"][side]),
                              (body_x,cy-offset,width,height))
+        texture = post['texture'] if texture is None else texture
+        if texture is not None:
+            right = body_x + width - 1
+            self._draw_texture(target, 'fixed_pillar', texture,
+                               [(body_x, top), (right, top), (right, ground), (body_x, ground)])
         self._draw_post_cap(target,cx,top,side)
 
     def _draw_post_cap(self, target, cx, cy, side):
@@ -803,7 +1373,9 @@ class DungeonRenderer:
             previous,previous_inside = point,inside
         return clipped
 
-    def _draw_wall_face(self, cx, cy, direction, dx, dy, endpoint_heights=(0, 0), exposed_ends=(), support_depths=(0, 0), cap_ends=(), texture_index=0):
+    def _draw_wall_face(self, cx, cy, direction, dx, dy, endpoint_heights=(0, 0), exposed_ends=(),
+                        support_depths=(0, 0), cap_ends=(), texture_index=0, raised_ends=None,
+                        texture_support=False):
         corners = self._diamond(cx, cy)
         edges = {"north": (0, 1), "west": (3, 0), "south": (3, 2), "east": (2, 1)}
         a, b = ((corners[i][0], corners[i][1]-round(z*self.tile_height))
@@ -830,14 +1402,19 @@ class DungeonRenderer:
         offset = 0
         side = "right" if direction in ("north", "south") else "left"
         if any(support_depths):
-            pygame.draw.polygon(target,self._surface_color("wall",self.config["wall_layers"][0]["colors"][side]),
-                                local([a,b,feet[1],feet[0]]))
+            support = local([a, b, feet[1], feet[0]])
+            pygame.draw.polygon(target, self._surface_color("wall", self.config["wall_layers"][0]["colors"][side]),
+                                support)
+            if texture_support and isinstance(texture_index, str):
+                self._draw_texture(target, 'fixed_wall', texture_index, support)
         for layer_index,layer in enumerate(self.config["wall_layers"]):
             height = round(layer["height_tiles"] * self.tile_height)
             base = [(a[0], a[1] - offset), (b[0], b[1] - offset)]
             raised = [(px, py - height) for px, py in base]
             pygame.draw.polygon(target, self._surface_color("wall", layer["colors"][side]), local([*base, raised[1], raised[0]]))
             kind = "wall_lower" if layer_index == 0 else "wall_upper"
+            if isinstance(texture_index, str):
+                kind = "fixed_wall"
             self._draw_texture(target,kind,texture_index,local([raised[0],raised[1],base[1],base[0]]))
             offset += height
         # 天端と同じ内向きの厚みで、壁の切り口を閉じる。
@@ -847,18 +1424,26 @@ class DungeonRenderer:
                 continue
             px,py = (a,b)[end]
             depth = round(support_depths[end]*self.tile_height)
-            if depth:
+            exposed_height = self.wall_height + depth
+            if raised_ends is not None and end in raised_ends:
+                exposed_height = min(exposed_height, round(raised_ends[end] * self.tile_height))
+            cutoff = py - self.wall_height + exposed_height
+            depth = min(depth, cutoff - py)
+            if depth > 0:
                 points = [(px,py),(px+shift[0],py+shift[1]),
                           (px+shift[0],py+shift[1]+depth),(px,py+depth)]
                 pygame.draw.polygon(target,self._surface_color("wall",self.config["wall_layers"][0]["colors"][end_side]),local(points))
             offset = 0
             for layer in self.config["wall_layers"]:
                 height = round(layer["height_tiles"]*self.tile_height)
-                inner = (px,py-offset)
-                outer = (px+shift[0],py-offset+shift[1])
-                points = [inner,outer,(outer[0],outer[1]-height),(inner[0],inner[1]-height)]
-                pygame.draw.polygon(target,self._surface_color("wall",layer["colors"][end_side]),local(points))
+                top_y = py - offset - height
+                bottom_y = min(py - offset, cutoff)
                 offset += height
+                if bottom_y <= top_y:
+                    continue
+                points = [(px,bottom_y),(px+shift[0],bottom_y+shift[1]),
+                          (px+shift[0],top_y+shift[1]),(px,top_y)]
+                pygame.draw.polygon(target,self._surface_color("wall",layer["colors"][end_side]),local(points))
         pygame.draw.polygon(target, self._surface_color("wall", self.config["wall_layers"][-1]["colors"]["top"]), local(cap_points))
         self._blit_wall_surface(target,rect,direction in ("south","east"))
 
@@ -873,7 +1458,7 @@ class DungeonRenderer:
             target.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
         self.screen.blit(target, rect)
 
-    def _draw_wall_corner(self, cx, cy, vertex, first, second, elevation):
+    def _draw_wall_corner(self, cx, cy, vertex, first, second, elevation, *, pillar_texture=None):
         """既存壁面の共有頂点に天端と細い縦柱を合わせる。"""
         vectors = {"north":(0,-1),"west":(-1,0),"south":(0,1),"east":(1,0)}
         cap = self.config["wall_cap_width_tiles"]
@@ -901,7 +1486,7 @@ class DungeonRenderer:
         pygame.draw.polygon(target,self._surface_color("wall",self.config["wall_layers"][-1]["colors"]["top"]),local(top))
         if post["enabled"]:
             side = "right" if vertex == 3 else post["color_side"]
-            self._paint_wall_post(target,round(px-left),round(py-upper),elevation,side)
+            self._paint_wall_post(target,round(px-left),round(py-upper),elevation,side,pillar_texture)
         self._blit_wall_surface(target,rect,first in ("south","east") or second in ("south","east"))
 
     def _draw_actor(self, actor, cx, cy, pose=None, *, color=None):
@@ -924,7 +1509,8 @@ class DungeonRenderer:
         pygame.draw.circle(self.screen, color,
                            (cx + self.config["head_offset"][0], cy + self.config["head_offset"][1]),
                            self.config["head_radius"])
-        label = self._actor_font.render("P" if is_player else "E", True, self.colors["label"])
+        marker = "P" if is_player else "N" if isinstance(actor, Npc) else "E"
+        label = self._actor_font.render(marker, True, self.colors["label"])
         self.screen.blit(label, label.get_rect(center=(cx, cy + self.config["label_offset_y"])))
 
     def _player_visibility_snapshot(self, cx, cy, pose=None):
@@ -943,18 +1529,31 @@ class DungeonRenderer:
             sprites = self.player_sprites
             full = sprites.rect(cx,cy)
             rect = full.clip(self.screen.get_rect())
+            if not rect:
+                return None
             shape = pygame.Surface(rect.size,pygame.SRCALPHA)
             shape.blit(sprites.shapes[sprites.direction],(full.x-rect.x,full.y-rect.y))
             return rect,self.screen.subsurface(rect).copy(),shape
         return self._marker_visibility_snapshot(cx, cy)
 
-    def _marker_visibility_snapshot(self, cx, cy, *, include_shadow=False):
-        """仮マーカーと、床への復元に使う足元の影を保存する。"""
+    def _marker_visibility_snapshot(self, cx, cy, *, include_shadow=False, pose=None):
+        """床への復元に使うキャラと足元の影を保存する。"""
+        shadow = pygame.Rect(self.config["shadow_rect"]).move(cx, cy)
+        if pose is not None:
+            image, full = pose
+            rect = full.union(shadow) if include_shadow else full
+            rect = rect.clip(self.screen.get_rect())
+            if not rect:
+                return None
+            shape = pygame.Surface(rect.size, pygame.SRCALPHA)
+            if include_shadow:
+                pygame.draw.ellipse(shape, (255, 255, 255, 255), shadow.move(-rect.x, -rect.y))
+            shape.blit(image, full.move(-rect.x, -rect.y))
+            return rect, self.screen.subsurface(rect).copy(), shape
         body = pygame.Rect(self.config["body_rect"]).move(cx, cy)
         hx, hy = cx+self.config["head_offset"][0], cy+self.config["head_offset"][1]
         radius = self.config["head_radius"]
         rect = body.union(pygame.Rect(hx-radius, hy-radius, radius*2+1, radius*2+1))
-        shadow = pygame.Rect(self.config["shadow_rect"]).move(cx, cy)
         if include_shadow:
             rect.union_ip(shadow)
         rect = rect.clip(self.screen.get_rect())
@@ -982,11 +1581,27 @@ class DungeonRenderer:
                     overlay.set_at((x, y), color)
         self.screen.blit(overlay, rect)
 
-    def _restore_actor_over_floor(self, snapshot, cx, cy, cliff_edges=()):
+    def _draw_building(self, image, rect, foreground_player):
+        """建物の奥行きを保ち、手前にいる主人公の画素だけを残す。"""
+        if foreground_player is not None:
+            player_rect, _, shape = foreground_player
+            overlap = rect.clip(player_rect)
+            if overlap:
+                pixels = self.screen.subsurface(overlap).copy()
+                self.screen.blit(image, rect)
+                for y in range(overlap.height):
+                    for x in range(overlap.width):
+                        sx, sy = overlap.x + x, overlap.y + y
+                        if shape.get_at((sx - player_rect.x, sy - player_rect.y)).a:
+                            self.screen.set_at((sx, sy), pixels.get_at((x, y)))
+                return
+        self.screen.blit(image, rect)
+
+    def _restore_actor_over_floor(self, snapshot, cx, cy, cliff_edges=(), *, show_grid=True):
         """同じ標高の床が覆ったキャラクターの画素を戻す。"""
         if snapshot is None:
             return
-        rect, original, shape = snapshot
+        rect = snapshot[0]
         floor_rect = pygame.Rect(cx-self.tile_width//2, cy-self.tile_height//2,
                                  self.tile_width+1,self.tile_height+1)
         floor_rect.inflate_ip(self.config["elevation_style"]["edge_width"]*2,
@@ -997,16 +1612,37 @@ class DungeonRenderer:
         mask = pygame.Surface(floor_rect.size, pygame.SRCALPHA)
         points = [(x-floor_rect.x,y-floor_rect.y) for x,y in self._diamond(cx,cy)]
         pygame.draw.polygon(mask, (255,255,255,255), points)
-        pygame.draw.polygon(mask, (255,255,255,255), points, self.config["grid_line_width"])
+        if show_grid:
+            pygame.draw.polygon(mask, (255,255,255,255), points, self.config["grid_line_width"])
         vertices = {"north":(0,1),"west":(3,0),"south":(3,2),"east":(2,1)}
         for name in cliff_edges:
             a,b = (points[i] for i in vertices[name])
             pygame.draw.line(mask,(255,255,255,255),a,b,self.config["elevation_style"]["edge_width"])
+        self._restore_actor_in_mask(snapshot, mask, floor_rect, overlap)
+
+    def _restore_actor_over_riser(self, snapshot, cx, cy, direction, drop_pixels):
+        if snapshot is None:
+            return
+        corners = self._diamond(cx, cy)
+        a, b = (corners[i] for i in ((3, 2) if direction == 'south' else (2, 1)))
+        points = (a, b, (b[0], b[1] + drop_pixels), (a[0], a[1] + drop_pixels))
+        left, top = min(p[0] for p in points), min(p[1] for p in points)
+        right, bottom = max(p[0] for p in points), max(p[1] for p in points)
+        rect = pygame.Rect(left, top, right - left + 1, bottom - top + 1)
+        overlap = snapshot[0].clip(rect)
+        if not overlap:
+            return
+        mask = pygame.Surface(rect.size, pygame.SRCALPHA)
+        pygame.draw.polygon(mask, (255, 255, 255, 255), [(x - left, y - top) for x, y in points])
+        self._restore_actor_in_mask(snapshot, mask, rect, overlap)
+
+    def _restore_actor_in_mask(self, snapshot, mask, mask_rect, overlap):
+        rect, original, shape = snapshot
         for y in range(overlap.height):
             for x in range(overlap.width):
-                point = overlap.x+x,overlap.y+y
-                local = point[0]-rect.x,point[1]-rect.y
-                if mask.get_at((point[0]-floor_rect.x,point[1]-floor_rect.y)).a and shape.get_at(local).a:
+                point = overlap.x+x, overlap.y+y
+                local = point[0]-rect.x, point[1]-rect.y
+                if mask.get_at((point[0]-mask_rect.x,point[1]-mask_rect.y)).a and shape.get_at(local).a:
                     self.screen.set_at(point,original.get_at(local))
 
     def _floor_color(self, raised, parity, elevation):
@@ -1018,14 +1654,19 @@ class DungeonRenderer:
                    max(0,elevation-setting["reference_height"])*setting["brightness_per_height"])
         return tuple(min(255,round(channel+gain)) for channel in color)
 
-    def _cliff_edges(self, terrain, elevations, stairs, x, y):
+    def _cliff_edges(self, terrain, elevations, stairs, x, y, outline_free=()):
         """隣の床より高い、歩いて通過できない境界だけを返す。"""
         height,width = len(terrain),len(terrain[0])
         z = elevations[y][x]/2
         edges = []
         for name,dx,dy in (("north",0,-1),("west",-1,0),("south",0,1),("east",1,0)):
             nx,ny = x+dx,y+dy
-            if not (0<=nx<width and 0<=ny<height) or terrain[ny][nx] != Tile.FLOOR:
+            if not (0<=nx<width and 0<=ny<height):
+                continue
+            if (x, y, dx, dy) in outline_free:
+                continue
+            tile = terrain[ny][nx]
+            if tile != Tile.FLOOR and not (tile == Tile.VOID and elevations[ny][nx] < 0):
                 continue
             block = stairs[ny][nx]
             neighbor = block.base_height+1 if block else elevations[ny][nx]/2
@@ -1033,23 +1674,42 @@ class DungeonRenderer:
                 edges.append(name)
         return tuple(edges)
 
-    def _draw_floor(self, cx, cy, raised, parity, elevation=0, cliff_edges=(), texture_kind="floor", texture_index=0):
+    def _draw_floor(self, cx, cy, raised, parity, elevation=0, cliff_edges=(), texture_kind="floor",
+                    texture_index=0, brightness=1, *, show_grid=True):
         color = self._floor_color(raised,parity,elevation)
+        if brightness != 1:
+            color = tuple(min(255, round(channel * brightness)) for channel in color)
         corners = self._diamond(cx, cy)
         pygame.draw.polygon(self.screen, self._surface_color("floor", color), corners)
-        self._draw_texture(self.screen,texture_kind,texture_index,corners)
-        pygame.draw.polygon(self.screen, self.colors["grid"], corners, self.config["grid_line_width"])
-        edge_vertices = {"north":(0,1),"west":(3,0),"south":(3,2),"east":(2,1)}
-        for name in cliff_edges:
-            a,b = (corners[i] for i in edge_vertices[name])
-            pygame.draw.line(self.screen,self._surface_color("floor",self.config["elevation_style"]["edge_color"]),
-                             a,b,self.config["elevation_style"]["edge_width"])
+        self._draw_texture(self.screen,texture_kind,texture_index,corners,brightness=brightness)
+        if show_grid:
+            pygame.draw.polygon(self.screen, self.colors["grid"], corners, self.config["grid_line_width"])
+        if cliff_edges:
+            self._draw_cliff_outline(cx, cy, cliff_edges)
+
+    def _draw_cliff_outline(self, cx, cy, edges):
+        style = self.config['elevation_style']
+        width = style['edge_width']
+        color = tuple(self._surface_color('floor', style['edge_color']))
+        opacity = 255 if self.config['surface_debug']['enabled'] else style['edge_opacity']
+        key = tuple(edges), width, color, opacity
+        center = self.tile_width // 2 + width, self.tile_height // 2 + width
+        if key not in self._cliff_outlines:
+            layer = pygame.Surface((2 * center[0] + 1, 2 * center[1] + 1), pygame.SRCALPHA)
+            corners = self._diamond(*center)
+            vertices = {'north': (0, 1), 'west': (3, 0), 'south': (3, 2), 'east': (2, 1)}
+            for edge in edges:
+                start, end = vertices[edge]
+                pygame.draw.line(layer, (*color, opacity), corners[start], corners[end], width)
+            self._cliff_outlines[key] = layer
+        self.screen.blit(self._cliff_outlines[key], (cx - center[0], cy - center[1]))
 
     def _draw_stair_block(self, x, y, block, dungeon):
         count = self.config["stairs"]["treads_per_block"]
         if type(count) is not int or count <= 0:
             raise ValueError("treads_per_blockは正の整数にしてください")
         dx, dy = block.up_direction
+        texture = ("fixed_stair", block.texture) if block.texture is not None else ("stairs", x + y)
         treads = []
         for index in range(count):
             low, high = index / count, (index + 1) / count
@@ -1070,9 +1730,9 @@ class DungeonRenderer:
             for a, b, side in ((3, 2, "left"), (2, 1, "right")):
                 pygame.draw.polygon(self.screen, self._surface_color("stair_side", self.colors["platform_side_" + side]),
                                     [top[a], top[b], base[b], base[a]])
-                self._draw_texture(self.screen,"stairs",x+y,[top[a],top[b],base[b],base[a]])
+                self._draw_texture(self.screen, *texture, [top[a],top[b],base[b],base[a]])
             pygame.draw.polygon(self.screen, self._surface_color("stair_top", self._floor_color(True,(x+y)%2,height)), top)
-            self._draw_texture(self.screen,"stairs",x+y,top)
+            self._draw_texture(self.screen, *texture, top)
             pygame.draw.polygon(self.screen, self.colors["grid"], top,
                                 self.config["grid_line_width"])
 
@@ -1109,12 +1769,50 @@ class DungeonRenderer:
                 faces.append((name, top, bottom))
         return faces
 
-    def _draw_riser(self, cx, cy, direction, drop_pixels):
+    def _draw_riser(self, cx, cy, direction, drop_pixels, texture=None):
         corners = self._diamond(cx, cy)
         a, b = (corners[i] for i in ((3, 2) if direction == "south" else (2, 1)))
         color = self.colors["platform_side_left" if direction == "south" else "platform_side_right"]
-        pygame.draw.polygon(self.screen, self._surface_color("floor_side", color),
-                            [a, b, (b[0], b[1] + drop_pixels), (a[0], a[1] + drop_pixels)])
+        points = [a, b, (b[0], b[1] + drop_pixels), (a[0], a[1] + drop_pixels)]
+        pygame.draw.polygon(self.screen, self._surface_color("floor_side", color), points)
+        if texture is not None and not self.config["surface_debug"]["enabled"]:
+            brightness = 1 if texture[0] == 'fixed_elevation' else self.config["elevation_style"]["side_texture_brightness"]
+            offset = 0
+            while offset < drop_pixels:
+                segment = min(drop_pixels - offset, self.tile_height)
+                top_a = (a[0], a[1] + offset)
+                top_b = (b[0], b[1] + offset)
+                segment_points = [top_a, top_b, (top_b[0], top_b[1] + segment),
+                                  (top_a[0], top_a[1] + segment)]
+                segment_texture = texture
+                if texture[0].startswith('fixed_') and isinstance(texture[1], str):
+                    segment_texture = (texture[0], side_texture_ref(texture[1], offset // self.tile_height))
+                self.textures.draw(self.screen, *segment_texture, segment_points, brightness=brightness,
+                                   vertical_fraction=segment / self.tile_height)
+                offset += segment
+
+    def _queue_risers(self, commands, dungeon, stairs, x, y, cx, cy, height, texture):
+        """床とVoidの南・東側の段差を、共通の側面として描画する。"""
+        for name, dx, dy in (('south', 0, 1), ('east', 1, 0)):
+            nx, ny = x + dx, y + dy
+            neighbor = dungeon.edge_height(nx, ny, -dx, -dy) if dungeon.in_bounds(nx, ny) else 0
+            if neighbor is None:
+                neighbor = stairs[ny][nx].base_height + 1
+            if height > neighbor:
+                commands.append((x + y + 0.5, 'riser',
+                                 (cx, cy, name, round((height - neighbor) * self.tile_height), *texture)))
+
+    def start_npc_move(self, npc_id, start, end, now_ms, dungeon, duration_ms):
+        if npc_id not in self._npc_motion:
+            self._npc_motion[npc_id] = MoveAnimation(duration_ms)
+        motion = self._npc_motion[npc_id]
+        motion.start(start, end, now_ms, dungeon.floor_height(*start), dungeon.floor_height(*end))
+        if (sprites := self._npc_sprites.get(npc_id)) is not None:
+            sprites.face_move(motion.direction)
+
+    def face_npc(self, npc_id, direction):
+        if (sprites := self._npc_sprites.get(npc_id)) is not None:
+            sprites.face_move(direction)
 
     def _battle_player_pose(self, battle: BattleSession | None, cx: int, cy: int, now_ms: int):
         if self._battle_player_sprite is None:
@@ -1122,12 +1820,6 @@ class DungeonRenderer:
             combat = self.config['battle']
             sprite = combat['player_sprite']
             sword = sprite['one_handed_sword']
-            outfit_parts = parts.get('outfit_parts', {})
-            if sprite['outfit'] is not None and outfit_parts == sprite['outfits'][sprite['outfit']]['parts']:
-                _, sword = battle_sprite_assets(self.config)
-            elif outfit_parts and any(outfit_parts[part] != self._default_outfit[part]
-                                      for part in ('body', 'hair')):
-                sword = {**sword, 'drawn_strikes': {}}
             self._battle_player_sprite = BattlePlayerSprite(
                 self.config, self._player_settings, parts, sword,
                 self._hit_flash, self._evade_effect,
@@ -1154,10 +1846,239 @@ class DungeonRenderer:
         y = cy + round((bounds.y - center_y) * self._zoom)
         return pose, pose.get_rect(topleft=(x, y))
 
+    def _draw_village_portal(self, cx: int, cy: int) -> None:
+        """四角い台座と光る石で入口のマスを示す。"""
+        colors = self.config['village_portal']
+        unit = max(1, self.tile_height // 8)
+        pygame.draw.polygon(self.screen, colors['base_color'],
+                            [(cx, cy - 2 * unit), (cx + 3 * unit, cy),
+                             (cx, cy + 2 * unit), (cx - 3 * unit, cy)])
+        stone = pygame.Rect(cx - unit, cy - 7 * unit, 2 * unit, 7 * unit)
+        pygame.draw.rect(self.screen, colors['stone_color'], stone, border_radius=unit)
+        pygame.draw.line(self.screen, colors['glow_color'], (cx, cy - 6 * unit), (cx, cy - unit), unit)
+
+    def _draw_surface_overlay(self, cx, cy, overlay):
+        texture, height, opacity, shape = overlay
+        if isinstance(texture, tuple):
+            texture = texture[int(self.textures.now_ms // self.textures.frame_duration_ms) % len(texture)]
+        if opacity and not self.config['surface_debug']['enabled']:
+            corners = self._diamond(cx, cy - round(height * self.tile_height / 2))
+            outline = None if shape == 'full' else tuple(corners[i] for i in OVERLAY_SHAPES[shape])
+            self.textures.draw(self.screen, 'fixed_overlay', texture, corners, opacity=opacity, outline=outline)
+
+    @staticmethod
+    def _command_order(command):
+        """描画物を奥行き順に並べる。同じ奥行きでは主人公を地形の後に描く。"""
+        depth, kind, args = command
+        return depth, 1 if kind == 'actor' and isinstance(args[0], Player) else 0
+
+    def _liquid_surfaces(self, dungeon, elevations, void_frames):
+        """Void と Overlay のうち、液体として設定された素材と水準を返す。"""
+        liquids = {name: style for name, style in self.config['void_surfaces'].items() if style.get('liquid')}
+        by_texture = {frame: name for name, style in liquids.items() for frame in style['frames']}
+        surfaces = {}
+        for (x, y), reference in dungeon.void_styles.items():
+            name, _ = split_texture_ref(reference)
+            kind = name if name in liquids else by_texture.get(name)
+            if kind is not None:
+                frame = void_frames.get(name) if name in liquids else reference
+                surfaces[x, y] = kind, elevations[y][x] / 2, frame, OVERLAY_SHAPES['full']
+        for (x, y), (reference, offset, opacity, shape) in dungeon.surface_overlays.items():
+            if isinstance(reference, tuple):
+                reference = reference[int(self.textures.now_ms // self.textures.frame_duration_ms) % len(reference)]
+            name, _ = split_texture_ref(reference)
+            if opacity and (kind := by_texture.get(name)) is not None:
+                surfaces[x, y] = kind, (elevations[y][x] + offset) / 2, name, OVERLAY_SHAPES[shape]
+        return surfaces
+
+    def _queue_liquid_drops(self, dungeon, liquids, cells, commands):
+        """隣接する同じ液体の間で、手前から見える落下面を描画リストに積む。"""
+        for x, y in cells:
+            if (surface := liquids.get((x, y))) is None:
+                continue
+            kind, height, frame, covered = surface
+            cx, cy = self.map_to_screen(x, y, dungeon, height)
+            corners = self._diamond(cx, cy)
+            for dx, dy, edge, adjacent_edge in self.LIQUID_EDGES[:2]:
+                neighbor = liquids.get((x + dx, y + dy))
+                if (neighbor is None or neighbor[0] != kind or neighbor[1] >= height
+                        or not all(index in covered for index in edge)
+                        or not all(index in neighbor[3] for index in adjacent_edge)):
+                    continue
+                a, b = (corners[index] for index in edge)
+                drop = round((height - neighbor[1]) * self.tile_height)
+                bottom_a = a[0], a[1] + drop
+                bottom_b = b[0], b[1] + drop
+                commands.append((x + y + 0.5, "liquid_drop", (a, bottom_a, bottom_b, b, frame, kind)))
+
+    def _draw_liquid_drop(self, top_a, bottom_a, bottom_b, top_b, frame, kind):
+        colors = self.config['waterfall']
+        palette = self.config['void_surfaces'][kind].get('drop_colors', {})
+        points = (top_a, bottom_a, bottom_b, top_b)
+        left, top = min(x for x, _ in points), min(y for _, y in points)
+        width = max(x for x, _ in points) - left + 1
+        height = max(y for _, y in points) - top + 1
+        rect = pygame.Rect(left, top, width, height)
+        if not rect.colliderect(self.screen.get_rect()):
+            return
+        corners = tuple((x - left, y - top) for x, y in points)
+        layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+        pygame.draw.polygon(layer, palette.get('face_color', colors['face_color']), corners)
+        if frame is not None:
+            # 素材の左から右への流れを、落ちる方向に投影する。
+            self.textures.draw(layer, 'fixed_void', frame, corners)
+        pygame.draw.line(layer, palette.get('crest_color', colors['crest_color']), corners[0], corners[-1])
+        radius = colors['corner_radius_pixels'] * self._zoom
+        if radius > 0:
+            mask = pygame.Surface(rect.size, pygame.SRCALPHA)
+            pygame.draw.polygon(mask, (255, 255, 255, 255), self._rounded_liquid_outline(corners, radius))
+            layer.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        self.screen.blit(layer, rect)
+
+    def _rounded_liquid_outline(self, points, radius):
+        corners = tuple(pygame.Vector2(point) for point in points)
+        outline = []
+        for index, corner in enumerate(corners):
+            before, after = corners[index - 1], corners[(index + 1) % len(corners)]
+            start = corner.lerp(before, min(0.45, radius / max(1, corner.distance_to(before))))
+            end = corner.lerp(after, min(0.45, radius / max(1, corner.distance_to(after))))
+            for t in (0, 0.25, 0.5, 0.75, 1):
+                point = start.lerp(corner, t).lerp(corner.lerp(end, t), t)
+                outline.append((round(point.x), round(point.y)))
+        return outline
+
+    def _object_pose(self, dungeon: Dungeon, obj):
+        """立てて置く飾りを、置かれたマスの中心に足元を合わせて拡縮する。"""
+        settings = self.config['map_objects']
+        entry = {**settings['default'], **settings.get('sprites', {}).get(obj.sprite, {})}
+        tick = int(self.textures.now_ms // self.textures.frame_duration_ms)
+        if obj.sprite not in self._building_images:
+            self._building_images[obj.sprite] = load_texture_sprite(OBJECT_ROOT / obj.sprite)
+        frames = self._building_images[obj.sprite]
+        key = obj.sprite, tick % len(frames), obj.flip_x
+        if key not in self._object_sprites:
+            source = frames[key[1]]
+            factor = max(1, round(self.tile_width * entry['width_tiles'])) / source.get_width()
+            size = (max(1, round(source.get_width() * factor)), max(1, round(source.get_height() * factor)))
+            image = pygame.transform.scale(source.convert_alpha(self.screen), size)
+            if obj.flip_x:
+                image = pygame.transform.flip(image, True, False)
+            u, v = entry['anchor']
+            if obj.flip_x:
+                u = 1 - u
+            rect = pygame.Rect(-round(u * size[0]), -round(v * size[1]), *size)
+            self._object_sprites[key] = image, rect
+            if len(self._object_sprites) > self.textures.cache_size:
+                self._object_sprites.popitem(last=False)
+        image, rect = self._object_sprites[key]
+        x, y = obj.position
+        cx, cy = self.map_to_screen(x, y, dungeon, dungeon.floor_height(x, y))
+        return image, rect.move(cx, cy)
+
+    def _building_pose(self, dungeon: Dungeon, building):
+        """本体と装飾の現在のコマを、建物の配置マスに合わせる。"""
+        x, y = building.anchor_tile
+        elevation = dungeon.floor_height(x, y)
+        cx, cy = self.map_to_screen(x, y, dungeon, elevation)
+        ox, oy = building.origin
+        bw, bh = building.size
+        sprite_names = (building.sprite, *(name for name, _ in building.decorations))
+        for name in sprite_names:
+            if name not in self._building_images:
+                self._building_images[name] = load_texture_sprite(BUILDING_ROOT / name)
+                self._building_grids[name] = load_building_grid(BUILDING_ROOT / name)
+        tick = int(self.textures.now_ms // self.textures.frame_duration_ms)
+        if type(self.game_progress) is not int or self.game_progress < 1:
+            raise ValueError('game_progressは1以上の整数にしてください')
+        frames = (min(self.game_progress - 1, len(self._building_images[building.sprite]) - 1),
+                  *(tick % len(self._building_images[name]) for name in sprite_names[1:]))
+        key = building, frames
+        if key not in self._building_sprites:
+            source = self._building_images[building.sprite][frames[0]]
+            grid = self._building_grids.get(building.sprite)
+            if grid is None:
+                grid = next((entry for entry in self.config['building_grid']
+                             if source.get_size() == tuple(entry['canvas'])), None)
+            footprint = building_footprint(grid) if grid is not None else None
+            if building.grid_aligned and (footprint is None or (bw, bh) != footprint):
+                raise ValueError(f'建物のマス数が素材の基礎情報と一致しません: {building.sprite}')
+            aligned = footprint is not None and bw * footprint[1] == bh * footprint[0]
+            if aligned:
+                ratio = bw / footprint[0]
+                scale = (self.tile_width * ratio / grid['tile_pixels'][0],
+                         self.tile_height * ratio / grid['tile_pixels'][1])
+                anchor = pygame.Vector2(grid['front_corner'])
+            else:
+                factor = max(1, round(self.tile_width * building.width_tiles)) / source.get_width()
+                scale = (factor, factor)
+                u, v = building.anchor_uv
+                anchor = pygame.Vector2(u * source.get_width(), v * source.get_height())
+            angle = building.rotation_degrees
+
+            def pose(image, offset):
+                center = pygame.Vector2(offset) + pygame.Vector2(image.get_size()) / 2 - anchor
+                if building.flip_x:
+                    center.x = -center.x
+                if building.flip_y:
+                    center.y = source.get_height() - 2 * anchor.y - center.y
+                if building.flip_x or building.flip_y:
+                    image = pygame.transform.flip(image, building.flip_x, building.flip_y)
+                center = pygame.Vector2(center.x * scale[0], center.y * scale[1])
+                size = tuple(max(1, round(length * factor)) for length, factor in zip(image.get_size(), scale))
+                image = pygame.transform.scale(image.convert_alpha(self.screen), size)
+                if angle:
+                    image = pygame.transform.rotate(image, -angle)
+                    center = center.rotate(angle)
+                return image, image.get_rect(center=(round(center.x), round(center.y)))
+
+            image, body = pose(source, (0, 0))
+            if aligned:
+                front_x, front_y = -body.x, -body.y
+                base_top = front_y - round(max(bw, bh) * self.tile_height / 2)
+                for column in range(body.width):
+                    edge = front_y - abs(column - front_x) * self.tile_height / self.tile_width
+                    cutoff = max(0, base_top, int(edge // 1) + 1)
+                    if cutoff < body.height:
+                        pygame.draw.line(image, (0, 0, 0, 0), (column, cutoff), (column, body.height - 1))
+            layers = [(image, body)]
+            for (sprite, offset), frame in zip(building.decorations, frames[1:]):
+                layers.append(pose(self._building_images[sprite][frame], offset))
+            bounds = body.unionall([rect for _, rect in layers[1:]])
+            combined = pygame.Surface(bounds.size, pygame.SRCALPHA)
+            for image, rect in layers:
+                combined.blit(image, rect.move(-bounds.x, -bounds.y))
+            self._building_sprites[key] = combined, bounds, aligned
+            if len(self._building_sprites) > self.textures.cache_size:
+                self._building_sprites.popitem(last=False)
+        image, rect, aligned = self._building_sprites[key]
+        self._building_sprites.move_to_end(key)
+        if aligned:
+            cx, cy = self.map_to_screen(ox + bw - 0.5, oy + bh - 0.5, dungeon, elevation)
+        return image, rect.move(cx, cy), aligned
+
+    def _draw_player_health(self, hp: int, max_hp: int) -> int:
+        hud = self.config['hud']
+        style = hud['health_bar']
+        bar = pygame.Rect(hud['x'], hud['y'], *style['size'])
+        pygame.draw.rect(self.screen, style['background'], bar, border_radius=style['radius'])
+        filled = bar.copy()
+        filled.width = round(bar.width * max(0, min(hp, max_hp)) / max_hp)
+        if filled.width:
+            pygame.draw.rect(self.screen, style['fill'], filled, border_radius=style['radius'])
+        pygame.draw.rect(self.screen, style['border'], bar, width=1, border_radius=style['radius'])
+        label = self.small_font.render(f'HP  {hp} / {max_hp}', True, self.colors['hud'])
+        self.screen.blit(label, label.get_rect(center=bar.center))
+        return bar.height + style['gap']
+
     def draw(self, dungeon: Dungeon, now_ms: int | None = None, *, show_hud: bool = True,
              battle: BattleSession | None = None, battle_key: str | None = None,
-             attack_key: str | None = None, step_keys: tuple[str, ...] = ()) -> None:
+             attack_key: str | None = None, step_keys: tuple[str, ...] = (),
+             portals: Collection[tuple[int, int]] = (),
+             view_center: tuple[float, float] | None = None,
+             player_health: tuple[int, int] | None = None, player_gold: int | None = None,
+             menu_key: str | None = None) -> None:
         now_ms = pygame.time.get_ticks() if now_ms is None else now_ms
+        self.textures.now_ms = now_ms
         armed = self.player_sprites is not None and (self._armed or battle is not None)
         if self.player_sprites is not None and not armed:
             if battle is not None and not self.move_animation.is_active(now_ms) and not battle.finished:
@@ -1165,9 +2086,11 @@ class DungeonRenderer:
             elif self.move_animation.direction is not None:
                 self.player_sprites.face_move(self.move_animation.direction)
             self.player_sprites.update(now_ms, self.move_animation.is_active(now_ms))
-        self.camera = self.move_animation.position(now_ms) or dungeon.player_position
-        self.camera_height = dungeon.surface_height(*self.camera) if self.camera is not None else 0
-        player_position = self.camera
+        player_position = self.move_animation.position(now_ms) or dungeon.player_position
+        self.camera = view_center if view_center is not None else player_position
+        stairs = dungeon.stair_blocks
+        self.camera_height = (self.move_animation.terrain_height(dungeon, stairs, now_ms)
+                              if player_position is not None else 0)
         enemies = {enemy.entity: enemy for enemy in battle.enemies} if battle is not None else {}
         battle_ms = battle.visual_time_ms if battle is not None else 0
         if battle is not None and player_position is not None and battle.player.hp > 0:
@@ -1188,14 +2111,21 @@ class DungeonRenderer:
                 player_position, battle.player.last_hit_direction, battle_ms, battle.player.last_hit_at)
         self._prepare_fade_mask(dungeon)
         self.screen.fill(self.colors["background"])
+        void_surfaces = self.config['void_surfaces']
+        void_frames = {style: frames[(now_ms // surface['frame_duration_ms']) % len(frames)]
+                       for style, surface in void_surfaces.items() if (frames := surface.get('frames'))}
         terrain, actors, items = dungeon.terrain, dungeon.actors, dungeon.items
-        elevations, stairs = dungeon.elevations, dungeon.stair_blocks
+        elevations = dungeon.elevations
         floor_kinds = dungeon.floor_kinds
+        floor_textures = dungeon.floor_textures
+        elevation_textures = dungeon.elevation_textures
+        wall_textures = dungeon.wall_textures
         support_depths = dungeon.support_depths
-        wall_profiles = self._wall_profiles(terrain, elevations, stairs)
+        wall_profiles = self._wall_profiles(terrain, elevations, stairs, dungeon.level_wall_tops)
         wall_ends = self._wall_ends(wall_profiles)
         wall_cap_ends = self._wall_cap_ends(wall_profiles)
-        vertical_extent = (self.wall_height + (max(max(row) for row in elevations) / 2
+        vertical_extent = (self.wall_height + ((max(max(row) for row in elevations)
+                           - min(0, min(min(row) for row in elevations))) / 2
                            + max(max(row) for row in support_depths)) * self.tile_height)
         # 奥のマスから描くことで、手前の物体が奥の物体に重なる。
         # 画面サイズから余裕を持った探索範囲を求め、画面外を描かない。
@@ -1215,42 +2145,124 @@ class DungeonRenderer:
                         if visible.collidepoint(self.map_to_screen(x, y, dungeon))),
                        key=lambda p: sum(p))
         commands = []
-        for x, y in cells:
-            cx, cy = self.map_to_screen(x, y, dungeon)
-            if terrain[y][x] == Tile.FLOOR:
+        liquids = self._liquid_surfaces(dungeon, elevations, void_frames)
+        outline_free = {
+            (x + dx, y + dy, -dx, -dy)
+            for (x, y), (kind, _, _, covered) in liquids.items() if void_surfaces[kind].get('hide_cliff_outline')
+            for dx, dy, edge, _ in self.LIQUID_EDGES if all(index in covered for index in edge)
+        }
+        building_anchors = {building.anchor_tile for building in dungeon.buildings}
+        for building in dungeon.buildings:
+            image, rect, aligned = self._building_pose(dungeon, building)
+            if rect.colliderect(self.screen.get_rect()):
+                ox, oy = building.origin
+                width, height = building.size
+                if self.contact_shadows.enabled:
+                    grid = self._building_grids.get(building.sprite)
+                    if grid is None and aligned:
+                        source = self._building_images[building.sprite][0]
+                        grid = next((entry for entry in self.config['building_grid']
+                                     if source.get_size() == tuple(entry['canvas'])), None)
+                    ground_height = dungeon.floor_height(*building.anchor_tile)
+                    for dx, dy, shadow in self.contact_shadows.patches(building, grid, aligned):
+                        x, y = ox + dx, oy + dy
+                        if (not dungeon.in_bounds(x, y) or terrain[y][x] != Tile.FLOOR
+                                or stairs[y][x] is not None or elevations[y][x] / 2 != ground_height):
+                            continue
+                        sx, sy = self.map_to_screen(x, y, dungeon, ground_height)
+                        if visible.collidepoint(sx, sy):
+                            commands.append((x + y + 0.01, 'contact_shadow',
+                                             (shadow, (sx - self.tile_width // 2, sy - self.tile_height // 2),
+                                              sx, sy, ground_height)))
+                depth = ox + oy + width + height - 1 if aligned else sum(building.anchor_tile)
+                player_in_front = False
+                if player_position is not None:
+                    px, py = player_position
+                    east = px >= ox + width - 0.5 and py >= oy - 0.5
+                    south = py >= oy + height - 0.5 and px >= ox - 0.5
+                    player_in_front = east or south
+                commands.append((depth - 0.25, "building", (image, rect, player_in_front)))
+        for obj in dungeon.map_objects:
+            image, rect = self._object_pose(dungeon, obj)
+            if rect.colliderect(self.screen.get_rect()):
+                ox, oy = obj.position
+                player_in_front = (player_position is not None
+                                   and ((player_position[0] >= ox + 0.5 and player_position[1] >= oy - 0.5)
+                                        or (player_position[1] >= oy + 0.5 and player_position[0] >= ox - 0.5)))
+                # 建物・地形より常に手前へ描く。主人公が手前にいるときだけ画素を戻す。
+                commands.append((float("inf"), "building", (image, rect, player_in_front)))
+        if self.map_shadows.enabled and not self.config['surface_debug']['enabled']:
+            for building in dungeon.buildings:
+                if building.sprite not in self._building_grids:
+                    try:
+                        self._building_grids[building.sprite] = load_building_grid(BUILDING_ROOT / building.sprite)
+                    except (OSError, ValueError):
+                        self._building_grids[building.sprite] = None
+            for x, y, shadow in self.map_shadows.patches(dungeon, self._building_grids,
+                                                          self.config['wall_cap_width_tiles']):
                 z = elevations[y][x] / 2
-                cx, cy = self.map_to_screen(x, y, dungeon, z)
+                sx, sy = self.map_to_screen(x, y, dungeon, z)
+                if visible.collidepoint(sx, sy):
+                    commands.append((x + y + 0.02, 'map_shadow',
+                                     (shadow, (sx - self.tile_width // 2, sy - self.tile_height // 2), sx, sy, z)))
+        for x, y in cells:
+            z = elevations[y][x] / 2
+            cx, cy = self.map_to_screen(x, y, dungeon, z)
+            overlay = dungeon.surface_overlays.get((x, y))
+            if terrain[y][x] == Tile.FLOOR:
                 if stairs[y][x] is not None:
                     commands.append((x + y, "stairs", (x, y, stairs[y][x], dungeon)))
                     continue
-                edges = self._cliff_edges(terrain,elevations,stairs,x,y)
-                commands.append((x+y, "floor", (cx,cy,z>0,(x+y)%2,z,edges,floor_kinds[y][x],x+y)))
+                edges = self._cliff_edges(terrain, elevations, stairs, x, y, outline_free)
+                texture = floor_textures.get((x, y))
+                kind, index = ("fixed_floor", texture) if texture is not None else (floor_kinds[y][x], x + y)
+                if (side_texture := elevation_textures.get((x, y))) is not None:
+                    riser_texture = (("fixed_elevation", side_texture),)
+                else:
+                    riser_texture = ((kind, index),) if texture is not None or self.config['textures'][kind] else ()
+                brightness = dungeon.floor_brightness_by_elevation.get(elevations[y][x], 1)
+                commands.append((x+y, "floor", (cx,cy,z>0,(x+y)%2,z,edges,kind,index,brightness)))
+                if overlay is not None:
+                    commands.append((x + y, "surface_overlay", (cx, cy, overlay)))
+                if (x, y) in portals and (x, y) not in building_anchors:
+                    commands.append((x + y, "portal", (cx, cy)))
                 level_stair = dungeon.level_stairs[y][x]
                 if level_stair is not None:
                     commands.append((x + y + 0.1, "level_stair", (cx, cy, level_stair)))
-                for name, dx, dy in (("south", 0, 1), ("east", 1, 0)):
-                    nx, ny = x + dx, y + dy
-                    neighbor = dungeon.edge_height(nx, ny, -dx, -dy) if dungeon.in_bounds(nx, ny) else 0
-                    if neighbor is None:
-                        # 横入り不可は移動の情報。描画では階段の上端まで地形がある。
-                        neighbor = stairs[ny][nx].base_height + 1
-                    if z > neighbor:
-                        commands.append((x + y + 0.5, "riser", (cx, cy, name,
-                                         round((z - neighbor) * self.tile_height))))
+                self._queue_risers(commands, dungeon, stairs, x, y, cx, cy, z, riser_texture)
                 for name, top, bottom in self._support_faces(terrain, elevations, support_depths, x, y):
                     sx, sy = self.map_to_screen(x, y, dungeon, top)
                     commands.append((x + y + 0.5, "riser", (sx, sy, name,
-                                     round((top - bottom) * self.tile_height))))
+                                     round((top - bottom) * self.tile_height), *riser_texture)))
             elif terrain[y][x] == Tile.WALL:
                 pygame.draw.polygon(self.screen, self.colors["wall_ground"], self._diamond(cx, cy))
+            else:
+                reference = dungeon.void_styles.get((x, y))
+                style, flip = split_texture_ref(reference) if reference is not None else (None, None)
+                color = void_surfaces[style]['color'] if style in void_surfaces else dungeon.void_color
+                frame = void_frames.get(style) if style in void_surfaces else reference
+                if color is not None or frame is not None:
+                    commands.append((x + y, 'void_surface', (cx, cy, color, frame, flip)))
+                if overlay is not None:
+                    commands.append((x + y, "surface_overlay", (cx, cy, overlay)))
+                if frame is not None:
+                    side_frame = f'{flip}:{frame}' if flip and style in void_surfaces else frame
+                    self._queue_risers(commands, dungeon, stairs, x, y, cx, cy, z,
+                                       (("fixed_void", side_frame),))
+        if liquids and not self.config['surface_debug']['enabled']:
+            self._queue_liquid_drops(dungeon, liquids, cells, commands)
         for x, y in cells:
             z = elevations[y][x] / 2
             cx, cy = self.map_to_screen(x, y, dungeon, z)
             for name, dx, dy in self.wall_faces(terrain, x, y):
                 wx, wy = self.map_to_screen(x, y, dungeon)
+                heights = wall_profiles[x, y, name]
+                texture_support = dungeon.level_wall_tops and stairs[y][x] is None and heights[0] > z
                 commands.append((x + y + (dx + dy) / 2, "wall",
-                                 (wx, wy, name, dx, dy, wall_profiles[x, y, name],wall_ends[x,y,name],
-                                  wall_profiles[x,y,name],wall_cap_ends[x,y,name],x+y)))
+                                 (wx, wy, name, dx, dy, heights, wall_ends[x,y,name],
+                                  heights, wall_cap_ends[x,y,name],
+                                  wall_textures.get((x + dx, y + dy), x + y),
+                                  self._wall_raised_end_cache[x,y,name], texture_support)))
             for vertex,first,second in self.wall_corners(terrain,x,y):
                 # 各面の共有頂点の標高。階段の斜面でも同じ端点を使う。
                 indices = {"north":(0,1),"west":(3,0),"south":(3,2),"east":(2,1)}
@@ -1260,93 +2272,185 @@ class DungeonRenderer:
                 commands.append((depth,"wall_corner",
                                  (*self.map_to_screen(x,y,dungeon),vertex,first,second,elevation)))
             if items[y][x] is not None:
-                commands.append((x + y, "item", (cx, cy)))
+                commands.append((x + y, "item", (cx, cy, items[y][x].name)))
             actor = actors[y][x]
             if actor is not None:
                 position = (x, y)
                 if isinstance(actor, Player):
                     position = player_position or position
                     z = self.camera_height
+                elif isinstance(actor, Npc) and (motion := self._npc_motion.get(actor.npc_id)) is not None:
+                    position = motion.position(now_ms) or position
+                    z = motion.height(now_ms)
                 elif (enemy := enemies.get(actor)) is not None:
                     position = battle.enemy_draw_position(enemy)
                     z = dungeon.surface_height(*position)
+                    attack_position = self._enemy_sprites.attack_position(position, enemy, battle_ms, battle.retreat_ms)
+                    if attack_position is not None:
+                        position = attack_position
                     progress = self._evade_effect.progress(battle_ms, enemy.last_evade_at)
                     position = self._evade_effect.position(position, enemy.last_evade_direction, progress)
                     position = self._hit_flash.position(position, enemy.last_hit_direction, battle_ms,
                                                         enemy.last_hit_at)
                 commands.append((sum(position), "actor", (actor, *self.map_to_screen(*position, dungeon, z), z)))
+        if battle is not None:
+            for enemy in battle.enemies:
+                if enemy.actor_id not in battle.defeated_positions:
+                    continue
+                position = battle.defeated_positions[enemy.actor_id]
+                z = dungeon.surface_height(*position)
+                cx, cy = self.map_to_screen(*position, dungeon, z)
+                if not visible.collidepoint(cx, cy):
+                    continue
+                pose = self._enemy_sprites.defeat_pose((cx, cy), enemy, battle_ms)
+                if pose is not None:
+                    commands.append((sum(position), "defeated_enemy", (enemy.entity, cx, cy, z, pose)))
         if self.config["wall_corner_post"]["enabled"]:
             for x,y,z,depth,fade,left_corner in self._wall_join_posts(wall_profiles):
                 cx,cy = self.map_to_screen(x,y,dungeon,z)
                 if visible.collidepoint((cx,cy)):
                     commands.append((depth,"wall_join_post",(cx,cy,z,fade,left_corner)))
         player_snapshot = None
+        player_floor_snapshot = None
+        animation = self.move_animation
+        valid_step = (animation._end == dungeon.player_position and animation._start is not None
+                      and all(type(v) is int for point in (animation._start, animation._end) for v in point)
+                      and all(0 <= x < dungeon.width and 0 <= y < dungeon.height
+                              for x, y in (animation._start, animation._end))
+                      and dungeon.surface_height(*animation._start) == animation._start_height
+                      and dungeon.surface_height(*animation._end) == animation._end_height)
+        step_face = animation.half_step_face(stairs, now_ms) if valid_step else None
+        step_center = None
+        if step_face is not None:
+            step_cell, _ = step_face
+            step_center = self.map_to_screen(*step_cell, dungeon, dungeon.floor_height(*step_cell))
         floor_snapshots = {}
-        for _, kind, args in sorted(commands, key=lambda command: command[0]):
+        pillar_style = {'pillar_texture': dungeon.pillar_texture} if dungeon.pillar_texture is not None else {}
+        for _, kind, args in sorted(commands, key=self._command_order):
             if kind == "wall":
                 self._draw_wall_face(*args)
             elif kind == "wall_corner":
-                self._draw_wall_corner(*args)
+                self._draw_wall_corner(*args, **pillar_style)
             elif kind == "wall_join_post":
-                self._draw_wall_join_post(*args)
+                self._draw_wall_join_post(*args, **pillar_style)
             elif kind == "floor":
-                self._draw_floor(*args[:4],elevation=args[4],cliff_edges=args[5],texture_kind=args[6],texture_index=args[7])
+                self._draw_floor(*args, show_grid=dungeon.show_floor_grid)
                 for snapshot in floor_snapshots.get(args[4], ()):
-                    self._restore_actor_over_floor(snapshot, *args[:2], cliff_edges=args[5])
+                    self._restore_actor_over_floor(snapshot, *args[:2], cliff_edges=args[5],
+                                                   show_grid=dungeon.show_floor_grid)
+            elif kind in ('contact_shadow', 'map_shadow'):
+                shadow, position, cx, cy, height = args
+                self.screen.blit(shadow, position)
+                for snapshot in floor_snapshots.get(height, ()):
+                    self._restore_actor_over_floor(snapshot, cx, cy, show_grid=dungeon.show_floor_grid)
+            elif kind == 'void_surface':
+                cx, cy, color, frame, flip = args
+                corners = self._diamond(cx, cy)
+                if color is not None:
+                    pygame.draw.polygon(self.screen, color, corners)
+                if frame is not None:
+                    self.textures.draw(self.screen, 'fixed_void', frame, corners, flip=flip)
+            elif kind == "surface_overlay":
+                self._draw_surface_overlay(*args)
+            elif kind == "liquid_drop":
+                self._draw_liquid_drop(*args)
             elif kind == "riser":
                 self._draw_riser(*args)
+                if (player_floor_snapshot is not None and step_face is not None
+                        and args[:2] == step_center and args[2] == step_face[1]):
+                    self._restore_actor_over_riser(player_floor_snapshot, *args[:4])
             elif kind == "stairs":
                 self._draw_stair_block(*args)
             elif kind == "level_stair":
                 self._draw_level_stair(*args)
             elif kind == "item":
-                cx, cy = args
-                pygame.draw.polygon(self.screen, self.colors["item"],
-                                    [(cx + dx, cy + dy) for dx, dy in self.config["item_points"]])
+                cx, cy, name = args
+                photo = self._item_definitions.get(name, {}).get('photo')
+                if photo:
+                    if name not in self._item_images:
+                        path = Path(__file__).resolve().parent.parent / photo
+                        image = load_texture_sprite(path, first_frame_only=True)[0]
+                        size = tuple(max(1, round(value * self._zoom)) for value in self.config['item_size'])
+                        self._item_images[name] = pygame.transform.scale(image, size)
+                    image = self._item_images[name]
+                    self.screen.blit(image, image.get_rect(midbottom=(cx, cy)))
+                else:
+                    pygame.draw.polygon(self.screen, self.colors["item"],
+                                        [(cx + dx, cy + dy) for dx, dy in self.config["item_points"]])
+            elif kind == "defeated_enemy":
+                actor, cx, cy, z, pose = args
+                self._draw_actor(actor, cx, cy, pose=pose)
+                floor_snapshots.setdefault(z, []).append(
+                    self._marker_visibility_snapshot(cx, cy, include_shadow=True, pose=pose))
+            elif kind == "portal":
+                self._draw_village_portal(*args)
+            elif kind == "building":
+                image, rect, player_in_front = args
+                self._draw_building(image, rect, player_snapshot if player_in_front else None)
             else:
                 actor, cx, cy, z = args
                 if isinstance(actor, Player):
                     pose = self._battle_player_pose(battle, cx, cy, now_ms) if armed else None
                     self._draw_actor(actor, cx, cy, pose=pose)
                     player_snapshot = self._player_visibility_snapshot(cx, cy, pose=pose)
-                    floor_snapshots.setdefault(z, []).append(player_snapshot)
+                    floor_pose = pose
+                    if floor_pose is None and self.player_sprites is not None:
+                        sprites = self.player_sprites
+                        floor_pose = sprites.images[sprites.direction], sprites.rect(cx, cy)
+                    player_floor_snapshot = self._marker_visibility_snapshot(cx, cy, include_shadow=True, pose=floor_pose)
+                    heights = {z, *(animation.floor_restore_heights(stairs, now_ms) if valid_step else ())}
+                    for height in heights:
+                        floor_snapshots.setdefault(height, []).append(player_floor_snapshot)
                     if battle is not None:
                         self._hit_flash.draw_sparks(self.screen, (cx, cy), battle_ms, battle.player.last_hit_at)
                     continue
+                pose = None
                 if (enemy := enemies.get(actor)) is not None:
-                    color = self._hit_flash.color_at(self.colors['enemy'], battle_ms, enemy.last_hit_at)
-                    self._draw_actor(actor, cx, cy, color=color)
+                    phase = battle.phase(enemy)
+                    pose = self._enemy_sprites.battle_pose((cx, cy), enemy, battle_ms)
+                    self._draw_actor(actor, cx, cy, pose=pose)
                     evade_progress = self._evade_effect.progress(battle_ms, enemy.last_evade_at)
                     self._evade_effect.draw(self.screen, (cx, cy), evade_progress)
-                    phase = battle.phase(enemy)
                     label = f'{enemy.hp}/{enemy.max_hp}'
                     if evade_progress is not None:
                         label += ' Evade'
                     elif phase >= 0:
                         label += f' {PHASE_KEYS[phase].title()}'
                     text = self._actor_font.render(label, True, self.colors['hud'])
-                    self.screen.blit(text, text.get_rect(midbottom=(cx, cy + self.config['head_offset'][1]
-                                                                   - self.config['head_radius'])))
+                    image, rect = pose
+                    self.screen.blit(text, text.get_rect(midbottom=(cx, rect.top + image.get_bounding_rect().top)))
                 else:
-                    self._draw_actor(actor, cx, cy)
+                    if isinstance(actor, Enemy):
+                        pose = self._enemy_sprites.pose((cx, cy), (1, 0), -1, battle_ms, None,
+                                                      enemy_id=actor.enemy_id)
+                    elif isinstance(actor, Npc) and (sprites := self._npc_sprites.get(actor.npc_id)) is not None:
+                        motion = self._npc_motion.get(actor.npc_id)
+                        sprites.update(now_ms, motion is not None and motion.is_active(now_ms))
+                        pose = sprites.images[sprites.direction], sprites.rect(cx, cy)
+                    self._draw_actor(actor, cx, cy, pose=pose)
                 floor_snapshots.setdefault(z, []).append(
-                    self._marker_visibility_snapshot(cx, cy, include_shadow=True))
+                    self._marker_visibility_snapshot(cx, cy, include_shadow=True, pose=pose))
         self._draw_occluded_player(player_snapshot)
         if not show_hud:
             return
+        if battle is not None:
+            player_health = battle.player.hp, battle.player.max_hp
+        health_offset = self._draw_player_health(*player_health) if player_health is not None else 0
         keys = self.operate_settings
         key_name = pygame.key.name
         lines = [
             f"Player (x, y): {dungeon.player_position}  Height: {self.camera_height:.2f}",
             f"Move: {key_name(keys.move_up)}, {key_name(keys.move_down)}, "
             f"{key_name(keys.move_left)}, {key_name(keys.move_right)} / "
-            f"Quit: {key_name(keys.quit)} / Hold: repeat",
-            ("Sprite: Player    Gold: Item    Red: Enemy" if self.player_sprites is not None
-             else "Blue: Player    Gold: Item    Red: Enemy"),
+            f"Quit: {key_name(keys.quit)} / Hold: repeat"
+            + (f" / Menu: {menu_key}" if menu_key is not None else ''),
+            f"Gold: {player_gold}" if player_gold is not None else "Gold: Item",
             "Up: y-1    Down: y+1    Left: x-1    Right: x+1",
         ]
         if self.config["surface_debug"]["enabled"]:
             lines.append(self.config["surface_debug"]["legend"])
+        if portals:
+            lines.append("Step onto a doorway or glowing stone to change areas")
         if battle is not None:
             if step_keys:
                 lines.append(f"Hold {'/'.join(step_keys)} + direction: Turn / Double-tap: Step")
@@ -1356,12 +2460,12 @@ class DungeonRenderer:
             attack_hint = f'{battle_key}: Attack / React   ' if battle_key is not None else ''
             if attack_key is not None:
                 attack_hint += f'Hold {attack_key.upper()}: Strong   '
-            lines.append(f'HP: {battle.player.hp}/{battle.player.max_hp}   {status}   '
+            lines.append(f'{status}   '
                          f'{attack_hint}Counters: {battle.counter_count}')
         for index, line in enumerate(lines):
             font = self.font if index == 0 else self.small_font
             self.screen.blit(font.render(line, True, self.colors["hud"]),
-                             (self.config["hud"]["x"], self.config["hud"]["y"] +
+                             (self.config["hud"]["x"], self.config["hud"]["y"] + health_offset +
                               index * self.config["hud"]["line_spacing"]))
 
 
@@ -1400,11 +2504,7 @@ class OneHandedSwordAction:
         recovery_sink = attack_motion['recovery']['crouch_pixels']
         charge = (1, config['ready_lean_pixels'], charge_sink)
         strike = (config['step_frame'], config['step_lean_pixels'], 0)
-        self._poses = (upright, ready, charge, strike, (1, 0, recovery_sink))
-        self._drawn_poses = {
-            2: strike,
-            3: (*strike[:2], recovery_sink),
-        }
+        self._poses = (upright, ready, charge, strike, (config['step_frame'], 0, recovery_sink))
         self._lowered_poses = tuple((1, 0, depth) for depth in lowered_sinks)
         directional = config['direction_tuning']
         self._direction_tuning = {
@@ -1479,16 +2579,11 @@ class OneHandedSwordAction:
                 pose_phase = -1
             swing_progress = max(0, min(1, (progress - self.plant_fraction)
                                         / (self._swing_end - self.plant_fraction)))
-        strike = self.config['drawn_strikes'].get(direction)
-        uses_drawn_strike = (lowered_sink is None and phase in (2, 3) and strike is not None
-                             and direction not in self._manual_arm_behind_body)
-        if uses_drawn_strike:
-            frame, lean, sink = self._drawn_poses[phase]
-        elif lowered_sink is not None:
+        if lowered_sink is not None:
             frame, lean, sink = (1, 0, lowered_sink)
         else:
             frame, lean, sink = self._poses[pose_phase + 1]
-        pose = direction, frame, lean, sink, uses_drawn_strike
+        pose = direction, frame, lean, sink, False
         image = self._bodies[pose]
 
         tilt = self._body_tilt.get(direction, 0) if phase in (2, 3) and lowered_sink is None else 0
@@ -1504,8 +2599,6 @@ class OneHandedSwordAction:
             image.set_alpha(opacity)
         sword_behind_body = self._manual_arm_behind_body.get(direction, direction in self.config['arm_behind_body'])
         arm_behind_body = sword_behind_body
-        if uses_drawn_strike:
-            arm_behind_body = strike['arm_behind_body']
         arm, shoulder, grip, angle = self._weapon_pose(origin, pose, phase, swing_progress, opacity, weak=weak)
         sword_layer = self._direction_tuning[direction]['sword_layer']
         if sword_layer == 'bottom':
@@ -1536,22 +2629,12 @@ class OneHandedSwordAction:
 
         @cache
         def compose(frame: str, layers: tuple[str, ...], flipped: bool,
-                    arm_rotation: tuple[str, ScreenPoint, float] | None = None) -> pygame.Surface:
+                    arm_rotation: tuple[str, ScreenPoint, float] | None = None,
+                    leg_frame: str | None = None, leg_offset_y: int = 0) -> pygame.Surface:
             image = PlayerSprites._compose_layered_frame(
                 parts, frame, self._canvas, draw_order=layers, arm_rotation=arm_rotation,
+                leg_frame=leg_frame, leg_offset_y=leg_offset_y,
             )
-            image = pygame.transform.scale(image, self._size)
-            return pygame.transform.flip(image, True, False) if flipped else image
-
-        @cache
-        def load_drawn(filename: str) -> pygame.Surface:
-            path = Path(__file__).resolve().parent.parent / filename
-            image = pygame.image.load(str(path))
-            if image.get_size() != self._canvas:
-                raise ValueError(f'攻撃絵のキャンバス寸法が一致しません: {path}')
-            return image
-
-        def place_drawn(image: pygame.Surface, flipped: bool) -> pygame.Surface:
             image = pygame.transform.scale(image, self._size)
             return pygame.transform.flip(image, True, False) if flipped else image
 
@@ -1577,46 +2660,24 @@ class OneHandedSwordAction:
                     hand.x = self._size[0] - 1 - hand.x
                 order = parts['draw_order_by_folder'][folder]
                 self._manual_arm_behind_body[direction] = order.index(arm_part) < order.index('body')
-            drawn_strike = config['drawn_strikes'].get(direction)
-            if drawn_strike is not None:
-                leg_frame = drawn_strike['legs']
-                leg_folder, _ = leg_frame.rsplit('/', 1)
-                leg_order = tuple(part for part in parts['draw_order_by_folder'][leg_folder]
-                                  if part in parts['leg_parts'])
-                legs = PlayerSprites._compose_layered_frame(parts, leg_frame, self._canvas, draw_order=leg_order)
-                assembled = pygame.Surface(self._canvas, pygame.SRCALPHA)
-                assembled.blit(legs, (0, drawn_strike['legs_offset_y']))
-                upper = load_drawn(drawn_strike['image'])
-                if 'body_tint' in parts:
-                    upper = upper.copy()
-                    CharacterAppearance.tint_body(upper, parts['body_tint'])
-                assembled.blit(upper, (0, 0))
-                image = place_drawn(assembled, drawn_strike['flip'])
-                arm_image = place_drawn(load_drawn(drawn_strike['arm']), drawn_strike['flip'])
-                drawn_shoulder = self._attachment_point(drawn_strike['shoulder'])
-                grip = self._attachment_point(drawn_strike['hand']) - drawn_shoulder
-                drawn_arm = pygame.Surface((2 * radius, 2 * radius), pygame.SRCALPHA)
-                drawn_arm.blit(arm_image, (radius - drawn_shoulder.x, radius - drawn_shoulder.y))
-                for number, lean, sink in dict.fromkeys(self._drawn_poses.values()):
-                    body = image
-                    if sink:
-                        body = WaistSinkEffect.apply(body, self._waist_y, self._anchor[1], sink)
-                    pose = direction, number, lean, sink, True
-                    bodies[pose] = body
-                    arms[pose] = (drawn_arm, drawn_shoulder + (0, sink), grip)
             for number, lean, sink in dict.fromkeys((*self._poses, *self._lowered_poses)):
-                frame = parts['frames']['walk'][source][number - 1]
-                folder, _ = frame.rsplit('/', 1)
+                walk_frames = parts['frames']['walk'][source]
+                folder = walk_frames[0].rsplit('/', 1)[0]
+                frame = walk_frames[number - 1] if number <= len(walk_frames) else f'{folder}/{number:02}'
                 draw_order = parts['draw_order_by_folder'].get(folder, parts['draw_order'])
                 body_order = tuple(part for part in draw_order if part != arm_part)
                 rotation = None
                 if lean and free_arm is not None:
                     rotation = (free_arm['part'], tuple(free_arm['shoulder']), free_arm['degrees'])
-                body = compose(frame, body_order, flipped, rotation)
+                legs = config['attack_leg_frames'].get(direction) if number == config['step_frame'] else None
+                body = compose(frame, body_order, flipped, rotation,
+                               legs['frame'] if legs else None, legs['offset_y'] if legs else 0)
                 arm = None
                 if arm_part is not None:
                     arm_number = config['arm_frame_overrides'].get(direction, number)
-                    arm_frame = parts['frames']['walk'][source][arm_number - 1]
+                    if arm_number > len(walk_frames):
+                        arm_number = 2
+                    arm_frame = walk_frames[arm_number - 1]
                     arm_image = compose(arm_frame, (arm_part,), flipped)
                     if manual_part is not None and not arm_image.get_bounding_rect():
                         arm_image = compose(parts['frames']['walk'][source][0], (arm_part,), flipped)
@@ -1703,7 +2764,7 @@ class OneHandedSwordAction:
         if direction in config['left_facing']:
             angle = 180 - angle
             arm_angle = -arm_angle
-        if pose[-1] or (phase in (2, 3) and direction in self._manual_arm_behind_body):
+        if phase in (2, 3):
             drawn_angles = attack['drawn_arm_angles_degrees']
             arm_angle = (self._swing_angle(*drawn_angles, progress)
                          if phase == 2 and config['animate_swing'] else drawn_angles[phase - 1])
@@ -1870,6 +2931,7 @@ class BattleRenderer:
         self._attack_step = AttackStepAction(self.config['attack_step_tiles'])
         self._evade_effect = EvadeEffect(self.config['evade_effect'])
         self._hit_flash = HitFlashEffect(self.config['hit_flash'])
+        self._enemy_sprites = EnemySprites(settings['enemy_sprite'], self._hit_flash, self._attack_step)
         parts, sword = battle_sprite_assets(settings)
         self._player_sprite = BattlePlayerSprite(settings, player, parts, sword, self._hit_flash, self._evade_effect)
         self._weapon_action = self._player_sprite.weapon_action
@@ -1909,12 +2971,17 @@ class BattleRenderer:
     def _actor_position(self, battle: BattleSession, actor: BattleActor) -> DrawPosition:
         position = (self._player_move_position(battle, actor) if actor is battle.player
                     else battle.enemy_draw_position(actor))
+        if actor is not battle.player and actor.hp <= 0:
+            return position
         action, direction = BattlePlayerSprite.visual_action(battle, actor)
         weapon = self._weapon_action if actor is battle.player else None
         plant_fraction = weapon.plant_fraction if weapon is not None else 1
-        retreat_ms = battle.retreat_ms if action is not None and action.reaction == 'retaliate' else 0
-        position = self._attack_step.position(position, direction, action, battle.visual_time_ms,
-                                              plant_fraction=plant_fraction, retreat_ms=retreat_ms)
+        attack_position = None if actor is battle.player else self._enemy_sprites.attack_position(
+            position, actor, battle.visual_time_ms, battle.retreat_ms)
+        if attack_position is None:
+            attack_position = self._attack_step.position(position, direction, action, battle.visual_time_ms,
+                                                         plant_fraction=plant_fraction)
+        position = attack_position
         if actor is battle.player and actor.hp > 0 and battle.evades_in_place:
             progress = self._evade_effect.progress(battle.visual_time_ms, battle.last_evade_at,
                                                    peak_delay_ms=battle.evade_peak_delay_ms)
@@ -1943,6 +3010,11 @@ class BattleRenderer:
                     *, position: DrawPosition | None = None) -> None:
         c = self.config
         cx, cy = self.map_to_screen(self._actor_position(battle, actor) if position is None else position)
+        if actor is not battle.player and actor.hp <= 0:
+            pose = self._enemy_sprites.defeat_pose((cx, cy), actor, battle.visual_time_ms)
+            if pose is not None:
+                self.screen.blit(*pose)
+            return
         phase = battle.reaction_phase(actor) if actor is not battle.player else -1
         alive = actor.hp > 0
         color = c['player'] if actor is battle.player else c['enemy']
@@ -1964,13 +3036,15 @@ class BattleRenderer:
                 self._draw_player_sprite(battle, surface.get_rect().center, target=surface)
                 tinted = self._hit_flash.tint(surface)
                 self.screen.blit(tinted, tinted.get_rect(center=(cx, cy)))
+        elif alive:
+            self._evade_effect.draw(self.screen, (cx, cy),
+                                    self._evade_effect.progress(battle.visual_time_ms, actor.last_evade_at))
+            image, rect = self._enemy_sprites.battle_pose((cx, cy), actor, battle.visual_time_ms)
+            self.screen.blit(image, rect)
         else:
             body_color = self._hit_flash.color_at(color, battle.visual_time_ms, actor.last_hit_at)
             hit = self._hit_flash.is_active(battle.visual_time_ms, actor.last_hit_at)
             self._draw_battle_marker((cx, cy), actor.direction, body_color, phase_color, hit)
-            if alive and actor is not battle.player:
-                self._evade_effect.draw(self.screen, (cx, cy),
-                                        self._evade_effect.progress(battle.visual_time_ms, actor.last_evade_at))
         if actor is battle.player:
             self._hit_flash.draw_sparks(self.screen, (cx, cy), battle.visual_time_ms, actor.last_hit_at)
         if target is actor and alive:
@@ -1979,6 +3053,8 @@ class BattleRenderer:
         label = ('P ' if actor is battle.player else f'{actor.actor_id} ') + state
         badge = self.small_font.render(label, True, phase_color)
         label_offset = self._player_sprite.anchor[1] + badge.get_height() if show_sprite else radius * 3
+        if alive and not show_sprite:
+            label_offset = cy - rect.top - image.get_bounding_rect().top + badge.get_height()
         self.screen.blit(badge, (cx - badge.get_width() // 2, cy - label_offset))
 
     def _draw_battle_marker(self, position: ScreenPoint, direction: Direction, body_color: Color,

@@ -827,7 +827,7 @@ pytestの収集ケース数 1件。
 | `game/value/dungeon_patterns.yml` | `patterns` | `flat_maze`、`elevated_maze`、`open_plaza`、`terraces`、`sky_walkways`、`islands_and_bridges`、`obstacle_hall`、`narrow_labyrinth` | [21行](../game/value/dungeon_patterns.yml#L21) |
 | `game/value/operate.yml` | `bindings` | `move_up`、`move_down`、`move_left`、`move_right`、`quit` | [1行](../game/value/operate.yml#L1) |
 | `game/value/operate.yml` | `battle` | `reaction`、`slower`、`faster`、`restart`、`scenes`、`attack_tap_ms` | [7行](../game/value/operate.yml#L7) |
-| `game/value/player.yml` | `walk` | `duration_ms`、`preview_duration_ms`、`breathing` | [1行](../game/value/player.yml#L1) |
+| `game/value/player.yml` | `walk` | `duration_ms`、`breathing` | [1行](../game/value/player.yml#L1) |
 | `game/value/player.yml` | `idle` | `breathing` | [10行](../game/value/player.yml#L10) |
 | `game/value/player.yml` | `attack` | `prepare`、`charge`、`strike`、`recovery` | [15行](../game/value/player.yml#L15) |
 | `game/value/renderer.yml` | `tile_width` | — | [1行](../game/value/renderer.yml#L1) |

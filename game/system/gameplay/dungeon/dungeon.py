@@ -12,6 +12,28 @@ class Tile(IntEnum):
     WALL = 1
     VOID = 2
 
+    @property
+    def minimum_elevation(self) -> int | None:
+        """半マス単位の下限。None は下限なし。"""
+        return None if self == Tile.VOID else 0
+
+    def clamp_elevation(self, half_steps: int) -> int:
+        """地形に設定できる高さへ丸める。壁の高さは隣接する床で決まる。"""
+        if self == Tile.WALL:
+            return 0
+        minimum = self.minimum_elevation
+        return half_steps if minimum is None else max(minimum, half_steps)
+
+
+# 頂点は投影後の上・右・下・左の順。三角形の名前は尖った側。
+OVERLAY_SHAPES = {
+    'full': (0, 1, 2, 3),
+    'up': (3, 0, 1),
+    'right': (0, 1, 2),
+    'down': (1, 2, 3),
+    'left': (2, 3, 0),
+}
+
 
 @dataclass(frozen=True, eq=False)
 class Player:
@@ -21,11 +43,41 @@ class Player:
 @dataclass(frozen=True, eq=False)
 class Enemy:
     name: str = "Enemy"
+    enemy_id: str | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class Npc:
+    npc_id: str
 
 
 @dataclass(frozen=True, eq=False)
 class Item:
     name: str = "Item"
+    placement_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Building:
+    sprite: str
+    origin: tuple[int, int]
+    size: tuple[int, int]
+    anchor_tile: tuple[int, int]
+    anchor_uv: tuple[float, float]
+    width_tiles: float
+    rotation_degrees: float = 0
+    decorations: tuple[tuple[str, tuple[float, float]], ...] = ()
+    flip_x: bool = False
+    flip_y: bool = False
+    grid_aligned: bool = False
+
+
+@dataclass(frozen=True)
+class MapObject:
+    """マップの1マスに立てて置く飾り。素材は`assets/texture/exterior`からの相対パス。"""
+    sprite: str
+    position: tuple[int, int]
+    flip_x: bool = False  # 左右反転。1枚絵のため向きは正面と反対面の2通り
 
 
 @dataclass(frozen=True)
@@ -37,6 +89,7 @@ class MoveResult:
     # 階層移動階段へ到達したイベント。実際の階層切り替えはmain側で行う。
     level_stair: "LevelStair | None" = None
     additional_items: tuple[Item, ...] = ()
+    item_positions: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -44,6 +97,15 @@ class StairBlock:
     """1マスの高さを接続する専用ブロック。床の半段とは別の地形情報。"""
     base_height: int
     up_direction: tuple[int, int]
+    texture: str | None = None
+
+
+@dataclass(frozen=True)
+class BuildingFoundation:
+    """建物占有範囲内の基礎と、地形からの高さの差。"""
+    kind: str
+    height: int
+    up_direction: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -67,7 +129,7 @@ class Dungeon:
         self._width = width
         self._height = height
         self._terrain = [[Tile.FLOOR for _ in range(width)] for _ in range(height)]
-        self._actors: list[list[Player | Enemy | None]] = [
+        self._actors: list[list[Player | Enemy | Npc | None]] = [
             [None for _ in range(width)] for _ in range(height)
         ]
         self._items: list[list[Item | None]] = [
@@ -76,6 +138,22 @@ class Dungeon:
         self._player: Player | None = None
         # 1は0.5マス。整数のハーフブロック数で高さを管理する。
         self._floor_kinds = [["floor" for _ in range(width)] for _ in range(height)]
+        self._floor_textures: dict[tuple[int, int], str] = {}
+        self._elevation_textures: dict[tuple[int, int], str] = {}
+        self._wall_textures: dict[tuple[int, int], str] = {}
+        self.pillar_texture: str | None = None
+        self.level_wall_tops = False
+        self.floor_brightness_by_elevation: dict[int, float] = {}
+        self.show_floor_grid = True
+        self.allow_half_tile_steps = False
+        self.void_color: tuple[int, int, int] | None = None
+        self.void_styles: dict[tuple[int, int], str] = {}
+        self.surface_overlays: dict[tuple[int, int], tuple[str | tuple[str, ...], int, int, str]] = {}
+        self._buildings: list[Building] = []
+        self._building_cells: set[tuple[int, int]] = set()
+        self._building_entrances: set[tuple[int, int]] = set()
+        self.building_foundations: dict[tuple[int, int], BuildingFoundation] = {}
+        self._objects: dict[tuple[int, int], MapObject] = {}
         self._support_depths = [[0 for _ in range(width)] for _ in range(height)]
         self._elevations = [[0 for _ in range(width)] for _ in range(height)]
         self._stair_blocks: list[list[StairBlock | None]] = [[None for _ in range(width)] for _ in range(height)]
@@ -84,6 +162,73 @@ class Dungeon:
     @property
     def width(self) -> int:
         return self._width
+
+    @property
+    def buildings(self) -> tuple[Building, ...]:
+        return tuple(self._buildings)
+
+    def place_building(self, building: Building) -> set[tuple[int, int]]:
+        left, top = building.origin
+        width, height = building.size
+        cells = {(x, y) for y in range(top, top + height) for x in range(left, left + width)}
+        if not cells or cells & self._building_cells:
+            raise ValueError('建物の範囲が空か、別の建物と重複しています')
+        for x, y in cells:
+            if (not self.in_bounds(x, y) or self._terrain[y][x] != Tile.FLOOR
+                    or self._stair_blocks[y][x] is not None):
+                raise ValueError('建物はマップ範囲内の階段がない床に配置してください')
+        self._buildings.append(building)
+        self._building_cells.update(cells)
+        return cells
+
+    @property
+    def map_objects(self) -> tuple[MapObject, ...]:
+        return tuple(self._objects.values())
+
+    def place_object(self, obj: MapObject) -> None:
+        """立てて置く飾りを床1マスへ置く。置いたマスは通行できない。"""
+        x, y = obj.position
+        if not self.in_bounds(x, y) or self._terrain[y][x] != Tile.FLOOR or self._stair_blocks[y][x] is not None:
+            raise ValueError('オブジェクトはマップ範囲内の階段がない床に配置してください')
+        if obj.position in self._objects or obj.position in self._building_cells:
+            raise ValueError('オブジェクトは別のオブジェクトや建物と重ねられません')
+        self._objects[obj.position] = obj
+
+    def open_building_entrance(self, point: tuple[int, int]) -> None:
+        """建物内の入口だけ、外の床から歩けるようにする。"""
+        if point not in self._building_cells:
+            return
+        foundation = self.building_foundations.get(point)
+        if foundation is not None and foundation.kind == 'normal':
+            raise ValueError(f'Building portal at {point} needs a walkable foundation.')
+        self._building_entrances.add(point)
+        if not any(neighbor not in self._building_cells for neighbor in self.reachable_from(point)):
+            self._building_entrances.remove(point)
+            raise ValueError(f'Building portal at {point} needs a walkable tile outside the building.')
+
+    def _building_blocks(self, point: tuple[int, int]) -> bool:
+        foundation = self.building_foundations.get(point)
+        return point in self._objects or (foundation is not None and foundation.kind == 'normal')
+
+    def set_building_foundation(self, x: int, y: int, kind: str, height: int,
+                                up_direction: tuple[int, int] | None = None) -> None:
+        """建物内に基礎を置き、歩行面は既存の地形と階段で管理する。"""
+        if (x, y) not in self._building_cells or (x, y) in self.building_foundations:
+            raise ValueError('基礎は建物内の重複しないマスに置いてください')
+        if kind not in ('normal', 'entrance', 'stair') or type(height) is not int or height < 0:
+            raise ValueError('基礎の種類または高さが不正です')
+        if self._stair_blocks[y][x] is not None:
+            raise ValueError('地形の階段と基礎は重ねられません')
+        level = self._elevations[y][x] + height
+        if kind == 'stair':
+            if level % 2 or up_direction not in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                raise ValueError('基礎階段の下端は整数標高、方向は上下左右で指定してください')
+            self.set_stair_block(x, y, level // 2, up_direction)
+        else:
+            if up_direction is not None:
+                raise ValueError('階段以外の基礎に方向は指定できません')
+            self.set_elevation(x, y, level)
+        self.building_foundations[x, y] = BuildingFoundation(kind, height, up_direction)
 
     @property
     def height(self) -> int:
@@ -96,6 +241,36 @@ class Dungeon:
     @property
     def floor_kinds(self) -> list[list[str]]:
         return [row[:] for row in self._floor_kinds]
+
+    @property
+    def floor_textures(self) -> dict[tuple[int, int], str]:
+        return self._floor_textures.copy()
+
+    def set_floor_texture(self, x: int, y: int, texture: str) -> None:
+        self._check_bounds(x, y)
+        if self._terrain[y][x] != Tile.FLOOR or self._stair_blocks[y][x] is not None:
+            raise ValueError("テクスチャは床に設定してください")
+        self._floor_textures[x, y] = texture
+
+    @property
+    def elevation_textures(self) -> dict[tuple[int, int], str]:
+        return self._elevation_textures.copy()
+
+    def set_elevation_texture(self, x: int, y: int, texture: str) -> None:
+        self._check_bounds(x, y)
+        if self._terrain[y][x] != Tile.FLOOR or self._stair_blocks[y][x] is not None:
+            raise ValueError('段差の側面画像は階段以外の床に設定してください')
+        self._elevation_textures[x, y] = texture
+
+    @property
+    def wall_textures(self) -> dict[tuple[int, int], str]:
+        return self._wall_textures.copy()
+
+    def set_wall_texture(self, x: int, y: int, texture: str) -> None:
+        self._check_bounds(x, y)
+        if self._terrain[y][x] != Tile.WALL:
+            raise ValueError("壁のテクスチャは壁に設定してください")
+        self._wall_textures[x, y] = texture
 
     @property
     def support_depths(self) -> list[list[int]]:
@@ -115,7 +290,7 @@ class Dungeon:
         self._floor_kinds[y][x] = kind
 
     @property
-    def actors(self) -> list[list[Player | Enemy | None]]:
+    def actors(self) -> list[list[Player | Enemy | Npc | None]]:
         return [row[:] for row in self._actors]
 
     @property
@@ -140,19 +315,23 @@ class Dungeon:
 
     def set_elevation(self, x: int, y: int, half_steps: int) -> None:
         self._check_bounds(x, y)
-        if self._terrain[y][x] != Tile.FLOOR:
-            raise ValueError("高さは床に設定してください")
-        if type(half_steps) is not int or half_steps < 0:
-            raise ValueError("高さは0以上の整数（0.5マス単位）にしてください")
+        tile = self._terrain[y][x]
+        if tile == Tile.WALL:
+            raise ValueError("高さは床または空白マスに設定してください")
+        if type(half_steps) is not int or tile.clamp_elevation(half_steps) != half_steps:
+            raise ValueError("高さは0.5マス単位の整数で指定し、床は0以上にしてください")
         if self._actors[y][x] is not None or self._items[y][x] is not None:
             raise ValueError("高さは配置前に設定してください")
         self._elevations[y][x], self._stair_blocks[y][x] = half_steps, None
 
-    def set_stair_block(self, x: int, y: int, base_height: int, up_direction: tuple[int, int]) -> None:
+    def set_stair_block(self, x: int, y: int, base_height: int, up_direction: tuple[int, int],
+                        *, texture: str | None = None) -> None:
         if type(base_height) is not int or base_height < 0 or up_direction not in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             raise ValueError("階段の下端は0以上の整数標高、上り方向は上下左右で指定してください")
         self.set_elevation(x, y, base_height * 2 + 1)
-        self._stair_blocks[y][x] = StairBlock(base_height, up_direction)
+        self._elevation_textures.pop((x, y), None)
+        self._floor_textures.pop((x, y), None)
+        self._stair_blocks[y][x] = StairBlock(base_height, up_direction, texture)
 
     def set_level_stair(self, x: int, y: int, direction: tuple[int, int], visible_treads: int) -> None:
         """階層移動階段の開口部を床へ設定する。"""
@@ -198,10 +377,17 @@ class Dungeon:
             return False
         if self._terrain[y][x] != Tile.FLOOR or self._terrain[ny][nx] != Tile.FLOOR:
             return False
+        if self._building_blocks((x, y)) or self._building_blocks((nx, ny)):
+            return False
         dx, dy = nx - x, ny - y
         source = self.edge_height(x, y, dx, dy)
         target = self.edge_height(nx, ny, -dx, -dy)
-        return source is not None and target is not None and source == target
+        if source is None or target is None:
+            return False
+        if source == target:
+            return True
+        return (self.allow_half_tile_steps and abs(source - target) == 0.5
+                and self._stair_blocks[y][x] is None and self._stair_blocks[ny][nx] is None)
 
     def reachable_from(self, start: tuple[int, int]) -> set[tuple[int, int]]:
         """配置物を除いた、階段・段差ルール上の到達範囲。"""
@@ -223,7 +409,7 @@ class Dungeon:
         if not self.in_bounds(x, y):
             raise ValueError(f"マップの範囲外です: {(x, y)}")
 
-    def position_of(self, entity: Player | Enemy | Item) -> tuple[int, int]:
+    def position_of(self, entity: Player | Enemy | Npc | Item) -> tuple[int, int]:
         grid = self._items if isinstance(entity, Item) else self._actors
         for y, row in enumerate(grid):
             for x, occupant in enumerate(row):
@@ -242,17 +428,23 @@ class Dungeon:
             self._actors[y][x] is not None or self._items[y][x] is not None
         ):
             raise ValueError("配置物のあるマスを壁・空白にはできません")
+        if tile == Tile.FLOOR and self._terrain[y][x] == Tile.VOID:
+            self._elevations[y][x] = 0
         self._terrain[y][x] = tile
+        if tile != Tile.WALL:
+            self._wall_textures.pop((x, y), None)
         if tile != Tile.FLOOR:
+            self._floor_textures.pop((x, y), None)
+            self._elevation_textures.pop((x, y), None)
             self._elevations[y][x], self._stair_blocks[y][x] = 0, None
             self._level_stairs[y][x] = None
             self._support_depths[y][x] = 0
 
-    def place(self, entity: Player | Enemy | Item, x: int, y: int) -> None:
-        if not isinstance(entity, (Player, Enemy, Item)):
-            raise TypeError("Player・Enemy・Itemを指定してください")
+    def place(self, entity: Player | Enemy | Npc | Item, x: int, y: int) -> None:
+        if not isinstance(entity, (Player, Enemy, Npc, Item)):
+            raise TypeError("Player・Enemy・Npc・Itemを指定してください")
         self._check_bounds(x, y)
-        if self._terrain[y][x] != Tile.FLOOR:
+        if self._terrain[y][x] != Tile.FLOOR or self._building_blocks((x, y)):
             raise ValueError("床の上に配置してください")
         grid = self._items if isinstance(entity, Item) else self._actors
         if any(occupant is entity for row in grid for occupant in row):
@@ -270,14 +462,14 @@ class Dungeon:
             raise ValueError("先にプレイヤーを配置してください")
         return self.move_actor(self._player, dx, dy)
 
-    def move_actor(self, actor: Player | Enemy, dx: int, dy: int) -> MoveResult:
+    def move_actor(self, actor: Player | Enemy | Npc, dx: int, dy: int) -> MoveResult:
         """上下左右に1マス移動。失敗した場合は配列を変更しない。
 
         プレイヤーがアイテムに到達したら配列から取り除き、結果に返す。
         敵とは同じマスに入れない。戦闘処理は今後追加する。
         """
-        if not isinstance(actor, (Player, Enemy)):
-            raise TypeError("移動できるのはPlayer・Enemyだけです")
+        if not isinstance(actor, (Player, Enemy, Npc)):
+            raise TypeError("移動できるのはPlayer・Enemy・Npcだけです")
         if (dx, dy) not in ((0, -1), (0, 1), (-1, 0), (1, 0)):
             raise ValueError("移動は上下左右の1マスを指定してください")
         x, y = self.position_of(actor)
@@ -297,12 +489,13 @@ class Dungeon:
             item = self._items[ny][nx]
             self._items[ny][nx] = None
         level_stair = self._level_stairs[ny][nx] if isinstance(actor, Player) else None
-        return MoveResult(True, "level_stair" if level_stair is not None else "moved", item, level_stair)
+        return MoveResult(True, "level_stair" if level_stair is not None else "moved", item, level_stair,
+                          item_positions=((nx, ny),) if item is not None else ())
 
-    def remove_actor(self, actor: Player | Enemy) -> None:
+    def remove_actor(self, actor: Player | Enemy | Npc) -> None:
         """配置物をマスから取り除く。"""
-        if not isinstance(actor, (Player, Enemy)):
-            raise TypeError("取り除けるのはPlayer・Enemyだけです")
+        if not isinstance(actor, (Player, Enemy, Npc)):
+            raise TypeError("取り除けるのはPlayer・Enemy・Npcだけです")
         x, y = self.position_of(actor)
         self._actors[y][x] = None
         if actor is self._player:
