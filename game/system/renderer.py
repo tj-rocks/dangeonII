@@ -2536,6 +2536,11 @@ class OneHandedSwordAction:
                 raise ValueError('盾のhand_anchorsは全方向の座標を指定してください')
             self._shield_anchors = {direction: self._attachment_point(point)
                                     for direction, point in anchors.items()}
+            views = shield['perspective']
+            if not isinstance(views, dict) or set(views) != set(parts['direction_map']):
+                raise ValueError('盾のperspectiveは全方向を指定してください')
+            self._shield_views = {direction: self._make_shield_view(self._shield_image, shield['grip'], view)
+                                  for direction, view in views.items()}
         slash = config['slash_effect']
         self._slash_effect = SlashEffect(slash) if slash['enabled'] else None
         self._walk_grips = self._load_walk_grips(parts, walk_offsets)
@@ -2573,13 +2578,13 @@ class OneHandedSwordAction:
                   body: pygame.Surface) -> None:
         grip, angle = self._walk_grips[direction][frame_index]
         grip = pygame.Vector2(origin) + grip
+        self._draw_shield(target, origin, direction, 255)
         if self._direction_tuning[direction]['sword_layer'] == 'bottom':
             self._draw_sword(target, grip, direction, angle, 255)
             target.blit(body, origin)
         else:
             target.blit(body, origin)
             self._draw_sword(target, grip, direction, angle, 255)
-        self._draw_shield(target, origin, direction, 255)
 
     def _manual_arm_part(self, direction: str, flipped: bool) -> str | None:
         """画面から見た持ち手を、反転前の素材の腕へ変換する。"""
@@ -2622,6 +2627,7 @@ class OneHandedSwordAction:
         arm_behind_body = sword_behind_body
         arm, shoulder, grip, angle = self._weapon_pose(origin, pose, phase, swing_progress, opacity, weak=weak)
         sword_layer = self._direction_tuning[direction]['sword_layer']
+        self._draw_shield(destination, origin, direction, opacity, sink=sink)
         if sword_layer == 'bottom':
             self._draw_sword(destination, grip, direction, angle, opacity)
         if arm is not None and arm_behind_body:
@@ -2634,7 +2640,6 @@ class OneHandedSwordAction:
             destination.blit(arm, arm.get_rect(center=shoulder))
         if sword_layer == 'top' or (sword_layer == 'auto' and not sword_behind_body):
             self._draw_sword(destination, grip, direction, angle, opacity)
-        self._draw_shield(destination, origin, direction, opacity, sink=sink)
         if self._slash_effect is not None and phase == 2 and not weak and strike_duration_ms > 0:
             elapsed = (progress - self.plant_fraction) * strike_duration_ms
             self._slash_effect.draw(destination, grip, elapsed,
@@ -2763,14 +2768,46 @@ class OneHandedSwordAction:
         result.blit(image, (radius - grip[0], radius - grip[1]))
         return result
 
+    # 盾perspectiveの許容範囲: 0 < width_scale <= 1、|shear| <= 1（1pxの高さあたり最大1pxの横ずれ）。
+    SHIELD_MAX_ABS_SHEAR = 1.0
+
+    @staticmethod
+    def _make_shield_view(image, grip, view):
+        """正面の盾を横幅縮小・斜め傾き・鏡映し、変換後の持ち手座標とともに返す。"""
+        scale, shear, mirror = view['width_scale'], view['shear'], view['mirror']
+        limit = OneHandedSwordAction.SHIELD_MAX_ABS_SHEAR
+        if (not isinstance(scale, (int, float)) or isinstance(scale, bool)
+                or not isfinite(scale) or not 0 < scale <= 1
+                or not isinstance(shear, (int, float)) or isinstance(shear, bool)
+                or not isfinite(shear) or not -limit <= shear <= limit
+                or type(mirror) is not bool):
+            raise ValueError(f'盾のperspectiveはwidth_scale(有限・0より大きく1以下)・'
+                             f'shear(有限・絶対値{limit}以下)・mirror(真偽値)を指定してください')
+        width, height = image.get_size()
+        new_width = max(1, round(width * scale))
+        scaled = pygame.transform.scale(image, (new_width, height))
+        grip_x = min(new_width - 1, round(grip[0] * scale))
+        grip_y = grip[1]
+        shifts = [round(shear * (row - grip_y)) for row in range(height)]
+        left = -min(0, min(shifts))
+        result = pygame.Surface((new_width + left + max(0, max(shifts)), height), pygame.SRCALPHA)
+        for row, shift in enumerate(shifts):
+            result.blit(scaled, (left + shift, row), (0, row, new_width, 1))
+        grip_x += left
+        if mirror:
+            result = pygame.transform.flip(result, True, False)
+            grip_x = result.get_width() - 1 - grip_x
+        return result, (grip_x, grip_y)
+
     def _draw_shield(self, target, origin, direction, opacity, *, sink=0):
         if self._shield_image is None:
             return
-        grip = self.config['equipment_shield']['grip']
+        image, grip = self._shield_views[direction]
         anchor = self._shield_anchors[direction]
         point = (round(origin[0] + anchor.x), round(origin[1] + anchor.y + sink))
-        image = self._shield_image.copy()
-        image.set_alpha(opacity)
+        if opacity != 255:
+            image = image.copy()
+            image.set_alpha(opacity)
         target.blit(image, (point[0] - grip[0], point[1] - grip[1]))
 
     @staticmethod

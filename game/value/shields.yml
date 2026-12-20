@@ -12,4 +12,18 @@ training_shield:
     SW: [14, 78]
     W: [14, 78]
     NW: [14, 88]
+  # 正面の盾画像をクォータービュー向けに実行時変換する（起動時に1回だけ）。
+  # width_scale: 横幅の縮小率(有限、0より大きく1以下) / shear: 持ち手の行を基準にした斜め傾き(1pxの高さ
+  # あたりの横ずれpx、正で下側ほど右、有限かつ -1〜1) / mirror: 傾き込みで左右反転。
+  # NaN・無限大や範囲外の値は起動時にエラー。持ち手は変換後も hand_anchors の位置に保つ。
+  # 左右対称のペア(SE/SW、NE/NW)は同じwidth_scale・shearにし、西側だけmirror: trueにする。
+  perspective:
+    N: {width_scale: 0.85, shear: 0.12, mirror: true}
+    NE: {width_scale: 0.7, shear: 0.2, mirror: false}
+    E: {width_scale: 0.5, shear: 0.25, mirror: false}
+    SE: {width_scale: 0.7, shear: -0.2, mirror: false}
+    S: {width_scale: 0.85, shear: -0.12, mirror: false}
+    SW: {width_scale: 0.7, shear: -0.2, mirror: true}
+    W: {width_scale: 0.5, shear: 0.25, mirror: true}
+    NW: {width_scale: 0.7, shear: 0.2, mirror: true}
   defense_percent: 10
