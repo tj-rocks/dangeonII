@@ -86,3 +86,21 @@ def test_weapon_image_uses_configured_grip(tmp_path):
     center = result.get_width() // 2
     assert result.get_at((center, center))[:3] == (255, 0, 0)
     assert result.get_at((center - 3, center)).a == 0
+
+
+def test_shield_uses_own_directional_anchors():
+    pygame.init()
+    screen = pygame.display.set_mode((960, 600))
+    renderer = DungeonRenderer(screen)
+    renderer.shield_id = 'training_shield'
+    renderer._battle_player_pose(None, 400, 300, 0)
+    action = renderer._battle_player_sprite.weapon_action
+    right = pygame.Surface((200, 200), pygame.SRCALPHA)
+    left = pygame.Surface((200, 200), pygame.SRCALPHA)
+    action._draw_shield(right, (50, 50), 'SE', 255)
+    action._draw_shield(left, (50, 50), 'NW', 255)
+    assert right.get_bounding_rect().centerx > left.get_bounding_rect().centerx
+    assert right.get_bounding_rect().centery < left.get_bounding_rect().centery
+    moved = pygame.Surface((200, 200), pygame.SRCALPHA)
+    action._draw_shield(moved, (50, 50), 'SE', 255, sink=4)
+    assert moved.get_bounding_rect().top == right.get_bounding_rect().top + 4

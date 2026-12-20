@@ -2,4 +2,14 @@ training_shield:
   name: 訓練用の盾
   image: assets/equipment/training_shield.png
   grip: [8, 11]
+  # 主人公の64×128キャンバス上の盾の持ち手。向き別に体の横へ置く。
+  hand_anchors:
+    N: [14, 88]
+    NE: [49, 88]
+    E: [49, 78]
+    SE: [49, 78]
+    S: [49, 78]
+    SW: [14, 78]
+    W: [14, 78]
+    NW: [14, 88]
   defense_percent: 10

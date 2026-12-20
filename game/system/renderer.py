@@ -2529,6 +2529,13 @@ class OneHandedSwordAction:
         self._shield_image = None
         if shield is not None:
             self._shield_image = self._load_equipment_image(shield)
+            anchors = shield['hand_anchors']
+            if (not isinstance(anchors, dict) or set(anchors) != set(parts['direction_map'])
+                    or any(not isinstance(point, list) or len(point) != 2
+                           or any(type(value) is not int for value in point) for point in anchors.values())):
+                raise ValueError('盾のhand_anchorsは全方向の座標を指定してください')
+            self._shield_anchors = {direction: self._attachment_point(point)
+                                    for direction, point in anchors.items()}
         slash = config['slash_effect']
         self._slash_effect = SlashEffect(slash) if slash['enabled'] else None
         self._walk_grips = self._load_walk_grips(parts, walk_offsets)
@@ -2572,7 +2579,7 @@ class OneHandedSwordAction:
         else:
             target.blit(body, origin)
             self._draw_sword(target, grip, direction, angle, 255)
-        self._draw_shield(target, origin, grip, 255)
+        self._draw_shield(target, origin, direction, 255)
 
     def _manual_arm_part(self, direction: str, flipped: bool) -> str | None:
         """画面から見た持ち手を、反転前の素材の腕へ変換する。"""
@@ -2627,7 +2634,7 @@ class OneHandedSwordAction:
             destination.blit(arm, arm.get_rect(center=shoulder))
         if sword_layer == 'top' or (sword_layer == 'auto' and not sword_behind_body):
             self._draw_sword(destination, grip, direction, angle, opacity)
-        self._draw_shield(destination, origin, grip, opacity)
+        self._draw_shield(destination, origin, direction, opacity, sink=sink)
         if self._slash_effect is not None and phase == 2 and not weak and strike_duration_ms > 0:
             elapsed = (progress - self.plant_fraction) * strike_duration_ms
             self._slash_effect.draw(destination, grip, elapsed,
@@ -2756,11 +2763,12 @@ class OneHandedSwordAction:
         result.blit(image, (radius - grip[0], radius - grip[1]))
         return result
 
-    def _draw_shield(self, target, origin, weapon_grip, opacity):
+    def _draw_shield(self, target, origin, direction, opacity, *, sink=0):
         if self._shield_image is None:
             return
         grip = self.config['equipment_shield']['grip']
-        point = (round(origin[0] + self._size[0] - (weapon_grip.x - origin[0])), round(weapon_grip.y))
+        anchor = self._shield_anchors[direction]
+        point = (round(origin[0] + anchor.x), round(origin[1] + anchor.y + sink))
         image = self._shield_image.copy()
         image.set_alpha(opacity)
         target.blit(image, (point[0] - grip[0], point[1] - grip[1]))
