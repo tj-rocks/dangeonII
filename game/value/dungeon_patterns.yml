@@ -33,7 +33,7 @@ patterns:
       room_coverage: [0.65, 0.8, 1.0]
       directions: [east, south, corner]
     textures:
-      plaza: floor/glass1.sprite.png
+      plaza: common/glass/glass1.sprite.png
       path: floor/stone2.sprite.png
 
   flat_maze:

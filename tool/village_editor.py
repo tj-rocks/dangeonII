@@ -3,9 +3,9 @@
 # .venv/bin/python -m tool.village_editor
 from argparse import ArgumentParser
 from copy import deepcopy
-from math import ceil
+from math import ceil, isfinite
 from pathlib import Path
-from random import choice
+from random import choice, choices, getrandbits
 
 import pygame
 import yaml
@@ -15,11 +15,11 @@ from game.system.configuration import load_settings
 from game.system.gameplay.dungeon import Tile
 from game.system.gameplay.dungeon.dungeon import OVERLAY_SHAPES
 from game.system.gameplay.dungeon.fixed_map import (
-    BUILDING_ROOT, STAIR_DIRECTIONS, TEXTURE_FLIPS, TEXTURE_ROOT, VILLAGE_PATH, VOID_STYLES,
-    build_fixed_map, load_fixed_map, save_fixed_map, split_texture_ref,
+    BUILDING_ROOT, OBJECT_ROOT, STAIR_DIRECTIONS, TEXTURE_FLIPS, TEXTURE_ROOT, VILLAGE_PATH, VOID_STYLES,
+    build_fixed_map, load_fixed_map, parse_texture_ref, save_fixed_map, split_texture_ref,
 )
 from game.system.renderer import DungeonRenderer
-from game.system.texture_sprite import load_texture_sprite
+from game.system.texture_sprite import building_footprint, editor_texture_paths, load_building_grid, load_texture_sprite
 from game.system.texture_export import export_texture_sprites, refresh_map_sprites
 
 
@@ -28,12 +28,13 @@ class VillageEditor:
         pygame.K_LEFT: (-1, 0), pygame.K_RIGHT: (1, 0),
         pygame.K_UP: (0, -1), pygame.K_DOWN: (0, 1),
     }
-    TOOLS = ('Floor', 'Wall', 'Void', 'Elevation', 'Stair', 'Start', 'NPC', 'Portal', 'Erase NPC/stair',
-             'Pillar', 'Building', 'Overlay', 'Erase area', 'Cut / paste')
-    AREA_BRUSHES = ('Floor', 'Wall', 'Void', 'Elevation', 'Overlay', 'Erase area', 'Cut / paste')
-    TEXTURE_BRUSHES = {'Floor': ('floor/', Tile.FLOOR), 'Wall': ('wall/', Tile.WALL), 'Pillar': ('pillar/', None),
-                       'Stair': ('stair/', None), 'Elevation': ('elevation/', None), 'Void': ('void/', Tile.VOID),
-                       'Overlay': ('overlay/', None)}
+    TOOLS = ('Floor', 'Wall', 'Void', 'Elevation', 'Vertical', 'Stair', 'Start', 'NPC', 'Portal', 'Erase NPC/stair',
+             'Pillar', 'Building', 'Overlay', 'Erase area', 'Cut / paste', 'Foundation', 'Object')
+    AREA_BRUSHES = ('Floor', 'Wall', 'Void', 'Elevation', 'Vertical', 'Clear textures', 'Overlay', 'Erase area', 'Cut / paste')
+    TEXTURE_CLEAR_BRUSHES = ('Floor', 'Wall', 'Void', 'Elevation', 'Vertical', 'Stair', 'Clear textures')
+    TEXTURE_BRUSHES = {'Floor': ('', Tile.FLOOR), 'Wall': ('', Tile.WALL), 'Pillar': ('', None),
+                       'Stair': ('', None), 'Vertical': ('', None), 'Void': ('', Tile.VOID),
+                       'Overlay': ('', None)}
     TILE_COLORS = {Tile.FLOOR: '#526b58', Tile.WALL: '#414955', Tile.VOID: '#212632'}
     BACKGROUND = '#161b24'
     PANEL = '#222a38'
@@ -50,8 +51,15 @@ class VillageEditor:
         self.void_style = VOID_STYLES[0]
         self.texture_flips: dict[str, str | None] = {}
         renderer_settings = load_settings('renderer.yml')
+        self.building_grids = renderer_settings['building_grid']
+        self.contact_shadow_enabled = renderer_settings['contact_shadow']['enabled']
+        self.map_shadow_enabled = renderer_settings['cast_shadow']['enabled']
+        self.texture_frame_weights = self._validate_texture_frame_choice(renderer_settings['texture_frame_choice'])
         self.void_surfaces = renderer_settings['void_surfaces']
         self.overlay_settings = dict(renderer_settings['surface_overlay'])
+        self.overlay_frames = []
+        self.overlay_frame_duration = renderer_settings['texture_frame_duration_ms']
+        self.quarter_animation_tick = None
         self.overlay_shape = 'full'
         self.overlay_shape_buttons = tuple(
             (shape, pygame.Rect(773 + 56 * index, 431, 51, 29))
@@ -70,6 +78,15 @@ class VillageEditor:
         self.portal_destination = None
         self.erasing_portal = False
         settings = load_settings('setting.yml')
+        self.foundation_height = settings['village_editor']['foundation_height']
+        if type(self.foundation_height) is not int or self.foundation_height < 0:
+            raise ValueError('village_editor.foundation_height must be a non-negative integer.')
+        self.foundation_kind = 'normal'
+        self.foundation_buttons = tuple((kind, pygame.Rect(773 + index * 94, 395, 90, 29))
+                                        for index, kind in enumerate(('normal', 'entrance', 'stair')))
+        self.foundation_height_buttons = (pygame.Rect(773, 435, 35, 30), pygame.Rect(1018, 435, 35, 30))
+        self.foundation_direction_button = pygame.Rect(773, 475, 180, 30)
+        self.foundation_erase_button = pygame.Rect(773, 515, 180, 30)
         self.dungeon_entrance_id = settings['dungeon']['entrance_id']
         self.dungeon_entrance_maps = {VILLAGE_PATH.stem, settings['start_map']}
         self.stair_direction = 'N'
@@ -113,6 +130,7 @@ class VillageEditor:
         self.quarter_button = pygame.Rect(651, 53, 100, 30)
         self.zoom_out_button = pygame.Rect(270, 13, 32, 30)
         self.zoom_in_button = pygame.Rect(310, 13, 32, 30)
+        self.shadow_button = pygame.Rect(390, 13, 88, 30)
         self.quarter_view = False
         self.quarter_surface = None
         self.quarter_renderer = None
@@ -126,8 +144,11 @@ class VillageEditor:
         self.stair_direction_button = pygame.Rect(773, 358, 280, 30)
         self.reload_button = pygame.Rect(773, 598, 132, 28)
         self.texture_page_button = pygame.Rect(913, 598, 140, 28)
+        self.clear_textures_button = pygame.Rect(773, 641, 280, 28)
         self.erase_building_button = pygame.Rect(773, 641, 136, 28)
+        self.align_building_button = pygame.Rect(913, 641, 140, 28)
         self.erasing_building = False
+        self.object_flip = False
         self.selected_building_origin = None
         self.building_image_pending = False
         self.placement_rotation = 0
@@ -249,9 +270,11 @@ class VillageEditor:
                                                      zoom=settings['dungeon']['zoom'],
                                                      npc_appearances=self.npc_appearances)
         renderer = self.quarter_renderer
+        renderer.contact_shadows.enabled = self.contact_shadow_enabled
+        renderer.map_shadows.enabled = self.map_shadow_enabled
         game_frame = renderer.screen
         portals = {tuple(entry['position']) for entry in self.data['portals'].values()}
-        renderer.draw(world, 0, show_hud=False, portals=portals, view_center=self.quarter_center)
+        renderer.draw(world, pygame.time.get_ticks(), show_hud=False, portals=portals, view_center=self.quarter_center)
         viewport = pygame.Surface(self.canvas.size)
         fit = game_frame.get_rect().fit(viewport.get_rect())
         size = (max(1, round(fit.width * self.view_zoom)), max(1, round(fit.height * self.view_zoom)))
@@ -453,22 +476,26 @@ class VillageEditor:
             reference = self.data.get('pillar_texture')
             selected, self.texture_flips['Pillar'] = split_texture_ref(reference) if reference else (None, None)
         self.texture_images = {}
+        self.texture_frames = {}
         self.texture_previews = {}
+        self.building_size_cache = {}
         failed = 0
-        root = BUILDING_ROOT if self.brush == 'Building' else TEXTURE_ROOT
-        paths = root.glob('*') if self.brush == 'Building' else root.rglob('*')
+        root = {'Building': BUILDING_ROOT, 'Object': OBJECT_ROOT}.get(self.brush, TEXTURE_ROOT)
+        paths = root.glob('*') if self.brush in ('Building', 'Object') else editor_texture_paths(root, 'village')
         for path in sorted(paths):
             if path.is_file() and path.suffix.lower() == '.png':
                 try:
-                    image = load_texture_sprite(path, first_frame_only=True)[0]
+                    frames = load_texture_sprite(path)
                 except (OSError, ValueError, pygame.error):
                     failed += 1
                     continue
-                self.texture_images[path.relative_to(root).as_posix()] = image
+                name = path.relative_to(root).as_posix()
+                self.texture_images[name] = frames[0]
+                self.texture_frames[name] = frames
         prefix = self.TEXTURE_BRUSHES.get(self.brush, ('', None))[0]
         images = tuple(name for name in self.texture_images
                        if name.startswith(prefix) and f'{name[:-4]}.sprite.png' not in self.texture_images)
-        self.texture_ids = images if self.brush == 'Building' else (None, *images)
+        self.texture_ids = images if self.brush in ('Building', 'Object') else (None, *images)
         self.texture_index = self.texture_ids.index(selected) if selected in self.texture_ids else 0
         if failed:
             self.status = f'{failed} PNG file(s) could not be read.'
@@ -476,13 +503,122 @@ class VillageEditor:
     def _texture_id(self) -> str | None:
         return self.texture_ids[self.texture_index] if self.texture_ids else None
 
+    @staticmethod
+    def _validate_texture_frame_choice(config):
+        """コマ数ごとの重みと、未指定時の均等抽選を検証する。"""
+        if not isinstance(config, dict) or config.get('default') != 'uniform':
+            raise ValueError('texture_frame_choice.default must be uniform.')
+        weights = config.get('weights_by_frame_count')
+        if not isinstance(weights, dict):
+            raise ValueError('texture_frame_choice.weights_by_frame_count must be a mapping.')
+        for count, values in weights.items():
+            if (type(count) is not int or count < 2 or not isinstance(values, list) or len(values) != count
+                    or any(type(value) not in (int, float) or not isfinite(value) or value < 0 for value in values)
+                    or sum(values) <= 0):
+                raise ValueError(f'Invalid texture frame weights for {count!r}.')
+        return weights
+
     def _oriented_texture(self, name: str | None, *, preview=False) -> str | None:
         if name is None:
             return None
         direction = self._selected_flip()
         if direction == 'random':
             direction = None if preview else choice((None, *TEXTURE_FLIPS))
-        return f'{direction}:{name}' if direction else name
+        reference = f'{direction}:{name}' if direction else name
+        frames = self.texture_frames.get(name, ())
+        if not preview and self.brush not in ('Overlay', 'Building') and len(frames) > 1:
+            frame = choices(range(len(frames)), weights=self.texture_frame_weights.get(len(frames)), k=1)[0]
+            reference = f'frame={frame}:{reference}'
+        return reference
+
+    def _with_side_frames(self, reference: str | None) -> str | None:
+        """段差の各段を配置時の確率で再現できる抽選情報を保存する。"""
+        if reference is None or any(part.startswith('side=') for part in reference.split(':')[:-1]):
+            return reference
+        name, _, _ = parse_texture_ref(reference)
+        frames = self.texture_frames.get(name, ())
+        if len(frames) < 2:
+            return reference
+        weights = self.texture_frame_weights.get(len(frames), [1] * len(frames))
+        return f"side={getrandbits(64)},{','.join(map(str, weights))}:{reference}"
+
+    def _reroll_map_textures(self, bounds=None) -> tuple[int | None, int]:
+        """指定範囲（省略時は全体）の地形を再抽選し、Undo に登録する。"""
+        candidate = deepcopy(self.data)
+        counts = {}
+        changed = skipped = 0
+
+        def reroll(reference, *, sides=False):
+            nonlocal changed, skipped
+            if reference is None:
+                return None
+            name, direction, _ = parse_texture_ref(reference)
+            if name in VOID_STYLES:
+                return reference
+            if name not in counts:
+                try:
+                    counts[name] = len(load_texture_sprite(TEXTURE_ROOT / name))
+                except (OSError, ValueError, pygame.error):
+                    counts[name] = None
+            count = counts[name]
+            if count is None:
+                skipped += 1
+                return reference
+            if count < 2:
+                result = (f'{direction}:' if direction else '') + name
+                if result != reference:
+                    changed += 1
+                return result
+            weights = self.texture_frame_weights.get(count, [1] * count)
+            frame = choices(range(count), weights=weights, k=1)[0]
+            result = f'frame={frame}:' + (f'{direction}:' if direction else '') + name
+            if sides:
+                result = f"side={getrandbits(64)},{','.join(map(str, weights))}:{result}"
+            changed += 1
+            return result
+
+        def included(x, y):
+            return bounds is None or (bounds[0] <= x <= bounds[2] and bounds[1] <= y <= bounds[3])
+
+        for y, row in enumerate(candidate['textures']):
+            for x, reference in enumerate(row):
+                if included(x, y):
+                    row[x] = reroll(reference, sides=candidate['terrain'][y][x] != Tile.WALL)
+        for entry in candidate.get('stairs', ()):
+            if 'texture' in entry and included(*entry['position']):
+                entry['texture'] = reroll(entry['texture'])
+        for entry in candidate.get('elevation_textures', ()):
+            if included(*entry['position']):
+                entry['texture'] = reroll(entry['texture'], sides=True)
+        if bounds is None and candidate.get('pillar_texture') is not None:
+            candidate['pillar_texture'] = reroll(candidate['pillar_texture'])
+        if not self._apply_candidate(candidate, 'Cannot reroll textures: '):
+            return None, skipped
+        return changed, skipped
+
+    def _reload_sprites(self) -> None:
+        """素材を更新し、選択範囲またはマップ全体のテクスチャを再抽選する。"""
+        try:
+            export_texture_sprites(TEXTURE_ROOT)
+            if self.brush == 'Building':
+                export_texture_sprites(BUILDING_ROOT)
+            settings = load_settings('renderer.yml')
+            weights = self._validate_texture_frame_choice(settings['texture_frame_choice'])
+        except (OSError, ValueError, KeyError, yaml.YAMLError) as error:
+            self.status = str(error)
+        else:
+            self.texture_frame_weights = weights
+            if self._image_brush():
+                self._reload_textures()
+            bounds = self._area_bounds() if self.area_selection is not None else None
+            count, skipped = self._reroll_map_textures(bounds)
+            if count is not None:
+                scope = 'selection' if bounds is not None else 'map'
+                self.status = f'Sprites reloaded; {count} texture(s) rerolled in {scope}.'
+                if skipped:
+                    self.status += f' {skipped} missing texture(s) skipped.'
+        self.quarter_renderer = None
+        self.quarter_surface = None
 
     def _texture_choices(self):
         start = self.texture_index // 8 * 8
@@ -493,16 +629,30 @@ class VillageEditor:
 
     def _select_texture(self, index: int) -> None:
         self.texture_index = index
+        if self.brush == 'Overlay':
+            name = self._texture_id()
+            if name is None:
+                self.overlay_frames.clear()
+            elif name in self.overlay_frames:
+                self.overlay_frames.remove(name)
+            else:
+                self.overlay_frames.append(name)
         if self.brush == 'Building':
             self.erasing_building = False
             building = self._selected_building()
             self.building_image_pending = building is None
             sprite = self._texture_id()
             if building is not None and sprite is not None and building['sprite'] != sprite:
-                self.history.append(deepcopy(self.data))
-                building['sprite'] = sprite
-                self.quarter_surface = None
-                self.status = f'Building image changed to {sprite}.'
+                size = self._native_building_size(sprite)
+                if size is None or building['size'] != list(size):
+                    if building['sprite'] in self.texture_ids:
+                        self.texture_index = self.texture_ids.index(building['sprite'])
+                    self.status = 'Different building size: remove and place the building again.'
+                else:
+                    self.history.append(deepcopy(self.data))
+                    building['sprite'] = sprite
+                    self.quarter_surface = None
+                    self.status = f'Building image changed to {sprite}.'
         if self.brush == 'Pillar':
             texture = self._oriented_texture(self._texture_id())
             if self.data.get('pillar_texture') != texture:
@@ -512,15 +662,18 @@ class VillageEditor:
                 self.status = 'Pillar texture updated for this map.'
 
     def _draw_texture(self, name: str, rect: pygame.Rect, *, opacity=100, shape='full') -> None:
-        name, direction = split_texture_ref(name)
+        name, direction, frame = parse_texture_ref(name)
         if name not in self.texture_images and not name.startswith(('floor/', 'wall/')):
             name = f'floor/{name}'
         if name not in self.texture_images:
             pygame.draw.line(self.screen, '#f4d188', rect.topleft, rect.bottomright, 2)
             return
-        key = name, rect.size, direction, opacity, shape
+        frame = 0 if frame is None else frame
+        if frame >= len(self.texture_frames[name]):
+            raise ValueError(f'Texture frame is out of range: {name}, {frame}')
+        key = name, frame, rect.size, direction, opacity, shape
         if key not in self.texture_previews:
-            image = pygame.transform.scale(self.texture_images[name], rect.size)
+            image = pygame.transform.scale(self.texture_frames[name][frame], rect.size)
             if direction is not None:
                 image = pygame.transform.flip(image, direction == 'horizontal', direction == 'vertical')
             if shape != 'full':
@@ -538,11 +691,14 @@ class VillageEditor:
     def _tools(self):
         for index, label in enumerate(self.TOOLS):
             row, column = divmod(index, 2)
-            yield label, pygame.Rect(773 + column * 142, 107 + row * 34, 137, 29)
+            yield label, pygame.Rect(773 + column * 142, 107 + row * 26, 137, 24)
+
+    def _image_brush(self) -> bool:
+        return self.brush in self.TEXTURE_BRUSHES or self.brush in ('Building', 'Object')
 
     def _option(self, offset: int) -> None:
-        if self.texture_ids and self.brush not in ('Stair', 'Elevation') and (
-                self.brush in self.TEXTURE_BRUSHES or self.brush == 'Building'):
+        if self.texture_ids and self.brush != 'Stair' and (
+                self._image_brush()):
             self._select_texture((self.texture_index + offset) % len(self.texture_ids))
         elif self.brush == 'Portal':
             destinations = self._portal_destinations()
@@ -621,7 +777,7 @@ class VillageEditor:
         updated[portal_id] = portal
         candidate = {**self.data, 'portals': updated}
         building = self._building_at(point)
-        if building is not None:
+        if building is not None and not building.get('grid_aligned', False):
             candidate['buildings'] = [
                 {**entry, 'anchor_tile': [x, y], 'anchor_uv': [0.74, 0.92]} if entry is building else entry
                 for entry in self.data['buildings']
@@ -629,29 +785,52 @@ class VillageEditor:
         if self._apply_candidate(candidate):
             self.status = f'Portal to {destination or "Generated dungeon"} at ({x}, {y}).'
 
+    def _native_building_size(self, sprite: str) -> tuple[int, int] | None:
+        """PNGの基礎情報、または登録済みの画像規格から原寸のマス数を得る。"""
+        if sprite in self.building_size_cache:
+            return self.building_size_cache[sprite]
+        try:
+            grid = load_building_grid(BUILDING_ROOT / sprite)
+        except (OSError, ValueError):
+            self.building_size_cache[sprite] = None
+            return None
+        if grid is None and (image := self.texture_images.get(sprite)) is not None:
+            grid = next((entry for entry in self.building_grids if tuple(entry['canvas']) == image.get_size()), None)
+        size = building_footprint(grid) if grid is not None else None
+        self.building_size_cache[sprite] = size
+        return size
+
     def _place_building(self, bounds: tuple[int, int, int, int]) -> None:
         sprite = self._texture_id()
         if sprite is None:
             self.status = 'Add a building PNG to game/assets/buildings.'
             return
-        x, y, right, bottom = bounds
-        width, height = right - x + 1, bottom - y + 1
+        size = self._native_building_size(sprite)
+        if size is None:
+            self.status = 'Building image needs footprint information.'
+            return
+        x, y = bounds[:2]
+        width, height = size
+        right, bottom = x + width - 1, y + height - 1
+        if right >= self.width or bottom >= self.height:
+            self.status = 'Building footprint extends outside the map.'
+            return
         origin = [x, y]
         buildings = list(self.data.get('buildings', ()))
-        door = next((portal['position'] for portal in self.data['portals'].values()
-                     if x <= portal['position'][0] <= right
-                     and y <= portal['position'][1] <= bottom + 1), None)
         direction = self._selected_flip()
         if direction == 'random':
-            direction = choice((None, *TEXTURE_FLIPS))
+            direction = choice((None, 'horizontal')) if width == height else None
+        if direction == 'vertical' or (direction == 'horizontal' and width != height) or self.placement_rotation:
+            self.status = 'Grid-aligned buildings require angle 0 and no vertical flip.'
+            return
         buildings.append({
             'sprite': sprite, 'origin': origin, 'size': [width, height],
-            'anchor_tile': door or [right, bottom],
-            'anchor_uv': [0.74, 0.92] if door else [0.5, 1],
-            'width_tiles': (width + height) / 2 * 1.35,
-            'rotation_degrees': self.placement_rotation,
+            'anchor_tile': [right, bottom],
+            'anchor_uv': [0.5, 1],
+            'width_tiles': max(size),
+            'rotation_degrees': 0,
             'flip_x': direction == 'horizontal',
-            'flip_y': direction == 'vertical',
+            'flip_y': False, 'grid_aligned': True,
         })
         candidate = {**self.data, 'buildings': buildings}
         if not self._apply_candidate(candidate):
@@ -670,15 +849,38 @@ class VillageEditor:
                 return entry
         return None
 
+    def _align_selected_building(self) -> None:
+        """既存建物を素材の原寸とマス基準へ変更し、配置を検証する。"""
+        building = self._selected_building()
+        if building is None:
+            return
+        size = self._native_building_size(building['sprite'])
+        if size is None:
+            self.status = 'Building image needs footprint information.'
+            return
+        x, y = building['origin']
+        width, height = size
+        if x + width > self.width or y + height > self.height:
+            self.status = 'Building footprint extends outside the map.'
+            return
+        candidate = deepcopy(self.data)
+        entry = next(item for item in candidate['buildings'] if item['origin'] == building['origin'])
+        entry.update(size=[width, height], anchor_tile=[x + width - 1, y + height - 1],
+                     anchor_uv=[0.5, 1], width_tiles=max(size), rotation_degrees=0,
+                     flip_x=entry.get('flip_x', False) if width == height else False,
+                     flip_y=False, grid_aligned=True)
+        if self._apply_candidate(candidate, 'Cannot fit building: '):
+            self.quarter_surface = None
+            self.status = f'Building aligned to {width} x {height} tiles.'
+
     def _selected_building(self):
         origin = self.selected_building_origin
         return self._building_at(origin) if origin is not None else None
 
     def _adjust_building_rotation(self, offset: int) -> None:
         building = self._selected_building()
-        if building is None:
-            self.placement_rotation = max(-180, min(180, self.placement_rotation + offset))
-            self.status = f'Next building angle: {self.placement_rotation:+g} degrees.'
+        if building is None or building.get('grid_aligned', False):
+            self.status = 'Grid-aligned buildings have a fixed angle.'
             return
         angle = max(-180, min(180, building.get('rotation_degrees', 0) + offset))
         self.history.append(deepcopy(self.data))
@@ -704,8 +906,14 @@ class VillageEditor:
         current = self._selected_flip()
         new_direction = None if direction == current else direction
         if self.brush == 'Building' and (building := self._selected_building()) is not None:
+            if (building.get('grid_aligned', False) and
+                    (new_direction == 'vertical' or (new_direction in ('horizontal', 'random')
+                     and building['size'][0] != building['size'][1]))):
+                self.status = 'This grid-aligned building cannot use that flip.'
+                return
             if new_direction == 'random':
-                new_direction = choice((None, *TEXTURE_FLIPS))
+                new_direction = choice((None, 'horizontal') if building.get('grid_aligned', False)
+                                       else (None, *TEXTURE_FLIPS))
             if new_direction == current:
                 return
             self.history.append(deepcopy(self.data))
@@ -713,9 +921,32 @@ class VillageEditor:
             building['flip_y'] = new_direction == 'vertical'
             self.quarter_surface = None
             return
+        if self.brush == 'Building' and new_direction == 'vertical':
+            self.status = 'Grid-aligned buildings support left/right flip only.'
+            return
         self.texture_flips[self.brush] = new_direction
         if self.brush == 'Pillar':
             self._select_texture(self.texture_index)
+
+    def _place_object(self, point: tuple[int, int]) -> None:
+        sprite = self._texture_id()
+        if sprite is None:
+            self.status = 'Add a PNG to game/assets/texture/exterior.'
+            return
+        entries = [entry for entry in self.data.get('objects', ()) if tuple(entry['position']) != point]
+        entries.append({'sprite': sprite, 'position': list(point), **({'flip_x': True} if self.object_flip else {})})
+        candidate = {**self.data, 'objects': entries}
+        if self._apply_candidate(candidate, 'Object not placed: '):
+            self.quarter_surface = None
+            self.status = f'Placed {sprite} at {point[0]}, {point[1]}. Right-click removes it.'
+
+    def _erase_object(self, point: tuple[int, int]) -> None:
+        objects = self.data.get('objects', [])
+        kept = [entry for entry in objects if tuple(entry['position']) != point]
+        if kept != objects:
+            self.history.append(deepcopy(self.data))
+            self.data['objects'] = kept
+            self.status = 'Object removed.'
 
     def _erase_building(self, point: tuple[int, int]) -> None:
         px, py = point
@@ -729,6 +960,9 @@ class VillageEditor:
         if kept != buildings:
             self.history.append(deepcopy(self.data))
             self.data['buildings'] = kept
+            if 'building_foundations' in self.data:
+                self.data['building_foundations'] = [entry for entry in self.data['building_foundations']
+                                                     if self._building_at(tuple(entry['position'])) is not None]
             self.selected_building_origin = None
             self.status = 'Building removed.'
 
@@ -739,6 +973,25 @@ class VillageEditor:
         textures = self.data['textures']
         stairs, npcs = self.data['stairs'], self.data['npcs']
         brush = self.brush
+        if brush == 'Foundation':
+            if self._building_at(point) is None:
+                self.status = 'Foundations can only be placed inside a building.'
+                return
+            candidate = deepcopy(self.data)
+            foundations = [entry for entry in candidate.get('building_foundations', ()) if entry['position'] != cell]
+            if self.foundation_kind != 'erase':
+                entry = {'position': cell, 'kind': self.foundation_kind, 'height': self.foundation_height}
+                if self.foundation_kind == 'stair':
+                    entry['up'] = self.stair_direction
+                foundations.append(entry)
+            candidate['building_foundations'] = foundations
+            if self._apply_candidate(candidate, 'Foundation not applied: '):
+                self.quarter_surface = None
+                self.status = f'Foundation at ({x}, {y}).'
+            return
+        if brush == 'Object':
+            self._place_object(point)
+            return
         if brush == 'Portal':
             if self.erasing_portal:
                 self._erase_portal(self._portal_at(point))
@@ -806,7 +1059,8 @@ class VillageEditor:
             for x in range(left, right + 1):
                 previous = terrain[y][x]
                 terrain[y][x] = int(tile)
-                textures[y][x] = self._oriented_texture(texture)
+                reference = self._oriented_texture(texture)
+                textures[y][x] = self._with_side_frames(reference) if tile != Tile.WALL else reference
                 if tile == Tile.WALL or (tile == Tile.FLOOR and previous == Tile.VOID):
                     heights[y][x] = 0
         data['stairs'] = [stair for stair in data['stairs']
@@ -819,18 +1073,25 @@ class VillageEditor:
 
     def _paint_overlay(self, data: dict, bounds: tuple[int, int, int, int]) -> None:
         left, top, right, bottom = bounds
-        texture = self._texture_id()
+        frames = self.overlay_frames
         overlays = {tuple(entry['position']): entry for entry in data.get('surface_overlays', ())}
         stairs = {tuple(entry['position']) for entry in data['stairs']}
         for y in range(top, bottom + 1):
             for x in range(left, right + 1):
                 if data['terrain'][y][x] == Tile.WALL or (x, y) in stairs:
                     continue
-                if texture is None:
+                if not frames:
                     overlays.pop((x, y), None)
                 else:
-                    overlays[x, y] = {'position': [x, y], 'texture': self._oriented_texture(texture),
-                                      **self.overlay_settings, 'shape': self.overlay_shape}
+                    direction = self._selected_flip()
+                    if direction == 'random':
+                        direction = choice((None, *TEXTURE_FLIPS))
+                    oriented = [f'{direction}:{name}' if direction else name for name in frames]
+                    entry = {'position': [x, y], 'texture': oriented[0],
+                             **self.overlay_settings, 'shape': self.overlay_shape}
+                    if len(oriented) > 1:
+                        entry['frames'] = oriented
+                    overlays[x, y] = entry
         if overlays or 'surface_overlays' in data:
             data['surface_overlays'] = list(overlays.values())
 
@@ -846,7 +1107,7 @@ class VillageEditor:
                 data['terrain'][y][x] = int(Tile.FLOOR)
                 data['elevations'][y][x] = 0
                 data['textures'][y][x] = None
-        for key in ('stairs', 'surface_overlays', 'elevation_textures'):
+        for key in ('stairs', 'surface_overlays', 'elevation_textures', 'building_foundations', 'objects'):
             if key in data:
                 data[key] = [entry for entry in data[key] if not inside(entry['position'])]
         for key in ('npcs', 'items', 'portals'):
@@ -858,6 +1119,11 @@ class VillageEditor:
                 width, height = building['size']
                 return x <= right and x + width - 1 >= left and y <= bottom and y + height - 1 >= top
             data['buildings'] = [building for building in data['buildings'] if not overlaps(building)]
+            if 'building_foundations' in data:
+                data['building_foundations'] = [entry for entry in data['building_foundations']
+                    if any(building['origin'][0] <= entry['position'][0] < building['origin'][0] + building['size'][0]
+                           and building['origin'][1] <= entry['position'][1] < building['origin'][1] + building['size'][1]
+                           for building in data['buildings'])]
 
     @staticmethod
     def _building_overlap(building, bounds):
@@ -910,7 +1176,7 @@ class VillageEditor:
             for sy in range(top, bottom + 1):
                 for sx in range(left, right + 1):
                     candidate[name][sy + dy][sx + dx] = original[name][sy][sx]
-        for name in ('stairs', 'surface_overlays', 'elevation_textures'):
+        for name in ('stairs', 'surface_overlays', 'elevation_textures', 'building_foundations', 'objects'):
             for entry in original.get(name, ()):
                 if inside(entry['position'], source):
                     moved = deepcopy(entry)
@@ -948,6 +1214,21 @@ class VillageEditor:
             entry for entry in data['elevation_textures']
             if not (left <= entry['position'][0] <= right and top <= entry['position'][1] <= bottom)
         ]
+
+    @staticmethod
+    def _clear_area_textures(data: dict, bounds: tuple[int, int, int, int]) -> None:
+        """地形や標高を残し、範囲内の地形・階段・側面画像だけを外す。"""
+        left, top, right, bottom = bounds
+        for y in range(top, bottom + 1):
+            for x in range(left, right + 1):
+                reference = data['textures'][y][x]
+                if reference is not None and split_texture_ref(reference)[0] not in VOID_STYLES:
+                    data['textures'][y][x] = None
+        for stair in data['stairs']:
+            x, y = stair['position']
+            if left <= x <= right and top <= y <= bottom:
+                stair.pop('texture', None)
+        VillageEditor._clear_elevation_textures(data, bounds)
 
     def _area_bounds(self) -> tuple[int, int, int, int]:
         (x1, y1), (x2, y2) = self.area_selection
@@ -1001,25 +1282,27 @@ class VillageEditor:
             heights = candidate['elevations']
             for (x, y), height in pending_heights.items():
                 heights[y][x] = height
+        elif self.brush == 'Vertical':
             sides = {tuple(entry['position']): entry['texture']
                      for entry in candidate.get('elevation_textures', ())}
             texture = self._texture_id()
-            if texture is not None or not pending_heights:
-                stairs = {tuple(stair['position']) for stair in candidate['stairs']}
-                for y in range(top, bottom + 1):
-                    for x in range(left, right + 1):
-                        if candidate['terrain'][y][x] != Tile.FLOOR or (x, y) in stairs:
-                            continue
-                        if texture is None:
-                            sides.pop((x, y), None)
-                        else:
-                            sides[x, y] = self._oriented_texture(texture)
+            stairs = {tuple(stair['position']) for stair in candidate['stairs']}
+            for y in range(top, bottom + 1):
+                for x in range(left, right + 1):
+                    if candidate['terrain'][y][x] != Tile.FLOOR or (x, y) in stairs:
+                        continue
+                    if texture is None:
+                        sides.pop((x, y), None)
+                    else:
+                        sides[x, y] = self._with_side_frames(self._oriented_texture(texture))
             if sides or 'elevation_textures' in candidate:
                 candidate['elevation_textures'] = [
                     {'position': list(cell), 'texture': name} for cell, name in sides.items()
                 ]
         elif self.brush == 'Overlay':
             self._paint_overlay(candidate, (left, top, right, bottom))
+        elif self.brush == 'Clear textures':
+            self._clear_area_textures(candidate, (left, top, right, bottom))
         elif self.brush == 'Erase area':
             self._erase_area(candidate, (left, top, right, bottom))
         else:
@@ -1166,6 +1449,28 @@ class VillageEditor:
                 self._option(-1 if event.key == pygame.K_LEFT else 1)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             point = self._view_point(event.pos)
+            if self.quarter_view and self.shadow_button.collidepoint(event.pos):
+                enabled = not (self.contact_shadow_enabled or self.map_shadow_enabled)
+                self.contact_shadow_enabled = self.map_shadow_enabled = enabled
+                self.quarter_surface = None
+                self.status = f"Contact shadow {'on' if self.contact_shadow_enabled else 'off'}."
+                return
+            if self.brush == 'Foundation':
+                for kind, button in self.foundation_buttons:
+                    if button.collidepoint(event.pos):
+                        self.foundation_kind = kind
+                        return
+                for index, button in enumerate(self.foundation_height_buttons):
+                    if button.collidepoint(event.pos):
+                        self.foundation_height = max(0, self.foundation_height + (-1 if index == 0 else 1))
+                        return
+                if self.foundation_direction_button.collidepoint(event.pos):
+                    directions = tuple(STAIR_DIRECTIONS)
+                    self.stair_direction = directions[(directions.index(self.stair_direction) + 1) % len(directions)]
+                    return
+                if self.foundation_erase_button.collidepoint(event.pos):
+                    self.foundation_kind = 'erase'
+                    return
             if self.cut_bounds is not None and point is not None:
                 self._paste_cut_area(point)
                 return
@@ -1197,6 +1502,10 @@ class VillageEditor:
                     if button.collidepoint(event.pos):
                         self._adjust_building_rotation(offset)
                         return
+            if (self.reload_button.collidepoint(event.pos)
+                    and (self.area_selection is not None or self._image_brush())):
+                self._reload_sprites()
+                return
             if self.area_selection is not None:
                 self._finish_area(point)
                 return
@@ -1216,9 +1525,7 @@ class VillageEditor:
                     return
                 if point is not None and self._building_at(point) is None:
                     self.selected_building_origin = None
-                    self.area_selection = point, point
-                    self.area_key_anchor = None
-                    self.area_dragging = True
+                    self._place_building((*point, *point))
                     return
             for button, dx, dy in self.map_size_buttons:
                 if button.collidepoint(event.pos):
@@ -1243,26 +1550,23 @@ class VillageEditor:
                 pygame.key.start_text_input()
                 return
             pygame.key.stop_text_input()
-            image_brush = self.brush in self.TEXTURE_BRUSHES or self.brush == 'Building'
+            image_brush = self._image_brush()
             if self.save_button.collidepoint(event.pos):
                 self._save()
             elif self.undo_button.collidepoint(event.pos):
                 self._undo()
+            elif self.brush in self.TEXTURE_CLEAR_BRUSHES and self.clear_textures_button.collidepoint(event.pos):
+                self.brush = 'Clear textures'
+                self.status = 'Select an area to clear its ground and side textures.'
             elif self.brush == 'Building' and self.erase_building_button.collidepoint(event.pos):
                 self.erasing_building = not self.erasing_building
                 self.status = ('Click a building to remove it.' if self.erasing_building
-                               else 'Drag to select the building footprint.')
-            elif image_brush and self.reload_button.collidepoint(event.pos):
-                try:
-                    root = BUILDING_ROOT if self.brush == 'Building' else TEXTURE_ROOT
-                    export_texture_sprites(root)
-                except (OSError, ValueError) as error:
-                    self.status = str(error)
-                else:
-                    self.status = 'Sprites reloaded.'
-                self.quarter_renderer = None
-                self.quarter_surface = None
-                self._reload_textures()
+                               else 'Click to place the building.')
+            elif self.brush == 'Object' and self.align_building_button.collidepoint(event.pos):
+                self.object_flip = not self.object_flip
+                self.status = 'Next objects are flipped.' if self.object_flip else 'Next objects face forward.'
+            elif self.brush == 'Building' and self.align_building_button.collidepoint(event.pos):
+                self._align_selected_building()
             elif image_brush and self.texture_page_button.collidepoint(event.pos):
                 if self.texture_ids:
                     self.texture_index = (self.texture_index // 8 * 8 + 8) % ((len(self.texture_ids) + 7) // 8 * 8)
@@ -1296,17 +1600,19 @@ class VillageEditor:
                         self.erasing_building = False
                         if tool == 'Portal':
                             self.erasing_portal = False
-                        if tool in self.TEXTURE_BRUSHES or tool == 'Building':
+                        if tool in self.TEXTURE_BRUSHES or tool in ('Building', 'Object'):
                             self._reload_textures()
                         return
                 if point is not None:
                     self._paint(point)
                     self.quarter_surface = None
         elif (event.type == pygame.MOUSEBUTTONDOWN and event.button == 3
-              and self.brush in ('Building', 'Portal')):
+              and self.brush in ('Building', 'Portal', 'Object')):
             if (point := self._view_point(event.pos)) is not None:
                 if self.brush == 'Building':
                     self._erase_building(point)
+                elif self.brush == 'Object':
+                    self._erase_object(point)
                 else:
                     self._erase_portal(self._portal_at(point))
                 self.quarter_surface = None
@@ -1342,19 +1648,19 @@ class VillageEditor:
 
     def _draw_building_controls(self) -> None:
         building = self._selected_building()
-        size_label = 'Drag to select the footprint'
-        if self.area_selection is not None:
-            left, top, right, bottom = self._area_bounds()
-            size_label = f'Size: {right - left + 1} x {bottom - top + 1} tiles'
-        elif building is not None:
+        size_label = 'Select a building image'
+        if building is not None:
             width, height = building['size']
             size_label = f'Size: {width} x {height} tiles'
             self._text(f'Selected: {building["sprite"]}'[:34], (773, 337), color=self.MUTED)
+        elif (sprite := self._texture_id()) is not None:
+            size = self._native_building_size(sprite)
+            size_label = f'Size: {size[0]} x {size[1]} tiles; click to place' if size else 'Footprint information missing'
         self._text(size_label, (773, 367))
-        for label, rect in zip(('-', '+'), self.rotation_buttons):
-            self._button(label, rect)
-        angle = building.get('rotation_degrees', 0) if building is not None else self.placement_rotation
-        self._text(f'Angle: {angle:+g} deg', (838, 404))
+        if building is not None and not building.get('grid_aligned', False):
+            for label, rect in zip(('-', '+'), self.rotation_buttons):
+                self._button(label, rect)
+            self._text(f'Angle: {building.get("rotation_degrees", 0):+g} deg', (838, 404))
 
     def draw(self) -> None:
         self._draw_editor()
@@ -1452,6 +1758,8 @@ class VillageEditor:
         self._button('-', self.zoom_out_button)
         self._button('+', self.zoom_in_button)
         self._text(f'{self.view_zoom:g}x', (350, 21), color=self.MUTED)
+        if self.quarter_view:
+            self._button('Shadow', self.shadow_button, active=self.contact_shadow_enabled or self.map_shadow_enabled)
         self._button('Save', self.save_button, active=True)
         self._button('Undo', self.undo_button)
         self._text(f'{self.path.name}  ·  {self.width} × {self.height}'
@@ -1463,6 +1771,10 @@ class VillageEditor:
         self._text('Width', (814, 61), color=self.MUTED)
         self._text('Height', (957, 61), color=self.MUTED)
         if self.quarter_view:
+            tick = pygame.time.get_ticks() // self.overlay_frame_duration
+            if tick != self.quarter_animation_tick and any('frames' in entry for entry in self.data.get('surface_overlays', ())):
+                self.quarter_surface = None
+                self.quarter_animation_tick = tick
             if self.quarter_surface is None:
                 try:
                     self.quarter_surface = self._quarter_preview()
@@ -1481,6 +1793,20 @@ class VillageEditor:
             self._button(shown_id[-25:], self.id_button, active=self.editing_id)
         if self.brush == 'Building':
             self._draw_building_controls()
+            if self._selected_building() is not None:
+                self._button('Fit to grid', self.align_building_button)
+        if self.brush == 'Object':
+            self._button('Flip left/right', self.align_building_button, active=self.object_flip)
+        if self.brush == 'Foundation':
+            for kind, rect in self.foundation_buttons:
+                self._button({'normal': 'Blocked', 'entrance': 'Walkable', 'stair': 'Stair'}[kind], rect,
+                             active=self.foundation_kind == kind)
+            for index, rect in enumerate(self.foundation_height_buttons):
+                self._button('-' if index == 0 else '+', rect)
+            self._text(f'Height +{self.foundation_height / 2:g}', (820, 442), font=self.small)
+            self._button(f'Stair up: {self.stair_direction}', self.foundation_direction_button)
+            self._button('Erase foundation', self.foundation_erase_button, active=self.foundation_kind == 'erase')
+            self._text('Inside building only', (773, 558), font=self.small, color=self.MUTED)
         if self.brush == 'Stair':
             self._button(f'Up direction: {self.stair_direction}', self.stair_direction_button)
         if self.brush == 'Void':
@@ -1506,6 +1832,11 @@ class VillageEditor:
                 self._button('Reset to 0', self.elevation_reset_button)
             else:
                 self._text('Drag to select an area', (773, 367))
+        if self.brush == 'Clear textures':
+            self._text('Drag to select an area', (773, 367))
+        if self.brush in self.TEXTURE_CLEAR_BRUSHES:
+            self._button('Clear area textures', self.clear_textures_button,
+                         active=self.brush == 'Clear textures')
         if self.brush in self.TEXTURE_BRUSHES or self.brush == 'Building':
             labels = {'horizontal': 'Left/right', 'vertical': 'Up/down', 'random': 'Random'}
             for direction, rect in self._flip_choices():
@@ -1516,7 +1847,7 @@ class VillageEditor:
                 if active:
                     pygame.draw.circle(self.screen, self.ACCENT, center, 3)
                 self._text(labels[direction], (rect.x + 24, rect.y + 7), font=self.small)
-        if self.brush in self.TEXTURE_BRUSHES or self.brush == 'Building':
+        if self._image_brush():
             self._button('Reload sprites', self.reload_button)
             selected = self._texture_id()
             for index, rect in self._texture_choices():
@@ -1533,13 +1864,17 @@ class VillageEditor:
                         label = 'Erase' if self.brush == 'Overlay' else 'Default'
                     pygame.draw.rect(self.screen, color, rect.inflate(-6, -6))
                     self._text(label, (rect.x + 5, rect.y + 23), font=self.small)
-                if self.texture_ids[index] == selected:
+                active = (self.texture_ids[index] in self.overlay_frames if self.brush == 'Overlay'
+                          and self.texture_ids[index] is not None else self.texture_ids[index] == selected)
+                if active:
                     pygame.draw.rect(self.screen, self.ACCENT, rect, width=2)
-            label = selected or ('Add a building PNG' if self.brush == 'Building' else 'Default')
+                    if self.brush == 'Overlay' and self.texture_ids[index] is not None:
+                        self._text(str(self.overlay_frames.index(self.texture_ids[index]) + 1), rect.topleft, font=self.small)
+            label = selected or {'Building': 'Add a building PNG', 'Object': 'Add a PNG to texture/exterior'}.get(self.brush, 'Default')
             if self.brush == 'Void' and selected is None:
                 label = self.void_style.title()
-            if self.brush == 'Overlay' and selected is None:
-                label = 'Erase overlay'
+            if self.brush == 'Overlay':
+                label = f'{len(self.overlay_frames)} frames (click to toggle)' if self.overlay_frames else 'Erase overlay'
             if self.brush in ('Building', 'Overlay'):
                 self._text(label[-32:], (773, 628), color=self.MUTED, font=self.small)
             else:
@@ -1547,6 +1882,8 @@ class VillageEditor:
             if len(self.texture_ids) > 8:
                 self._button(f'Next page ({self.texture_index // 8 + 1}/{(len(self.texture_ids) + 7) // 8})',
                              self.texture_page_button)
+        elif self.area_selection is not None:
+            self._button('Reload sprites', self.reload_button)
         if self.brush == 'NPC':
             self._button('Cycle saved NPC IDs', self.options_button)
             self._text('Click or use Left / Right to change', (773, 522), font=self.small, color=self.MUTED)
@@ -1558,6 +1895,7 @@ class VillageEditor:
             self._button('Erase portal', self.erase_portal_button, active=self.erasing_portal)
         overlays = {tuple(entry['position']): entry for entry in self.data.get('surface_overlays', ())}
         stairs = {tuple(entry['position']): entry for entry in self.data['stairs']}
+        foundations = {tuple(entry['position']): entry for entry in self.data.get('building_foundations', ())}
         if readout := self._elevation_readout(pygame.mouse.get_pos(), stairs, overlays):
             self._text(readout, (325, 643))
         if self.quarter_view:
@@ -1591,7 +1929,9 @@ class VillageEditor:
                     else:
                         self._draw_texture(texture, rect)
                 if (overlay := overlays.get((x, y))) is not None:
-                    self._draw_texture(overlay['texture'], rect, opacity=overlay['opacity'],
+                    frames = overlay.get('frames', [overlay['texture']])
+                    frame = frames[(pygame.time.get_ticks() // self.overlay_frame_duration) % len(frames)]
+                    self._draw_texture(frame, rect, opacity=overlay['opacity'],
                                        shape=overlay.get('shape', 'full'))
                 stair = stairs.get((x, y))
                 original_height = stair['base_height'] * 2 + 1 if stair else self.data['elevations'][y][x]
@@ -1602,6 +1942,9 @@ class VillageEditor:
                     shade.set_alpha(min(maximum_alpha, abs(display_height) * alpha_step))
                     self.screen.blit(shade, rect, pygame.Rect((0, 0), rect.size))
                 pygame.draw.rect(self.screen, self.BACKGROUND, rect, 1)
+                if self.brush == 'Foundation' and (foundation := foundations.get((x, y))) is not None:
+                    label = {'normal': 'X', 'entrance': 'O', 'stair': foundation.get('up', '?')}[foundation['kind']]
+                    self._text(label, (rect.x + 3, rect.y + 2), font=self.small, color=self.ACCENT)
                 if elevation != original_height:
                     color = '#9ee8b5' if elevation > original_height else '#e9a47b'
                     pygame.draw.rect(self.screen, color, rect, 2)
@@ -1612,6 +1955,8 @@ class VillageEditor:
             footprint = self._cell_rect(left, top).union(self._cell_rect(left + width - 1, top + height - 1))
             color = self.ACCENT if tuple(building['origin']) == self.selected_building_origin else '#ebc18e'
             pygame.draw.rect(self.screen, color, footprint, width=2)
+        for entry in self.data.get('objects', ()):
+            pygame.draw.rect(self.screen, '#c99a5b', self._cell_rect(*entry['position']).inflate(-8, -8), width=2)
         markers = [(self.data['player_start'], 'P', '#a0dcfa')]
         markers += [(row['position'], row['up'], '#f4d188') for row in self.data['stairs']]
         markers += [(row['position'], 'N', '#efa8cc') for row in self.data['npcs'].values()]

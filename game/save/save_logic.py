@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 import yaml
 
 from game.system.logs.tracing import trace_class
+from game.system.configuration import load_settings
 
 
 @trace_class(info_methods=("__init__", "enter_dungeon", "save_character", "load_character",
@@ -27,6 +28,20 @@ class SaveData:
     def enter_dungeon(self) -> None:
         data = self.load()
         data["dungeon"] = True
+        self._save(data)
+
+    def load_game_progress(self) -> int:
+        data = self.load()
+        progress = data['game_progress'] if 'game_progress' in data else load_settings('setting.yml')['initial_game_progress']
+        if type(progress) is not int or progress < 1:
+            raise ValueError(f'{self.path}: game_progressは1以上の整数にしてください')
+        return progress
+
+    def save_game_progress(self, progress: int) -> None:
+        if type(progress) is not int or progress < 1:
+            raise ValueError('game_progressは1以上の整数にしてください')
+        data = self.load()
+        data['game_progress'] = progress
         self._save(data)
 
     def load_player_growth(self) -> dict[str, int]:

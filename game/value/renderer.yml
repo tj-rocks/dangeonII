@@ -1,10 +1,43 @@
 tile_width: 64
 tile_height: 32
+contact_shadow:
+  enabled: true
+  color: [0, 0, 0]
+  max_opacity: 0.3
+  width_pixels: 4
+  blur_pixels: 2
+cast_shadow:
+  enabled: true
+  color: [0, 0, 0]
+  opacity: 0.12
+  direction: [1, -1]  # 影が伸びるマップ上の方向
+  length_per_height: 0.6
+  max_length_tiles: 5
+  samples_per_tile: 4
+  blur_pixels: 2
+  legacy_building_height_tiles: 4
+map_objects:  # assets/texture/exterior の画像を1マスへ立てて置く設定。画像ごとに sprites で上書きできる
+  default:
+    width_tiles: 1.0  # 画像の幅がマス幅の何倍になるか
+    anchor: [0.5, 0.88]  # 画像内の足元位置（幅・高さに対する割合）がマスの中心に合う
+  sprites: {}
 building_grid:
-  canvas: [128, 128]
-  footprint_tiles: 4
-  tile_pixels: [24, 12]
-  front_corner: [64, 124]
+  - canvas: [128, 128]
+    footprint_tiles: 4
+    tile_pixels: [24, 12]
+    front_corner: [64, 124]
+  - canvas: [256, 256]
+    footprint_tiles: 4
+    tile_pixels: [64, 32]
+    front_corner: [128, 255]
+  - canvas: [256, 512]
+    footprint_tiles: 4
+    tile_pixels: [64, 32]
+    front_corner: [128, 511]
+  - canvas: [512, 512]
+    footprint_tiles: 8
+    tile_pixels: [64, 32]
+    front_corner: [256, 511]
 origin_y: 130
 font_size: 26
 small_font_size: 20
@@ -163,7 +196,7 @@ void_surfaces:
     color: [0, 0, 0]
   water:
     color: [49, 111, 150]
-    frames: [overlay/river.sprite.png]  # game/assets/texture/ からの相対PNGパス
+    frames: [village/water/river.sprite.png]  # game/assets/texture/ からの相対PNGパス
     frame_duration_ms: 200
     liquid: true
     hide_cliff_outline: true
@@ -235,6 +268,11 @@ textures:
   stairs: []  # 階段の共通画像。例: [assets/texture/stair/stone_steps.png]
 texture_cache_size: 256
 texture_frame_duration_ms: 200
+# 村の地形素材を配置するときのコマ別の重み。未指定のコマ数は均等。
+texture_frame_choice:
+  default: uniform
+  weights_by_frame_count:
+    4: [50, 25, 15, 10]
 
 battle:
   tile_width: 54

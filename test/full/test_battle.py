@@ -51,6 +51,8 @@ def test_player_dexterity_controls_hit_but_counter_is_guaranteed(monkeypatch):
 
 def test_player_speed_changes_normal_walk_duration():
     from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
+    from game.system.gameplay.dungeon import Dungeon, Player
+    from game.system.gameplay.exploration import Exploration
 
     config = load_settings('player.yml')
     rules = PlayerStatusRules(config['status_rules'])
@@ -59,6 +61,11 @@ def test_player_speed_changes_normal_walk_duration():
     session = BattleSession('practice', player_state=player)
     assert session.move(session.player, (0, -1))
     assert session.player.move_duration == duration == config['walk']['duration_ms'] // 2
+    village = Dungeon(3, 3)
+    village.place(Player(), 1, 1)
+    exploration = Exploration(village, duration, player_state=player)
+    assert exploration.move((0, -1), 0).moved
+    assert exploration.ready_at == session.player.move_duration
 
 
 def test_rear_enemy_waits_for_next_observation_when_an_ally_blocks_the_player():

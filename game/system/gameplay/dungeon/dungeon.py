@@ -69,6 +69,15 @@ class Building:
     decorations: tuple[tuple[str, tuple[float, float]], ...] = ()
     flip_x: bool = False
     flip_y: bool = False
+    grid_aligned: bool = False
+
+
+@dataclass(frozen=True)
+class MapObject:
+    """マップの1マスに立てて置く飾り。素材は`assets/texture/exterior`からの相対パス。"""
+    sprite: str
+    position: tuple[int, int]
+    flip_x: bool = False  # 左右反転。1枚絵のため向きは正面と反対面の2通り
 
 
 @dataclass(frozen=True)
@@ -89,6 +98,14 @@ class StairBlock:
     base_height: int
     up_direction: tuple[int, int]
     texture: str | None = None
+
+
+@dataclass(frozen=True)
+class BuildingFoundation:
+    """建物占有範囲内の基礎と、地形からの高さの差。"""
+    kind: str
+    height: int
+    up_direction: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -131,10 +148,12 @@ class Dungeon:
         self.allow_half_tile_steps = False
         self.void_color: tuple[int, int, int] | None = None
         self.void_styles: dict[tuple[int, int], str] = {}
-        self.surface_overlays: dict[tuple[int, int], tuple[str, int, int, str]] = {}
+        self.surface_overlays: dict[tuple[int, int], tuple[str | tuple[str, ...], int, int, str]] = {}
         self._buildings: list[Building] = []
         self._building_cells: set[tuple[int, int]] = set()
         self._building_entrances: set[tuple[int, int]] = set()
+        self.building_foundations: dict[tuple[int, int], BuildingFoundation] = {}
+        self._objects: dict[tuple[int, int], MapObject] = {}
         self._support_depths = [[0 for _ in range(width)] for _ in range(height)]
         self._elevations = [[0 for _ in range(width)] for _ in range(height)]
         self._stair_blocks: list[list[StairBlock | None]] = [[None for _ in range(width)] for _ in range(height)]
@@ -162,20 +181,54 @@ class Dungeon:
         self._building_cells.update(cells)
         return cells
 
+    @property
+    def map_objects(self) -> tuple[MapObject, ...]:
+        return tuple(self._objects.values())
+
+    def place_object(self, obj: MapObject) -> None:
+        """立てて置く飾りを床1マスへ置く。置いたマスは通行できない。"""
+        x, y = obj.position
+        if not self.in_bounds(x, y) or self._terrain[y][x] != Tile.FLOOR or self._stair_blocks[y][x] is not None:
+            raise ValueError('オブジェクトはマップ範囲内の階段がない床に配置してください')
+        if obj.position in self._objects or obj.position in self._building_cells:
+            raise ValueError('オブジェクトは別のオブジェクトや建物と重ねられません')
+        self._objects[obj.position] = obj
+
     def open_building_entrance(self, point: tuple[int, int]) -> None:
         """建物内の入口だけ、外の床から歩けるようにする。"""
         if point not in self._building_cells:
             return
-        x, y = point
+        foundation = self.building_foundations.get(point)
+        if foundation is not None and foundation.kind == 'normal':
+            raise ValueError(f'Building portal at {point} needs a walkable foundation.')
         self._building_entrances.add(point)
-        neighbors = ((x-1, y), (x+1, y), (x, y-1), (x, y+1))
-        if not any(neighbor not in self._building_cells and self.can_step(*neighbor, x, y)
-                   for neighbor in neighbors):
+        if not any(neighbor not in self._building_cells for neighbor in self.reachable_from(point)):
             self._building_entrances.remove(point)
             raise ValueError(f'Building portal at {point} needs a walkable tile outside the building.')
 
     def _building_blocks(self, point: tuple[int, int]) -> bool:
-        return point in self._building_cells and point not in self._building_entrances
+        foundation = self.building_foundations.get(point)
+        return point in self._objects or (foundation is not None and foundation.kind == 'normal')
+
+    def set_building_foundation(self, x: int, y: int, kind: str, height: int,
+                                up_direction: tuple[int, int] | None = None) -> None:
+        """建物内に基礎を置き、歩行面は既存の地形と階段で管理する。"""
+        if (x, y) not in self._building_cells or (x, y) in self.building_foundations:
+            raise ValueError('基礎は建物内の重複しないマスに置いてください')
+        if kind not in ('normal', 'entrance', 'stair') or type(height) is not int or height < 0:
+            raise ValueError('基礎の種類または高さが不正です')
+        if self._stair_blocks[y][x] is not None:
+            raise ValueError('地形の階段と基礎は重ねられません')
+        level = self._elevations[y][x] + height
+        if kind == 'stair':
+            if level % 2 or up_direction not in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                raise ValueError('基礎階段の下端は整数標高、方向は上下左右で指定してください')
+            self.set_stair_block(x, y, level // 2, up_direction)
+        else:
+            if up_direction is not None:
+                raise ValueError('階段以外の基礎に方向は指定できません')
+            self.set_elevation(x, y, level)
+        self.building_foundations[x, y] = BuildingFoundation(kind, height, up_direction)
 
     @property
     def height(self) -> int:

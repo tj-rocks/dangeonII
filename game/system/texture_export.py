@@ -7,6 +7,7 @@ from subprocess import CalledProcessError, run
 from tempfile import TemporaryDirectory
 
 from PIL import Image, PngImagePlugin
+import yaml
 
 from game.system.gameplay.dungeon.fixed_map import BUILDING_ROOT, TEXTURE_ROOT
 from game.system.texture_sprite import FRAME_COUNT_KEY
@@ -16,12 +17,16 @@ MAC_ASEPRITE = Path('/Applications/Aseprite.app/Contents/MacOS/aseprite')
 
 
 def export_texture_sprites(root: Path = TEXTURE_ROOT, executable: str | None = None, *, on_error=None) -> int:
-    """新規または更新された .aseprite / .ase を隣のPNGへ書き出す。"""
+    """新規または更新された原本を素材フォルダのPNGへ書き出す。"""
     changed = 0
     for source in sorted(root.rglob('*')):
         if source.suffix.lower() not in ('.aseprite', '.ase') or not source.is_file():
             continue
-        destination = source.with_suffix('.sprite.png')
+        destination = (BUILDING_ROOT / source.with_suffix('.sprite.png').name
+                       if source.parent == BUILDING_ROOT / 'aseprite'
+                       else source.parent.parent / source.with_suffix('.sprite.png').name
+                       if source.parent.name == 'asperite' and source.is_relative_to(TEXTURE_ROOT)
+                       else source.with_suffix('.sprite.png'))
         if destination.is_file() and destination.stat().st_mtime_ns >= source.stat().st_mtime_ns:
             continue
         try:
@@ -45,6 +50,7 @@ def _export_sprite(source: Path, destination: Path, executable: str) -> None:
         descriptor = Path(temp) / 'sheet.json'
         try:
             run([executable, '-b', '--ignore-layer', 'Guide - 4x4 tiles (hide before export)',
+                 '--ignore-layer', 'Building guide (hide before export)',
                  str(source.resolve()), '--sheet-type', 'horizontal',
                  '--sheet', str(sheet.resolve()), '--data', str(descriptor.resolve()),
                  '--format', 'json-array'], check=True)
@@ -56,6 +62,15 @@ def _export_sprite(source: Path, destination: Path, executable: str) -> None:
                 raise ValueError(f'Invalid horizontal texture sprite: {source.name}')
             metadata = PngImagePlugin.PngInfo()
             metadata.add_text(FRAME_COUNT_KEY, str(len(frames)))
+            grid_file = source.with_suffix('.building.yml')
+            if grid_file.is_file():
+                try:
+                    grid = yaml.safe_load(grid_file.read_text(encoding='utf-8'))
+                except yaml.YAMLError as error:
+                    raise ValueError(f'Invalid building grid: {grid_file.name}') from error
+                if not isinstance(grid, dict) or grid.get('canvas') != [frames[0]['sourceSize']['w'], frames[0]['sourceSize']['h']]:
+                    raise ValueError(f'Building grid does not match sprite: {source.name}')
+                metadata.add_text('building_grid', json.dumps(grid))
             output = Path(temp) / 'texture.png'
             image.convert('RGBA').save(output, pnginfo=metadata)
         output.replace(destination)

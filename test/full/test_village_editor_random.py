@@ -13,6 +13,7 @@ def test_random_texture_flips_are_saved_per_tile(tmp_path):
     editor.texture_flips = {'Floor': 'random'}
     editor.texture_ids = ('floor/glass1.sprite.png',)
     editor.texture_index = 0
+    editor.texture_frames = {'floor/glass1.sprite.png': (None,)}
     with patch('tool.village_editor.choice', side_effect=[None, 'horizontal', 'vertical']):
         editor._paint_ground(data, (21, 24, 23, 24))
     path = tmp_path / 'map.yml'

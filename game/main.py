@@ -126,6 +126,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             renderer = DungeonRenderer(screen, controls.movement.settings, preview_walk=preview_walk,
                                        appearance=appearance, armed=armed, zoom=world["zoom"],
                                        npc_appearances=npc_appearances)
+            renderer.game_progress = savedata.load_game_progress()
             if debug_surfaces:
                 renderer.config["surface_debug"]["enabled"] = True
             return renderer
@@ -147,9 +148,8 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         pygame.key.set_repeat()  # OSのキーリピートではなく押下状態で連続移動する
         renderer = create_renderer(controls, armed=False)
         walk = load_settings('player.yml')['walk']
-        duration = walk['preview_duration_ms' if preview_walk else 'duration_ms']
-        if not preview_walk:
-            duration = PlayerStatusRules(load_settings('player.yml')['status_rules']).walk_duration_ms(player_state, duration)
+        duration = PlayerStatusRules(load_settings('player.yml')['status_rules']).walk_duration_ms(
+            player_state, walk['duration_ms'])
         exploration = Exploration(dungeon, duration, encounter=encounter, player_state=player_state)
         battle = exploration.battle
         pending_portal = None

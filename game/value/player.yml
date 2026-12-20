@@ -21,9 +21,8 @@ combat_movement:
 
 walk:
   duration_ms: 140  # 1マスの移動時間。短いほど速い
-  preview_duration_ms: 200
   breathing:
-    frame_duration_ms: {dungeon: 80, preview: 115, battle: 80}
+    frame_duration_ms: {dungeon: 80, battle: 80}
     offsets_y:  # 原寸のドット数。正の値で上半身が下がる
       front: {'03': 5, '04': 5}
       back: {'03': 5, '04': 5}

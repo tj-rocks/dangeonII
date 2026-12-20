@@ -16,6 +16,7 @@ def test_reset_area_can_be_adjusted_applied_or_cancelled():
     editor.history = []
     editor.texture_ids = (None,)
     editor.texture_index = 0
+    editor.texture_frames = {}
     editor._reset_area_elevation()
     assert editor.pending_heights == {(1, 1): 0, (2, 1): 0}
     assert editor.data['elevations'][1][1:3] == [2, 4]

@@ -82,6 +82,7 @@ def test_game_and_preview_share_the_current_parts(renderer, direction, source, f
     offsets = load_settings('player.yml')['walk']['breathing']['offsets_y']
     preview = DungeonRenderer(renderer.screen, preview_walk=True).player_sprites
     game = renderer.player_sprites
+    assert preview.durations['walk'] == game.durations['walk']
     for index, filename in enumerate(config['frames']['walk'][source]):
         actual = game.frames['walk'][direction][index]
         original = PlayerSprites._compose_layered_frame(config, filename, tuple(config['canvas']), walk_offsets=offsets)

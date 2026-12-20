@@ -5,13 +5,16 @@ from collections import OrderedDict
 from collections.abc import Collection
 from functools import cache
 from pathlib import Path
-from math import cos, gcd, hypot, isfinite, radians, sin, sqrt
+from math import ceil, cos, floor, gcd, hypot, isfinite, radians, sin, sqrt
 from typing import Any, Protocol, TypeAlias
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from game.system.gameplay.dungeon import Dungeon, Enemy, Player, Tile
 from game.system.gameplay.dungeon.dungeon import OVERLAY_SHAPES, Npc
-from game.system.gameplay.dungeon.fixed_map import BUILDING_ROOT, TEXTURE_ROOT, split_texture_ref
-from game.system.texture_sprite import load_texture_sprite
+from game.system.gameplay.dungeon.fixed_map import (
+    BUILDING_ROOT, OBJECT_ROOT, TEXTURE_ROOT, parse_texture_ref, side_texture_ref, split_texture_ref,
+)
+from game.system.texture_sprite import building_footprint, load_building_grid, load_texture_sprite
 from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.logs.tracing import trace_class
 from game.system.configuration import load_settings
@@ -250,10 +253,11 @@ class TexturePalette:
                     raise ValueError(f"textures.{kind}: 画像を読み込めません: {filename}") from error
 
     def draw(self, target, kind, index, points, *, brightness=1, flip=None, opacity=100, outline=None,
-             vertical_fraction=1):
+             vertical_fraction=1, rotation=0):
+        selected_frame = None
         if kind in ("fixed_floor", "fixed_wall", "fixed_pillar", "fixed_stair", "fixed_elevation", "fixed_void",
                     "fixed_overlay"):
-            variant, saved_flip = split_texture_ref(index)
+            variant, saved_flip, selected_frame = parse_texture_ref(index)
             flip = flip or saved_flip
             if variant not in self.fixed_images:
                 path = TEXTURE_ROOT / variant
@@ -272,14 +276,21 @@ class TexturePalette:
                 return
             variant = index % len(images)
             frames = images[variant]
-        frame = int(self.now_ms // self.frame_duration_ms) % len(frames)
+        frame = (int(self.now_ms // self.frame_duration_ms) % len(frames)
+                 if selected_frame is None else selected_frame)
+        if frame >= len(frames):
+            raise ValueError(f'テクスチャのコマ番号が範囲外です: {variant}, {frame}')
         source = frames[frame]
+        if rotation not in (0, 90, 180, 270):
+            raise ValueError('テクスチャの回転は90度単位で指定してください')
         points = tuple((round(x), round(y)) for x,y in points)
         left,top = min(x for x,y in points),min(y for x,y in points)
         shape = tuple((x-left,y-top) for x,y in points)
         clip = tuple((x - left, y - top) for x, y in outline) if outline is not None else None
-        key = kind,variant,frame,shape,brightness,flip,opacity,clip,vertical_fraction
+        key = kind,variant,frame,shape,brightness,flip,opacity,clip,vertical_fraction,rotation
         if key not in self.cache:
+            if rotation:
+                source = pygame.transform.rotate(source, -rotation)
             width,height = max(x for x,y in shape)+1,max(y for x,y in shape)+1
             projected = pygame.Surface((width,height),pygame.SRCALPHA)
             ax,ay = shape[0]
@@ -745,6 +756,253 @@ class EnemySprites:
         return image, image.get_rect(topleft=(position[0] - anchor[0], position[1] - anchor[1]))
 
 
+class ContactShadowCache:
+    """接地形状から平面タイルごとの影を作り、形状と表示倍率で再利用する。"""
+
+    def __init__(self, settings, tile_width, tile_height, zoom, capacity):
+        color = settings['color']
+        opacity = settings['max_opacity']
+        width, blur = settings['width_pixels'], settings['blur_pixels']
+        if (type(settings['enabled']) is not bool or not isinstance(color, list) or len(color) != 3
+                or any(type(c) is not int or not 0 <= c <= 255 for c in color)
+                or type(opacity) not in (int, float) or not isfinite(opacity) or not 0 <= opacity <= 1
+                or type(width) is not int or width <= 0 or type(blur) is not int or blur < 0):
+            raise ValueError('contact_shadowの設定が不正です')
+        self.enabled, self.color, self.opacity = settings['enabled'], tuple(color), opacity
+        self.width = max(1, round(width * zoom))
+        self.blur = round(blur * zoom)
+        self.tile_width, self.tile_height = tile_width, tile_height
+        self.capacity, self.cache = capacity, OrderedDict()
+
+    def patches(self, building, grid, aligned):
+        """建物の原点からのタイル座標と、ひし形に切り抜いた影画像を返す。"""
+        bw, bh = building.size
+        footprint = building_footprint(grid) if aligned else None
+        cells = (tuple(map(tuple, grid.get('ground_cells',
+                      ((x, y) for y in range(footprint[1]) for x in range(footprint[0])))))
+                 if aligned else tuple((x, y) for y in range(bh) for x in range(bw)))
+        source_geometry = ((grid['canvas'][1], grid['front_corner'][1], grid['tile_pixels'][1])
+                           if aligned else None)
+        key = (building.size, cells, footprint, source_geometry, building.flip_x, building.flip_y,
+               building.rotation_degrees, aligned)
+        if key not in self.cache:
+            self.cache[key] = self._make_patches(building, cells, footprint, source_geometry, aligned)
+            if len(self.cache) > self.capacity:
+                self.cache.popitem(last=False)
+        self.cache.move_to_end(key)
+        return self.cache[key]
+
+    def _make_patches(self, building, cells, footprint, source_geometry, aligned):
+        if not cells:
+            return ()
+        bw, bh = building.size
+        tw, th = self.tile_width, self.tile_height
+        ratio = bw / footprint[0] if aligned else 1
+        def point(x, y):
+            if aligned:
+                px = (x - y - footprint[0] + footprint[1]) * tw * ratio / 2
+                py = (x + y - sum(footprint)) * th * ratio / 2
+                if building.flip_x:
+                    px = -px
+                if building.flip_y:
+                    height, anchor, source_tile_height = source_geometry
+                    py = (height - 2 * anchor) * th * ratio / source_tile_height - py
+            else:
+                px, py = (x - y - (bw - bh)) * tw / 2, (x + y - bw - bh) * th / 2
+                if building.flip_x:
+                    px = -px
+                if building.flip_y:
+                    py = -py
+            return pygame.Vector2(px, py).rotate(building.rotation_degrees)
+
+        polygons = [[point(x, y), point(x + 1, y), point(x + 1, y + 1), point(x, y + 1)]
+                    for x, y in cells]
+        margin = self.width + 2 * self.blur + 2
+        left = floor(min(p.x for poly in polygons for p in poly)) - margin
+        top = floor(min(p.y for poly in polygons for p in poly)) - margin
+        right = ceil(max(p.x for poly in polygons for p in poly)) + margin + 1
+        bottom = ceil(max(p.y for poly in polygons for p in poly)) + margin + 1
+        silhouette = Image.new('L', (right - left, bottom - top))
+        draw = ImageDraw.Draw(silhouette)
+        for poly in polygons:
+            draw.polygon([(round(p.x - left), round(p.y - top)) for p in poly], fill=255)
+        shadow = silhouette.filter(ImageFilter.MaxFilter(self.width * 2 + 1))
+        if self.blur:
+            shadow = shadow.filter(ImageFilter.GaussianBlur(self.blur))
+        shadow = ImageChops.subtract(shadow, silhouette).point(lambda a: round(a * self.opacity))
+        corners = [(left, top), (right, top), (right, bottom), (left, bottom)]
+        coords = [(px / tw + py / th + bw - 0.5, py / th - px / tw + bh - 0.5)
+                  for px, py in corners]
+        patches = []
+        for y in range(floor(min(p[1] for p in coords)) - 1, ceil(max(p[1] for p in coords)) + 2):
+            for x in range(floor(min(p[0] for p in coords)) - 1, ceil(max(p[0] for p in coords)) + 2):
+                cx = round((x - y - bw + bh) * tw / 2)
+                cy = round((x + y - bw - bh + 1) * th / 2)
+                tile_left, tile_top = cx - tw // 2, cy - th // 2
+                alpha = shadow.crop((tile_left - left, tile_top - top,
+                                     tile_left - left + tw + 1, tile_top - top + th + 1))
+                tile = Image.new('L', alpha.size)
+                ImageDraw.Draw(tile).polygon([(tw // 2, 0), (tw, th // 2),
+                                              (tw // 2, th), (0, th // 2)], fill=255)
+                alpha = ImageChops.multiply(alpha, tile)
+                if alpha.getbbox():
+                    image = Image.new('RGBA', alpha.size, (*self.color, 0))
+                    image.putalpha(alpha)
+                    patches.append((x, y, pygame.image.frombytes(image.tobytes(), image.size, 'RGBA')))
+        return tuple(patches)
+
+
+class MapShadowCache:
+    """固定方向の光で地形・建物から地面へ落ちる薄い影をキャッシュする。"""
+
+    def __init__(self, settings, tile_width, tile_height, zoom, capacity):
+        color, opacity = settings['color'], settings['opacity']
+        direction, length = settings['direction'], settings['length_per_height']
+        maximum, samples, blur = (settings['max_length_tiles'], settings['samples_per_tile'],
+                                  settings['blur_pixels'])
+        legacy = settings['legacy_building_height_tiles']
+        if (type(settings['enabled']) is not bool or not isinstance(color, list) or len(color) != 3
+                or any(type(c) is not int or not 0 <= c <= 255 for c in color)
+                or type(opacity) not in (int, float) or not isfinite(opacity) or not 0 <= opacity <= 1
+                or not isinstance(direction, list) or len(direction) != 2
+                or any(type(v) not in (int, float) or not isfinite(v) for v in direction)
+                or not any(direction) or type(length) not in (int, float) or not isfinite(length) or length <= 0
+                or type(maximum) not in (int, float) or not isfinite(maximum) or maximum <= 0
+                or type(samples) is not int or not 1 <= samples <= 8 or type(blur) is not int or blur < 0
+                or type(legacy) not in (int, float) or not isfinite(legacy) or legacy <= 0):
+            raise ValueError('cast_shadowの設定が不正です')
+        self.enabled, self.color, self.opacity = settings['enabled'], tuple(color), opacity
+        scale = hypot(*direction)
+        self.direction = direction[0] / scale, direction[1] / scale
+        self.length, self.maximum, self.samples = length, maximum, samples
+        self.blur, self.legacy_height = round(blur * zoom), legacy
+        self.tile_width, self.tile_height = tile_width, tile_height
+        self.capacity = capacity
+        self.patterns = OrderedDict()
+        self.key = self.result = None
+
+    @staticmethod
+    def _building_cells(building, grid):
+        """新形式の接地マスを使い、閉じた室内を屋根で覆われた領域として補う。"""
+        width, height = building.size
+        if (grid is None or building_footprint(grid) != (width, height)
+                or 'ground_cells' not in grid or building.rotation_degrees or building.flip_y
+                or (building.flip_x and width != height)):
+            return {(x, y) for y in range(height) for x in range(width)}
+        cells = {tuple(cell) for cell in grid['ground_cells']}
+        if building.flip_x:
+            cells = {(y, x) for x, y in cells}
+        outside, pending = set(), [(-1, -1)]
+        while pending:
+            x, y = pending.pop()
+            if (x, y) in outside or (x, y) in cells or not (-1 <= x <= width and -1 <= y <= height):
+                continue
+            outside.add((x, y))
+            pending.extend(((x-1, y), (x+1, y), (x, y-1), (x, y+1)))
+        return cells | {(x, y) for y in range(height) for x in range(width) if (x, y) not in outside}
+
+    def _pattern(self, bits):
+        if bits not in self.patterns:
+            tw, th, n = self.tile_width, self.tile_height, self.samples
+            alpha = Image.new('L', (tw + 1, th + 1))
+            draw = ImageDraw.Draw(alpha)
+            for y in range(n):
+                for x in range(n):
+                    if not bits & (1 << (y * n + x)):
+                        continue
+                    def point(u, v):
+                        return (round(tw / 2 + (u - v) * tw / 2), round((u + v) * th / 2))
+                    draw.polygon([point(x/n, y/n), point((x+1)/n, y/n),
+                                  point((x+1)/n, (y+1)/n), point(x/n, (y+1)/n)],
+                                 fill=round(255 * self.opacity))
+            if self.blur:
+                alpha = alpha.filter(ImageFilter.GaussianBlur(self.blur))
+            clip = Image.new('L', alpha.size)
+            ImageDraw.Draw(clip).polygon([(tw//2, 0), (tw, th//2), (tw//2, th), (0, th//2)], fill=255)
+            alpha = ImageChops.multiply(alpha, clip)
+            image = Image.new('RGBA', alpha.size, (*self.color, 0))
+            image.putalpha(alpha)
+            self.patterns[bits] = pygame.image.frombytes(image.tobytes(), image.size, 'RGBA')
+            if len(self.patterns) > self.capacity:
+                self.patterns.popitem(last=False)
+        self.patterns.move_to_end(bits)
+        return self.patterns[bits]
+
+    def patches(self, dungeon, grids, wall_thickness):
+        """地形と建物が変わったときだけ、地面の各マスの影を更新する。"""
+        terrain, elevations, stairs = dungeon.terrain, dungeon.elevations, dungeon.stair_blocks
+        grid_keys = tuple((b, repr(grids.get(b.sprite))) for b in dungeon.buildings)
+        key = (tuple(map(tuple, terrain)), tuple(map(tuple, elevations)),
+               tuple(tuple((s.base_height, s.up_direction) if s else None for s in row) for row in stairs),
+               grid_keys, wall_thickness)
+        if key == self.key:
+            return self.result
+        width, height = dungeon.width, dungeon.height
+        buildings = {}
+        for building in dungeon.buildings:
+            grid = grids.get(building.sprite)
+            top = (grid.get('shadow_height_tiles', self.legacy_height) if grid else self.legacy_height)
+            if grid:
+                original_width, original_depth = building_footprint(grid)
+                if building.size[0] * original_depth == building.size[1] * original_width:
+                    top *= building.size[0] / original_width
+            top += dungeon.floor_height(*building.anchor_tile)
+            for x, y in self._building_cells(building, grid):
+                position = building.origin[0] + x, building.origin[1] + y
+                buildings[position] = max(top, buildings.get(position, top))
+
+        def ground(x, y, u, v):
+            stair = stairs[y][x]
+            if stair is not None:
+                dx, dy = stair.up_direction
+                return stair.base_height + max(0, min(1, (u - .5) * dx + (v - .5) * dy + .5))
+            return elevations[y][x] / 2
+
+        def obstacle(px, py):
+            x, y = floor(px), floor(py)
+            if not (0 <= x < width and 0 <= y < height):
+                return None
+            value = buildings.get((x, y))
+            if terrain[y][x] == Tile.VOID:
+                return value
+            if terrain[y][x] == Tile.FLOOR:
+                surface = ground(x, y, px-x, py-y)
+                return max(value, surface) if value is not None else surface
+            # 壁はマス全体ではなく、床との境界にある薄い面として扱う。
+            for dx, dy, near in ((-1, 0, px-x <= wall_thickness), (1, 0, 1-(px-x) <= wall_thickness),
+                                 (0, -1, py-y <= wall_thickness), (0, 1, 1-(py-y) <= wall_thickness)):
+                nx, ny = x + dx, y + dy
+                if near and 0 <= nx < width and 0 <= ny < height and terrain[ny][nx] == Tile.FLOOR:
+                    top = elevations[ny][nx] / 2 + 2
+                    value = top if value is None else max(value, top)
+            return value
+
+        result = []
+        n = self.samples
+        step = 1 / n
+        dx, dy = self.direction
+        distances = [step * i for i in range(1, floor(self.maximum / step) + 1)]
+        for y in range(height):
+            for x in range(width):
+                if terrain[y][x] != Tile.FLOOR or stairs[y][x] is not None:
+                    continue
+                bits = 0
+                for j in range(n):
+                    for i in range(n):
+                        u, v = (i + .5) / n, (j + .5) / n
+                        z = ground(x, y, u, v)
+                        for distance in distances:
+                            px, py = x + u - dx * distance, y + v - dy * distance
+                            top = obstacle(px, py)
+                            if top is not None and top > z + distance / self.length:
+                                bits |= 1 << (j * n + i)
+                                break
+                if bits:
+                    result.append((x, y, self._pattern(bits)))
+        self.key, self.result = key, tuple(result)
+        return self.result
+
+
 @trace_class(info_methods=("__init__", "draw"))
 class DungeonRenderer:
     LIQUID_EDGES = (
@@ -759,6 +1017,7 @@ class DungeonRenderer:
         if type(zoom) not in (int, float) or not isfinite(zoom) or zoom <= 0:
             raise ValueError('dungeon.zoomは有限の正の数値にしてください')
         self.screen = screen
+        self.game_progress = load_settings('setting.yml')['initial_game_progress']
         self._zoom = zoom
         self.config = load_settings("renderer.yml")
         for name, surface in self.config['void_surfaces'].items():
@@ -776,9 +1035,15 @@ class DungeonRenderer:
         self.textures = TexturePalette(self.config["textures"],Path(__file__).resolve().parent.parent,
                                        self.config["texture_cache_size"], self.config["texture_frame_duration_ms"])
         self._building_images = {}
+        self._building_grids = {}
         self._item_definitions = load_settings('items.yml')
         self._item_images = {}
         self._building_sprites = OrderedDict()
+        self._object_sprites = OrderedDict()
+        self.contact_shadows = ContactShadowCache(self.config['contact_shadow'], self.config['tile_width'],
+                                                   self.config['tile_height'], zoom, self.config['texture_cache_size'])
+        self.map_shadows = MapShadowCache(self.config['cast_shadow'], self.config['tile_width'],
+                                          self.config['tile_height'], zoom, self.config['texture_cache_size'])
         self._cliff_outlines = {}
         self.colors = self.config["colors"]
         sprite = self.config['player_sprite']
@@ -794,9 +1059,7 @@ class DungeonRenderer:
         self._armed = armed
         self._battle_sprite_parts = parts
         self._player_settings = player
-        self.move_animation = MoveAnimation(
-            player['walk']['preview_duration_ms' if preview_walk else 'duration_ms']
-        )
+        self.move_animation = MoveAnimation(player['walk']['duration_ms'])
         self.player_sprites = None
         self._npc_sprites = {}
         self._npc_motion: dict[str, MoveAnimation] = {}
@@ -809,7 +1072,7 @@ class DungeonRenderer:
             if preview_walk or sprite['enabled']:
                 self.player_sprites = PlayerSprites(
                     walking_sprite, parts, self.colors['player'], self.config['player_occlusion']['alpha'],
-                    player=player, mode='preview' if preview_walk else 'dungeon',
+                    player=player, mode='dungeon',
                 )
             for npc_id, outfit in (npc_appearances or {}).items():
                 self._npc_sprites[npc_id] = PlayerSprites(
@@ -1521,7 +1784,10 @@ class DungeonRenderer:
                 top_b = (b[0], b[1] + offset)
                 segment_points = [top_a, top_b, (top_b[0], top_b[1] + segment),
                                   (top_a[0], top_a[1] + segment)]
-                self.textures.draw(self.screen, *texture, segment_points, brightness=brightness,
+                segment_texture = texture
+                if texture[0].startswith('fixed_') and isinstance(texture[1], str):
+                    segment_texture = (texture[0], side_texture_ref(texture[1], offset // self.tile_height))
+                self.textures.draw(self.screen, *segment_texture, segment_points, brightness=brightness,
                                    vertical_fraction=segment / self.tile_height)
                 offset += segment
 
@@ -1593,10 +1859,18 @@ class DungeonRenderer:
 
     def _draw_surface_overlay(self, cx, cy, overlay):
         texture, height, opacity, shape = overlay
+        if isinstance(texture, tuple):
+            texture = texture[int(self.textures.now_ms // self.textures.frame_duration_ms) % len(texture)]
         if opacity and not self.config['surface_debug']['enabled']:
             corners = self._diamond(cx, cy - round(height * self.tile_height / 2))
             outline = None if shape == 'full' else tuple(corners[i] for i in OVERLAY_SHAPES[shape])
             self.textures.draw(self.screen, 'fixed_overlay', texture, corners, opacity=opacity, outline=outline)
+
+    @staticmethod
+    def _command_order(command):
+        """描画物を奥行き順に並べる。同じ奥行きでは主人公を地形の後に描く。"""
+        depth, kind, args = command
+        return depth, 1 if kind == 'actor' and isinstance(args[0], Player) else 0
 
     def _liquid_surfaces(self, dungeon, elevations, void_frames):
         """Void と Overlay のうち、液体として設定された素材と水準を返す。"""
@@ -1607,9 +1881,11 @@ class DungeonRenderer:
             name, _ = split_texture_ref(reference)
             kind = name if name in liquids else by_texture.get(name)
             if kind is not None:
-                frame = void_frames.get(name) if name in liquids else name
+                frame = void_frames.get(name) if name in liquids else reference
                 surfaces[x, y] = kind, elevations[y][x] / 2, frame, OVERLAY_SHAPES['full']
         for (x, y), (reference, offset, opacity, shape) in dungeon.surface_overlays.items():
+            if isinstance(reference, tuple):
+                reference = reference[int(self.textures.now_ms // self.textures.frame_duration_ms) % len(reference)]
             name, _ = split_texture_ref(reference)
             if opacity and (kind := by_texture.get(name)) is not None:
                 surfaces[x, y] = kind, (elevations[y][x] + offset) / 2, name, OVERLAY_SHAPES[shape]
@@ -1671,6 +1947,34 @@ class DungeonRenderer:
                 outline.append((round(point.x), round(point.y)))
         return outline
 
+    def _object_pose(self, dungeon: Dungeon, obj):
+        """立てて置く飾りを、置かれたマスの中心に足元を合わせて拡縮する。"""
+        settings = self.config['map_objects']
+        entry = {**settings['default'], **settings.get('sprites', {}).get(obj.sprite, {})}
+        tick = int(self.textures.now_ms // self.textures.frame_duration_ms)
+        if obj.sprite not in self._building_images:
+            self._building_images[obj.sprite] = load_texture_sprite(OBJECT_ROOT / obj.sprite)
+        frames = self._building_images[obj.sprite]
+        key = obj.sprite, tick % len(frames), obj.flip_x
+        if key not in self._object_sprites:
+            source = frames[key[1]]
+            factor = max(1, round(self.tile_width * entry['width_tiles'])) / source.get_width()
+            size = (max(1, round(source.get_width() * factor)), max(1, round(source.get_height() * factor)))
+            image = pygame.transform.scale(source.convert_alpha(self.screen), size)
+            if obj.flip_x:
+                image = pygame.transform.flip(image, True, False)
+            u, v = entry['anchor']
+            if obj.flip_x:
+                u = 1 - u
+            rect = pygame.Rect(-round(u * size[0]), -round(v * size[1]), *size)
+            self._object_sprites[key] = image, rect
+            if len(self._object_sprites) > self.textures.cache_size:
+                self._object_sprites.popitem(last=False)
+        image, rect = self._object_sprites[key]
+        x, y = obj.position
+        cx, cy = self.map_to_screen(x, y, dungeon, dungeon.floor_height(x, y))
+        return image, rect.move(cx, cy)
+
     def _building_pose(self, dungeon: Dungeon, building):
         """本体と装飾の現在のコマを、建物の配置マスに合わせる。"""
         x, y = building.anchor_tile
@@ -1682,15 +1986,25 @@ class DungeonRenderer:
         for name in sprite_names:
             if name not in self._building_images:
                 self._building_images[name] = load_texture_sprite(BUILDING_ROOT / name)
+                self._building_grids[name] = load_building_grid(BUILDING_ROOT / name)
         tick = int(self.textures.now_ms // self.textures.frame_duration_ms)
-        frames = tuple(tick % len(self._building_images[name]) for name in sprite_names)
+        if type(self.game_progress) is not int or self.game_progress < 1:
+            raise ValueError('game_progressは1以上の整数にしてください')
+        frames = (min(self.game_progress - 1, len(self._building_images[building.sprite]) - 1),
+                  *(tick % len(self._building_images[name]) for name in sprite_names[1:]))
         key = building, frames
         if key not in self._building_sprites:
             source = self._building_images[building.sprite][frames[0]]
-            grid = self.config['building_grid']
-            aligned = source.get_size() == tuple(grid['canvas']) and bw == bh
+            grid = self._building_grids.get(building.sprite)
+            if grid is None:
+                grid = next((entry for entry in self.config['building_grid']
+                             if source.get_size() == tuple(entry['canvas'])), None)
+            footprint = building_footprint(grid) if grid is not None else None
+            if building.grid_aligned and (footprint is None or (bw, bh) != footprint):
+                raise ValueError(f'建物のマス数が素材の基礎情報と一致しません: {building.sprite}')
+            aligned = footprint is not None and bw * footprint[1] == bh * footprint[0]
             if aligned:
-                ratio = bw / grid['footprint_tiles']
+                ratio = bw / footprint[0]
                 scale = (self.tile_width * ratio / grid['tile_pixels'][0],
                          self.tile_height * ratio / grid['tile_pixels'][1])
                 anchor = pygame.Vector2(grid['front_corner'])
@@ -1720,7 +2034,7 @@ class DungeonRenderer:
             image, body = pose(source, (0, 0))
             if aligned:
                 front_x, front_y = -body.x, -body.y
-                base_top = front_y - round(bh * self.tile_height / 2)
+                base_top = front_y - round(max(bw, bh) * self.tile_height / 2)
                 for column in range(body.width):
                     edge = front_y - abs(column - front_x) * self.tile_height / self.tile_width
                     cutoff = max(0, base_top, int(edge // 1) + 1)
@@ -1843,6 +2157,23 @@ class DungeonRenderer:
             if rect.colliderect(self.screen.get_rect()):
                 ox, oy = building.origin
                 width, height = building.size
+                if self.contact_shadows.enabled:
+                    grid = self._building_grids.get(building.sprite)
+                    if grid is None and aligned:
+                        source = self._building_images[building.sprite][0]
+                        grid = next((entry for entry in self.config['building_grid']
+                                     if source.get_size() == tuple(entry['canvas'])), None)
+                    ground_height = dungeon.floor_height(*building.anchor_tile)
+                    for dx, dy, shadow in self.contact_shadows.patches(building, grid, aligned):
+                        x, y = ox + dx, oy + dy
+                        if (not dungeon.in_bounds(x, y) or terrain[y][x] != Tile.FLOOR
+                                or stairs[y][x] is not None or elevations[y][x] / 2 != ground_height):
+                            continue
+                        sx, sy = self.map_to_screen(x, y, dungeon, ground_height)
+                        if visible.collidepoint(sx, sy):
+                            commands.append((x + y + 0.01, 'contact_shadow',
+                                             (shadow, (sx - self.tile_width // 2, sy - self.tile_height // 2),
+                                              sx, sy, ground_height)))
                 depth = ox + oy + width + height - 1 if aligned else sum(building.anchor_tile)
                 player_in_front = False
                 if player_position is not None:
@@ -1851,6 +2182,29 @@ class DungeonRenderer:
                     south = py >= oy + height - 0.5 and px >= ox - 0.5
                     player_in_front = east or south
                 commands.append((depth - 0.25, "building", (image, rect, player_in_front)))
+        for obj in dungeon.map_objects:
+            image, rect = self._object_pose(dungeon, obj)
+            if rect.colliderect(self.screen.get_rect()):
+                ox, oy = obj.position
+                player_in_front = (player_position is not None
+                                   and ((player_position[0] >= ox + 0.5 and player_position[1] >= oy - 0.5)
+                                        or (player_position[1] >= oy + 0.5 and player_position[0] >= ox - 0.5)))
+                # 建物・地形より常に手前へ描く。主人公が手前にいるときだけ画素を戻す。
+                commands.append((float("inf"), "building", (image, rect, player_in_front)))
+        if self.map_shadows.enabled and not self.config['surface_debug']['enabled']:
+            for building in dungeon.buildings:
+                if building.sprite not in self._building_grids:
+                    try:
+                        self._building_grids[building.sprite] = load_building_grid(BUILDING_ROOT / building.sprite)
+                    except (OSError, ValueError):
+                        self._building_grids[building.sprite] = None
+            for x, y, shadow in self.map_shadows.patches(dungeon, self._building_grids,
+                                                          self.config['wall_cap_width_tiles']):
+                z = elevations[y][x] / 2
+                sx, sy = self.map_to_screen(x, y, dungeon, z)
+                if visible.collidepoint(sx, sy):
+                    commands.append((x + y + 0.02, 'map_shadow',
+                                     (shadow, (sx - self.tile_width // 2, sy - self.tile_height // 2), sx, sy, z)))
         for x, y in cells:
             z = elevations[y][x] / 2
             cx, cy = self.map_to_screen(x, y, dungeon, z)
@@ -1886,13 +2240,13 @@ class DungeonRenderer:
                 reference = dungeon.void_styles.get((x, y))
                 style, flip = split_texture_ref(reference) if reference is not None else (None, None)
                 color = void_surfaces[style]['color'] if style in void_surfaces else dungeon.void_color
-                frame = void_frames.get(style) if style in void_surfaces else style
+                frame = void_frames.get(style) if style in void_surfaces else reference
                 if color is not None or frame is not None:
                     commands.append((x + y, 'void_surface', (cx, cy, color, frame, flip)))
                 if overlay is not None:
                     commands.append((x + y, "surface_overlay", (cx, cy, overlay)))
                 if frame is not None:
-                    side_frame = f'{flip}:{frame}' if flip else frame
+                    side_frame = f'{flip}:{frame}' if flip and style in void_surfaces else frame
                     self._queue_risers(commands, dungeon, stairs, x, y, cx, cy, z,
                                        (("fixed_void", side_frame),))
         if liquids and not self.config['surface_debug']['enabled']:
@@ -1972,7 +2326,7 @@ class DungeonRenderer:
             step_center = self.map_to_screen(*step_cell, dungeon, dungeon.floor_height(*step_cell))
         floor_snapshots = {}
         pillar_style = {'pillar_texture': dungeon.pillar_texture} if dungeon.pillar_texture is not None else {}
-        for _, kind, args in sorted(commands, key=lambda command: command[0]):
+        for _, kind, args in sorted(commands, key=self._command_order):
             if kind == "wall":
                 self._draw_wall_face(*args)
             elif kind == "wall_corner":
@@ -1984,6 +2338,11 @@ class DungeonRenderer:
                 for snapshot in floor_snapshots.get(args[4], ()):
                     self._restore_actor_over_floor(snapshot, *args[:2], cliff_edges=args[5],
                                                    show_grid=dungeon.show_floor_grid)
+            elif kind in ('contact_shadow', 'map_shadow'):
+                shadow, position, cx, cy, height = args
+                self.screen.blit(shadow, position)
+                for snapshot in floor_snapshots.get(height, ()):
+                    self._restore_actor_over_floor(snapshot, cx, cy, show_grid=dungeon.show_floor_grid)
             elif kind == 'void_surface':
                 cx, cy, color, frame, flip = args
                 corners = self._diamond(cx, cy)

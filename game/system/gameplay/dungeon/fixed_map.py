@@ -2,16 +2,18 @@
 
 from math import isfinite
 from pathlib import Path, PurePosixPath
+from random import Random
 from tempfile import NamedTemporaryFile
 
 import yaml
 
 from game.system.configuration import SETTINGS_DIR
-from .dungeon import OVERLAY_SHAPES, Building, Dungeon, Item, Npc, Player, Tile
+from .dungeon import OVERLAY_SHAPES, Building, Dungeon, Item, MapObject, Npc, Player, Tile
 
 VILLAGE_PATH = SETTINGS_DIR / 'maps' / 'village.yml'
 TEXTURE_ROOT = SETTINGS_DIR.parent / 'assets' / 'texture'
 BUILDING_ROOT = SETTINGS_DIR.parent / 'assets' / 'buildings'
+OBJECT_ROOT = TEXTURE_ROOT / 'exterior'
 STAIR_DIRECTIONS = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
 VOID_STYLES = ('black', 'water', 'magma')
 REVERSED_WATER = 'water_reversed'
@@ -20,12 +22,50 @@ TEXTURE_FLIPS = ('horizontal', 'vertical')
 
 def split_texture_ref(value: str) -> tuple[str, str | None]:
     """素材名と、保存された反転方向を取り出す。"""
+    name, direction, _ = parse_texture_ref(value)
+    return name, direction
+
+
+def parse_texture_ref(value: str) -> tuple[str, str | None, int | None]:
+    """素材のパス、反転方向、配置時に選んだコマ番号を取り出す。"""
     if value == REVERSED_WATER:
-        return 'water', 'horizontal'
-    direction, separator, name = value.partition(':')
-    if separator and direction in TEXTURE_FLIPS:
-        return name, direction
-    return value, None
+        return 'water', 'horizontal', None
+    direction = frame = None
+    side_seen = False
+    name = value
+    while ':' in name:
+        prefix, rest = name.split(':', 1)
+        if prefix in TEXTURE_FLIPS and direction is None:
+            direction = prefix
+        elif prefix.startswith('frame=') and frame is None and prefix[6:].isdigit():
+            frame = int(prefix[6:])
+        elif prefix.startswith('side=') and not side_seen:
+            parts = prefix[5:].split(',')
+            try:
+                weights = [float(part) for part in parts[1:]]
+            except ValueError:
+                break
+            if (not parts[0].isdigit() or len(weights) < 2 or
+                    any(not isfinite(weight) or weight < 0 for weight in weights) or sum(weights) <= 0):
+                break
+            side_seen = True
+        else:
+            break
+        name = rest
+    return name, direction, frame
+
+
+def side_texture_ref(value: str, segment: int) -> str:
+    """保存済みの抽選情報から、側面の段に対応する固定コマを返す。"""
+    parts = value.split(':')
+    side = next((part for part in parts[:-1] if part.startswith('side=')), None)
+    if side is None:
+        return value
+    fields = side[5:].split(',')
+    weights = [float(field) for field in fields[1:]]
+    frame = Random(int(fields[0])).choices(range(len(weights)), weights=weights, k=segment + 1)[segment]
+    name, direction, _ = parse_texture_ref(value)
+    return f'frame={frame}:' + (f'{direction}:' if direction else '') + name
 
 
 class _GridRow(list):
@@ -109,8 +149,6 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
                         raise ValueError(f'Invalid void surface at ({x}, {y}).')
                     name, _ = split_texture_ref(texture)
                     if name not in VOID_STYLES:
-                        if not name.startswith('void/'):
-                            raise ValueError(f'Void texture at ({x}, {y}) must be in assets/texture/void.')
                         _validate_texture(texture, f'Void texture at ({x}, {y})')
                     world.void_styles[x, y] = texture
                 else:
@@ -153,8 +191,13 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             raise ValueError(f'Surface overlay at ({x}, {y}) needs a floor or Void tile.')
         texture, height_offset, opacity = entry.get('texture'), entry.get('height'), entry.get('opacity')
         _validate_texture(texture, 'Surface overlay texture')
-        if not split_texture_ref(texture)[0].startswith('overlay/'):
-            raise ValueError('Surface overlay texture must be in assets/texture/overlay.')
+        frames = entry.get('frames')
+        if frames is not None:
+            if not isinstance(frames, list) or not frames:
+                raise ValueError('Surface overlay frames need a non-empty list.')
+            for frame in frames:
+                _validate_texture(frame, 'Surface overlay frame')
+            texture = tuple(frames)
         if type(height_offset) is not int or height_offset < 0 or type(opacity) is not int or not 0 <= opacity <= 100:
             raise ValueError('Surface overlay needs a non-negative height and opacity between 0 and 100.')
         shape = entry.get('shape', 'full')
@@ -204,8 +247,19 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             raise ValueError('Building rotation must be between -180 and 180 degrees.')
         flip_x = entry.get('flip_x', False)
         flip_y = entry.get('flip_y', False)
+        grid_aligned = entry.get('grid_aligned', False)
         if type(flip_x) is not bool or type(flip_y) is not bool or (flip_x and flip_y):
             raise ValueError('Building needs at most one flip direction.')
+        if type(grid_aligned) is not bool:
+            raise ValueError('grid_aligned must be true or false.')
+        if grid_aligned:
+            if (rotation != 0 or flip_y or (flip_x and size[0] != size[1])
+                    or anchor != (origin[0] + size[0] - 1, origin[1] + size[1] - 1)):
+                raise ValueError('Grid-aligned buildings need their native footprint and front anchor.')
+            levels = {elevations[y][x] for y in range(origin[1], origin[1] + size[1])
+                      for x in range(origin[0], origin[0] + size[0])}
+            if len(levels) != 1:
+                raise ValueError('Grid-aligned buildings need level ground.')
         decorations = entry.get('decorations', [])
         if not isinstance(decorations, list):
             raise ValueError('Building decorations need a list of images.')
@@ -223,10 +277,43 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             overlays.append((image, tuple(offset)))
         building_cells.update(world.place_building(Building(sprite, origin, tuple(size), anchor, tuple(uv),
                                                              width_tiles, rotation, tuple(overlays),
-                                                             flip_x=flip_x, flip_y=flip_y)))
+                                                             flip_x=flip_x, flip_y=flip_y, grid_aligned=grid_aligned)))
+
+    foundations = data.get('building_foundations', [])
+    if not isinstance(foundations, list):
+        raise ValueError('Building foundations need a list of placements.')
+    for entry in foundations:
+        if not isinstance(entry, dict):
+            raise ValueError('Invalid building foundation.')
+        x, y = _floor_point(entry.get('position'), terrain, 'Building foundation')
+        kind, height = entry.get('kind'), entry.get('height')
+        direction = entry.get('up')
+        if kind == 'stair':
+            if not isinstance(direction, str) or direction not in STAIR_DIRECTIONS:
+                raise ValueError('Building foundation stair needs an up direction.')
+            direction = STAIR_DIRECTIONS[direction]
+        elif direction is not None:
+            raise ValueError('Only a foundation stair can have an up direction.')
+        world.set_building_foundation(x, y, kind, height, direction)
+
+    objects = data.get('objects', [])
+    if not isinstance(objects, list):
+        raise ValueError('Map objects need a list of placements.')
+    for entry in objects:
+        if not isinstance(entry, dict):
+            raise ValueError('Invalid map object.')
+        sprite = entry.get('sprite')
+        if (not isinstance(sprite, str) or not sprite.endswith('.png') or PurePosixPath(sprite).name != sprite
+                or sprite.startswith('.') or not (OBJECT_ROOT / sprite).is_file()):
+            raise ValueError('Map object sprite needs a PNG filename in assets/texture/exterior.')
+        flip_x = entry.get('flip_x', False)
+        if type(flip_x) is not bool:
+            raise ValueError('Map object flip_x must be true or false.')
+        world.place_object(MapObject(sprite, _floor_point(entry.get('position'), terrain, 'Map object'), flip_x))
 
     start = _floor_point(data['player_start'], terrain, 'Player start')
-    if start in occupied:
+    foundation_stairs = {point for point, foundation in world.building_foundations.items() if foundation.kind == 'stair'}
+    if start in occupied or start in foundation_stairs:
         raise ValueError('Player start overlaps a stair.')
     returns = []
     for key in ('npcs', 'portals'):
@@ -237,7 +324,8 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             if not isinstance(record_id, str) or not record_id.strip() or not isinstance(record, dict):
                 raise ValueError(f'Invalid {key} entry.')
             point = _floor_point(record.get('position'), terrain, record_id)
-            if point in occupied or (key == 'npcs' and (point == start or point in building_cells)):
+            if point in occupied or (key == 'npcs' and (point == start or point in foundation_stairs
+                                                       or world._building_blocks(point))):
                 raise ValueError(f'{record_id} overlaps another placement.')
             occupied.add(point)
             if key == 'npcs':
@@ -252,7 +340,7 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
                 returns.append((record_id, _floor_point(record.get('return_position'), terrain, 'Return point')))
     for portal_id, point in returns:
         own_position = tuple(data['portals'][portal_id]['position'])
-        if (point in occupied or point in building_cells) and point not in (start, own_position):
+        if (point in occupied or world._building_blocks(point)) and point not in (start, own_position):
             raise ValueError(f'{portal_id} return point overlaps another placement.')
     world.place(Player(player_name), *start)
     items = data.get('items', {})
@@ -264,7 +352,7 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
                 or not record['item']):
             raise ValueError('Invalid item placement.')
         point = _floor_point(record.get('position'), terrain, placement_id)
-        if point in occupied or point == start or point in building_cells:
+        if point in occupied or point == start or point in foundation_stairs or world._building_blocks(point):
             raise ValueError(f'{placement_id} overlaps another placement.')
         world.place(Item(record['item'], placement_id), *point)
         occupied.add(point)

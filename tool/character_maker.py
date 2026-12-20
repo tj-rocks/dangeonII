@@ -39,7 +39,7 @@ class CharacterMaker:
 
     def _sprites(self) -> PlayerSprites:
         return PlayerSprites(self.settings, self.appearance.sprite_parts(self.choice),
-                             (255, 255, 255), 255, player=self.motion, mode='preview')
+                             (255, 255, 255), 255, player=self.motion, mode='dungeon')
 
     def _buttons(self):
         groups = (

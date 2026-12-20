@@ -341,13 +341,15 @@ seedを固定すると区画・標高・階段・初期配置を再現できま�
 
 ### 標高の見分け方
 
-`VillageEditor._paint_overlay` は選択範囲の床・Void に重ねる画像、高さの差、不透明度、`OVERLAY_SHAPES` の形を保存する。 `build_fixed_map` はそれを盤面の `surface_overlays` に渡し、`DungeonRenderer._draw_surface_overlay` は下地の標高に高さの差を足した位置へアニメーション素材を透過合成する。
+`VillageEditor._select_texture` はOverlay画像をクリック順に複数選択し、`_paint_overlay` は画像の順番、高さの差、不透明度、`OVERLAY_SHAPES` の形を保存する。`build_fixed_map` はそれを盤面に渡し、`DungeonRenderer._draw_surface_overlay` は共通のコマ間隔で画像を切り替えて透過合成する。`_liquid_surfaces` も現在のコマを液体判定に使い、PlanとQuarterは現在のコマを表示する。
+
+Overlayは地形と同じ奥行き順で描き、主人公との上下の指定は持たない。`DungeonRenderer._command_order` が全ての描画物を奥行き順に並べる。
 
 `DungeonRenderer._liquid_surfaces` は `void_surfaces` で液体に設定された素材を Void と Overlay から集める。`_queue_liquid_drops` は同じ液体の高低差を検出し、両方の液面が共有する辺に落下面を配置する。手動の三角形は `TexturePalette.draw` が投影済みの素材に適用する。`_draw_liquid_drop` が落下面を下向きに投影して `_rounded_liquid_outline` で角を丸める。液体ごとに色を指定でき、`hide_cliff_outline` が有効な液体に接する境目は `_cliff_edges` が縁取りの対象から除く。
 
 `Tile.minimum_elevation` と `Tile.clamp_elevation` が標高の範囲を定義し、`Dungeon.set_elevation`・`build_fixed_map`・エディタの範囲調整が共通で使う。床は0以上、Void は負の標高も許可する。壁の高さは隣り合う床を基準とする。描画では床と Void の座標を同じ標高配列から投影し、低い Void に面する床の手前側に高低差の側面を描く。
 
-`build_fixed_map` は Void の `black`・`water`・`magma` と、エディタで選んだ `void/` 内の素材パスを盤面に登録します。`split_texture_ref` は素材名の前につく `horizontal:` または `vertical:` を読み、旧形式の `water_reversed` も左右反転として扱います。`DungeonRenderer.draw` は Void を色で描き、`void_surfaces` に指定したアニメーション素材がある場合は現在のコマを重ねます。`TexturePalette.draw` は画像を投影する前に指定方向へ反転し、向き別にキャッシュします。
+`build_fixed_map` は Void の `black`・`water`・`magma` と、エディタで選んだ素材パスを盤面に登録します。`split_texture_ref` は素材名の前につく `horizontal:` または `vertical:` を読み、旧形式の `water_reversed` も左右反転として扱います。`DungeonRenderer.draw` は Void を色で描き、`void_surfaces` に指定したアニメーション素材がある場合は現在のコマを重ねます。`TexturePalette.draw` は画像を投影する前に90度単位の回転と指定方向への反転を行い、向き別にキャッシュします。
 
 `build_fixed_map` は `show_floor_grid` を盤面に渡します。村では `_draw_floor` と `_restore_actor_over_floor` が床のマス目線を省き、段差の縁取りは使います。
 
@@ -508,7 +510,7 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 
 `PlayerSprites._compose_layered_frame`は前後の歩行で胴体の1コマ目を共有する。歩行用の合成では`player.yml`の`walk.breathing.offsets_y`に従い、胴体・腕・頭・目・髪を同じ量だけ上下させる。左右の脚は各コマの原画位置で、`draw_order_by_folder`に従って重ねる。戦闘時も共通の上半身と歩行用の腕を使い、斬撃と残心には攻撃用の脚を組み合わせる。
 
-通常起動と`main.py --preview-walk`は同じ`player_sprite.parts`を使う。歩行コマ間隔は`player.yml`の`walk.breathing.frame_duration_ms`、試遊の移動時間は`walk.preview_duration_ms`で指定する。`PlayerSprites._compose_layered_frame`は`game/assets/characters/man/<パーツ>/<front|back>/`から、設定のパーツ名とコマ番号に対応するPNGを読み、描画順に重ねる。歩行時の左右反転は`walk_flip_sources`で指定し、下操作（画面SW）はSE、上操作（画面NE）はSWを反転する。待機時は各方向の歩行1コマ目と、`PlayerSprites._squash_upper_half`で下半分を固定したまま上半分を縮めたコマを交互に表示する。縮める原寸ピクセル数は`player.yml`の`idle.breathing.squash_pixels`で指定し、遮蔽用シルエットは各コマに合わせる。`PlayerSprites.update`が移動中に設定された歩行コマを切り替える。
+通常起動と`main.py --preview-walk`は同じ`player_sprite.parts`を使う。歩行コマ間隔は`player.yml`の`walk.breathing.frame_duration_ms`、通常・試遊とも移動時間は`walk.duration_ms`を使用し、SPEEDの補正を適用する。`PlayerSprites._compose_layered_frame`は`game/assets/characters/man/<パーツ>/<front|back>/`から、設定のパーツ名とコマ番号に対応するPNGを読み、描画順に重ねる。歩行時の左右反転は`walk_flip_sources`で指定し、下操作（画面SW）はSE、上操作（画面NE）はSWを反転する。待機時は各方向の歩行1コマ目と、`PlayerSprites._squash_upper_half`で下半分を固定したまま上半分を縮めたコマを交互に表示する。縮める原寸ピクセル数は`player.yml`の`idle.breathing.squash_pixels`で指定し、遮蔽用シルエットは各コマに合わせる。`PlayerSprites.update`が移動中に設定された歩行コマを切り替える。
 `face_move`は従来どおり整数マップベクトルを画面方向へ変換する。
 `update(now_ms, moving)`は待機/歩行を選び、切替時だけ位相をリセットし、経過時間から
 同じコマの画像・シルエットを同時更新する。連続移動中はタイルを跨いでも位相を維持する。
@@ -554,10 +556,10 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 - `load_fixed_map` と `save_fixed_map` は固定マップYAMLを読み書きし、`build_fixed_map` で地形・標高・階段を共通の `Dungeon` に変換して、主人公・NPC・入口・帰還地点の配置を検証する。NPCと入口には外部データを参照するIDを持たせる。
 - `build_fixed_map` は NPC の配置を `Npc` として `Dungeon.place` に渡す。村エディタは NPC ブラシで選んだ配置を `_apply_candidate` で検証する。本編とエディタは `SaveData.load_npcs` で外見を読み、`DungeonRenderer.draw` は同じIDの待機スプライトを描画する。
 - `refresh_map_sprites` はゲームと村エディタの起動時に地形・建物・アイテムの更新素材を確認する。失敗した素材は起動側へ通知し、書き出し済みの画像は保持する。
-- `export_texture_sprites` は更新された Aseprite 原本を横並びの `.sprite.png` へ書き出す。`VillageEditor._reload_textures` は `load_texture_sprite` で先頭のコマを読み、`TexturePalette.draw` は全コマから時刻に対応する画像を選び、床の投影では描画ポリゴンの端まで画像を埋めて投影結果を向き・コマごとに再利用する。`DungeonRenderer.draw` は `items.yml` の画像の先頭コマを `renderer.yml` の `item_size` に縮小してマス上に描画する。
+- `export_texture_sprites` は更新された Aseprite 原本を横並びの `.sprite.png` へ書き出す。`VillageEditor._reload_textures` は全コマを読み、`_validate_texture_frame_choice` は `renderer.yml` のコマ数別の重みを検証する。`_oriented_texture` は Overlay 以外の複数コマ素材を配置ごとに抽選し、反転とコマ番号を保存する。`parse_texture_ref` は保存されたパス・反転・コマ番号を取り出し、`split_texture_ref` はパスと反転を返す。`TexturePalette.draw` は保存コマを固定表示し、番号のない従来素材と Overlay は時刻に対応する画像を選ぶ。床の投影結果は向き・コマごとに再利用する。`DungeonRenderer.draw` は `items.yml` の画像の先頭コマを `renderer.yml` の `item_size` に縮小してマス上に描画する。
 - `NpcActivity.step` は `npcs.yml` のNPCごとの歩行設定を読み込んだ散歩状態を進める。範囲は初期位置からの上下左右のマス距離で、入口・帰還地点を避けて `Dungeon.move_actor` で移動する。 `DungeonRenderer.start_npc_move` は移動の見た目を補間する。戦闘のないマップで Space を押すと `NpcActivity.interact` が隣接NPCを選んで散歩を一時停止し、 `DungeonRenderer.face_npc` が主人公の方へ向ける。
 - `build_fixed_map` はテクスチャ配列の相対PNGパスを `Dungeon.set_floor_texture` または `set_wall_texture` に渡す。`DungeonRenderer.draw` は指定画像を `TexturePalette.draw` で床面または壁面へ投影する。画像指定の削除は通行判定に影響しない。マップの `floor_brightness_by_elevation` は標高配列の値ごとに床上面の倍率を設定し、`_draw_floor` が下地とテクスチャに適用する。
-- `VillageEditor._reload_textures` は `game/assets/texture/` 以下のPNGを読み直し、床・壁の選択に合わせて `floor/` または `wall/` の一覧を表示する。`_draw_texture` は画像をブラシとグリッドに表示する。
+- `texture_sprite.editor_texture_paths` は原稿フォルダを除き、村用には `common/` と `village/`、建築用には `common/` と `building/` のPNGを列挙する。`VillageEditor._reload_textures` は村用一覧を読み直す。`_draw_texture` は画像をブラシとグリッドに表示する。
 - `VillageEditor.__init__` は固定マップと保存済みNPCのIDを読み込み、`handle` が入力を処理する。`_paint` は選択した地形または配置物を編集し、`_undo` は前の状態を復元する。`_save` は検証を通ったYAMLを保存し、`draw` はグリッドと配置を描画する。`run_village_editor` はツールの画面とイベントループを開始する。
 
 - 通常起動の `game.main.main` は `start_map` の固定マップを読み込み、入口マスへの歩行補間の完了時に `_generate_dungeon` を呼ぶ。ダンジョンの盤面・探索・入力・描画を切り替え、配置完了後に保存する。`DungeonRenderer._draw_village_portal` は入口の仮オブジェクトを地形と同じ奥行き順で描く。
@@ -567,14 +569,15 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 - `DungeonRenderer._paint_wall_post` は `wall_corner_post.texture` の画像を柱本体へ縦に投影する。同じ処理を壁の角と別マス間の直角の継ぎ目で共用する。
 - `VillageEditor._select_texture` は Pillar の選択をマップ全体の `pillar_texture` に記録する。`build_fixed_map` が盤面に渡し、`DungeonRenderer.draw` は角柱と壁の継ぎ目の柱にその画像を使う。
 - `VillageEditor._resize_map` は地形・標高・テクスチャの配列を同じサイズに変更し、配置が新しい範囲に収まることを検証する。`_extend_enclosed_map` は拡張時に閉じた外周の壁を新しい端へ移す。`_update_grid` はリサイズと Undo のあとに描画と入力のグリッドを更新する。
-- `build_fixed_map` は建物の画像、足元の占有範囲、玄関の表示位置を読み、`Dungeon.place_building` が占有範囲を通行判定に登録する。`DungeonRenderer._building_pose` は外観画像を玄関の位置に合わせ、`draw` が奥行き順で描画する。`DungeonRenderer._draw_building` は建物と床の描画順を固定し、主人公が占有範囲の南・東辺より手前にいる場合は重なる主人公の画素を保持する。`VillageEditor.draw` は建物の占有範囲を枠で示す。
-- `VillageEditor._finish_area` は Building の選択範囲を `_place_building` に渡す。`_place_building` は長方形の範囲を建物の占有マスにし、手前の入口があれば表示位置を合わせる。マップと配置の検証を通った建物を編集データに追加する。`_erase_building` は指定マスを占める建物を取り除く。
+- `build_fixed_map` は建物の画像、範囲、玄関の表示位置を読み、`Dungeon.place_building` が範囲を登録する。建物範囲そのものは通行を塞がない。`DungeonRenderer._building_pose` は外観画像を玄関の位置に合わせ、`draw` が奥行き順で描画する。`DungeonRenderer._draw_building` は建物と床の描画順を固定し、主人公が占有範囲の南・東辺より手前にいる場合は重なる主人公の画素を保持する。`VillageEditor.draw` は建物の範囲を枠で示す。
+- `VillageEditor._native_building_size` は PNG の基礎情報または画像規格から原寸の幅・奥行きを得る。`handle` は Building をクリックした起点から `_place_building` でそのサイズを配置し、`_align_selected_building` は既存の建物を原寸へ合わせる。新しい配置は角度と上下反転を固定し、`build_fixed_map` が範囲・手前の基準マス・平坦な地面を検証する。既存の自由配置データは従来どおり扱う。`_erase_building` は指定マスを占める建物を取り除く。
+- `MapObject` は `assets/texture/exterior` の画像名と1マスの座標を持つ飾り。`build_fixed_map` が `objects` を読んで素材の存在・床の上・重複を検証し、`Dungeon.place_object` が登録する。置いたマスは `_building_blocks` が通行止めとして扱うため、移動・NPC・入口・アイテム・主人公の配置が避ける。`DungeonRenderer._object_pose` は `renderer.yml` の `map_objects`（`default` と画像ごとの `sprites` 上書き）の幅・足元位置でマス中心に合わせて拡縮し、`draw` が建物と同じ描画命令で、建物・地形より常に手前（最上）に描く。`VillageEditor` の Object ブラシは `_place_object`（同じマスは置き換え。`object_flip` の Flip ボタンで左右反転を `flip_x` に保存）と `_erase_object`（右クリック）で `objects` を編集し、`_image_brush` が画像選択を使うブラシを判定する。
 - `VillageEditor._quarter_preview` は固定マップをアルファチャンネルなしの32ビット面に本編と同じズームで描画し、同じ投影座標から選択用の床面を記録する。`_quarter_frame_point` と `_view_point` はクリックをマス座標に戻し、Plan と同じブラシ操作へ渡す。`_draw_quarter_selection` は選択中のマスと標高変更後の輪郭を描く。`_pan_quarter_key` は矢印キーを `_set_quarter_center` で盤面内の視点に変換し、`DungeonRenderer.draw` の `view_center` に渡す。`update_map_pan` は平面とクオータービューの矢印キー長押しを扱う。
 - `VillageEditor._select_quarter_building` はプレビュー座標を描画時の建物画像に逆変換して、透過部分を除いて選択する。`VillageEditor._adjust_building_rotation` は選択中の建物の `rotation_degrees` を更新し、Quarterを再描画させる。`DungeonRenderer._building_pose` は画像を回転しても玄関の支点が同じマスに合うよう描画矩形を補正する。
 - `VillageEditor._flip_choices` と `_toggle_flip` は地形素材・Void・柱・階段・建物の上下・左右反転を排他的に切り替える。選択中のボタンを再度押すと反転を解除する。Random は配置確定時にマスや配置物ごとに向きを選び、決まった向きを保存する。`_oriented_texture` が素材参照に向きを保存する。建物は `flip_x` と `flip_y` を使い、`DungeonRenderer._building_pose` が装飾を含めて鏡映してから回転する。
 - `VillageEditor._erase_portal` は選択した入口を編集データから外し、Undo用に変更前を保存する。`_load_fixed_area` は帰還先の入口が削除されている場合に開始地点を使う。
-- `build_fixed_map` は建物内のPortalを `Dungeon.open_building_entrance` に渡し、外の床から一歩で入れる玄関だけを開く。`Dungeon.can_step` は玄関以外の建物範囲を通行不可にする。`VillageEditor._place_portal` は建物内に置いた入口へ外観の玄関を合わせる。
-- `VillageEditor._paint_ground` は範囲選択した床・壁・Void を更新する。Elevation は `_adjust_area_elevation` が選択中のマウスホイールで床と Void の高さを半マスずつ仮調整し、`_reset_area_elevation` は選択範囲の高さを0に仮設定する。`_finish_area` が範囲内クリックで編集を確定し、範囲外クリックまたは Escape で仮調整を捨てる。Plan は床・Void・階段の標高を `elevation_style.plan_preview` の明暗で表示する。Overlay 選択中は上面の高さを色分けする。`_elevation_readout` は Plan・Quarter 両方でカーソル下の標高、階段の上下端、Overlay の上面を表示する。
+- `VillageEditor._paint` は建物内の基礎を配置・消去し、`build_fixed_map` は `Dungeon.set_building_foundation` に渡す。通常基礎は歩行不可、歩行可能基礎と階段基礎は歩ける。高さは元の地形からの半マス差で、階段の出入口と補間高さは既存の地形移動ルールを使う。`Dungeon.can_step` は基礎と地形を検証する。建物内のPortalは `Dungeon.open_building_entrance` が外へ到達できるか検証し、`VillageEditor._place_portal` が外観の玄関を合わせる。
+- `VillageEditor._paint_ground` は範囲選択した床・壁・Void を更新する。`_with_side_frames` は複数コマ素材の標高差側面に抽選用の種と設定時の重みを保存し、`side_texture_ref` が段ごとの固定コマを再現する。`DungeonRenderer._draw_riser` は各段にそのコマを描く。Reload sprites は設定を読み直して `_reroll_map_textures` を呼び、選択範囲またはマップ全体の地形・側面・階段の複数コマ素材を再抽選し、まとめて Undo に登録する。柱はマップ全体の再抽選時に更新する。Overlay は対象外。Elevation は `_adjust_area_elevation` が選択中のマウスホイールで床と Void の高さを半マスずつ仮調整し、`_reset_area_elevation` は選択範囲の高さを0に仮設定する。`_finish_area` が範囲内クリックで編集を確定し、範囲外クリックまたは Escape で仮調整を捨てる。Plan は床・Void・階段の標高を `elevation_style.plan_preview` の明暗で表示する。Overlay 選択中は上面の高さを色分けする。`_elevation_readout` は Plan・Quarter 両方でカーソル下の標高、階段の上下端、Overlay の上面を表示する。
 - `VillageEditor._paint_ground` でVoidを指定すると、元のマスの標高を保持したままVoidとテクスチャを設定する。
 - `VillageEditor._erase_area` は選択範囲を標高0の素の床に戻し、範囲内の階段・NPC・入口・アイテム・地表や側面の画像と、範囲にかかる建物を取り除く。開始地点は残す。`_adjust_zoom` は平面とクオータービューの倍率を変更し、平面は `_pan_plan_key`、クオータービューは `_pan_quarter_key` により矢印キーで表示範囲を変える。消去は範囲内クリックで確定し、Undoで戻せる。
 - `VillageEditor._move_area_cursor` は範囲選択中に矢印キーで選択マスを動かし、Shiftを押している間はその開始マスを起点に選択範囲を広げる。範囲変更時は未確定のElevation調整を破棄する。PlanとQuarterでは移動先のマスを強調表示する。
@@ -582,9 +585,14 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 - `VillageEditor._select_cut_area` は建物を途中で切らない範囲を移動元として選び、`_draw_cut_preview` は移動元と貼り付け先を表示する。`_paste_cut_area` は地形・標高・画像と範囲内の配置を移動し、移動先を上書きする。開始地点や入口の帰還位置も必要に応じて移動し、マップ外や一部だけの建物に重なる配置は拒否する。範囲確定までは元のデータを変えず、Escapeでキャンセルでき、移動後はUndoで戻せる。
 - `DungeonRenderer.draw` はVoid上面も床と同じ奥行き順で描画し、標高があるVoidを後から別の床が不適切に覆わないようにする。`_queue_risers` は床とテクスチャ付きVoidの南・東の段差を側面描画へ渡す。`_draw_riser` は側面に床またはVoidの画像を暗くして投影し、床に専用画像があればそちらを使う。高さ1マスごとに画像を繰り返し、半マス分は画像の上半分を使う。`TexturePalette.draw` は投影の高さ割合もキャッシュし、反転した画像にも適用する。`_draw_stair_block` は `StairBlock.texture` が指定された階段に個別画像を描く。村エディタのStairブラシが画像パスを階段の配置情報に保存する。
 - `VillageEditor._map_paths` は開けるマップとPortal候補の共通一覧を返す。`_open_map` は編集対象を切り替え、`_create_map` は外周に壁を置いた固定マップを同じフォルダに作成する。`save_fixed_map` の作成専用指定は同名ファイルを保護する。
-- `VillageEditor._finish_area` は Elevation の側面画像を `elevation_textures` に記録する。`build_fixed_map` は `Dungeon.set_elevation_texture` で標高0を含む床に側面画像を登録し、`DungeonRenderer._draw_riser` は個別画像を優先する。
+- `VillageEditor._finish_area` は Elevation で高さだけを変え、Vertical では側面画像を `elevation_textures` に記録する。`build_fixed_map` は `Dungeon.set_elevation_texture` で標高0を含む床に側面画像を登録し、`DungeonRenderer._draw_riser` は個別画像を優先する。`_clear_area_textures` は範囲内の地形・階段・側面画像を解除し、地形や標高、Overlay を残す。`_reload_sprites` は範囲選択を保持し、`_reroll_map_textures` に選択範囲または全体を渡す。柱はマップ共通のため全体再抽選のみ対象にする。
 - `VillageEditor._select_texture` は選択中の建物がある場合に外観画像を置き換え、Quarterの描画を更新する。建物を選択していない場合は次の配置画像を選ぶ。
-- `DungeonRenderer._building_pose` は128×128の建物をガイドの基礎から占有範囲に合わせ、本体と装飾のコマを合成し、向き・配置・コマの組み合わせごとに再利用する。Quarterも同じ合成結果を使う。
+- `DungeonRenderer._building_pose` は `renderer.yml` の `building_grid` に登録された画像寸法と基礎を使って建物を占有範囲に合わせ、本体と装飾のコマを合成し、向き・配置・コマの組み合わせごとに再利用する。既存の128×128に加えて、256×256・256×512は4×4、512×512は8×8を原寸の基礎とし、Quarterも同じ合成結果を使う。`texture_export._export_sprite` は建物テンプレートのガイドレイヤーをゲーム画像から除外する。
+- `SaveData.load_game_progress` / `save_game_progress` は1以上のゲーム進行を読み書きし、未保存時は `setting.yml` の `initial_game_progress` を使う。`game.main.main` は進行を描画へ渡し、`DungeonRenderer._building_pose` は全建物の本体を進行と同じ番号のコマで表示する。コマ数を超える場合は最終コマを使い、装飾は従来どおり再生する。実行中に進行を変更する際は保存と `renderer.game_progress` の更新を行う。
+- `BuildingPainter.render` は接地する建物ブロックの位置を `building_grid.ground_cells` に記録し、PNG と Aseprite の設定へ引き継ぐ。`load_building_grid` は接地位置を検証する。`ContactShadowCache.patches` と `_make_patches` は接地形状を投影し、外周のぼかした影を地面のマス単位に切り分けてキャッシュする。`DungeonRenderer.draw` は建物と同じ標高の床だけに影を奥行き順で重ね、床上の主人公などの画素を保持する。旧画像は配置範囲を接地形状に使う。`VillageEditor.handle` は Quarter の Shadow ボタンでプレビューの影を切り替え、`_quarter_preview` が描画へ反映する。
+- `BuildingPainter.render` の矩形屋根は左右それぞれの斜面を棟の先まで平面として延長し、素材の1マスを投影してから斜面の範囲で切り取る。奇数幅で棟がマスの途中を通る場合も、反対側の勾配でテクスチャを折り曲げない。
+- `BuildingModel.resize` は幅・奥行きを個別に変更し、建築・庭・煙突を範囲外に残す縮小を拒否する。`to_data` と `load_data` は両寸法を保存し、旧データは正方形として読む。`BuildingPainter.render` は長方形の手前角とキャンバスを計算し、`building_footprint` は素材の正方形・長方形の基礎情報を共通形式にする。`DungeonRenderer._building_pose` と接地影・投影影は幅・奥行きを使って同じマスに合わせる。
+- `BuildingPainter.render` は建物の影に使う高さも基礎情報に記録し、`load_building_grid` が検証する。`MapShadowCache.patches` は標高・階段・薄い壁・建物形状を指定方向にたどって床に落ちる影を求め、地形や建物が変わるまで結果を再利用する。`_building_cells` は接地ブロックの輪郭と囲まれた室内から建物の影の範囲を求め、`_pattern` は床マス内の薄い影を生成して共有する。`DungeonRenderer.draw` は床と同じ奥行きで影を合成し、主人公などの画素を保持する。階段上の受け影は未対応。古い建物の高さは設定値を使う。
 - `DungeonRenderer._building_pose` はガイドに合わせた建物の下部だけ、基礎の手前2辺を越える画素を透過させてから、装飾を重ねる。
 
 ### 音楽・効果音
@@ -630,3 +638,37 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 ### 屋外ダンジョンの生成
 
 `PatternDungeonGenerator.generate` は `outdoor` を選ぶと `OutdoorDungeonGenerator` を呼び、共通の `Dungeon` を受け取る。`OutdoorDungeonGenerator.__init__` は屋外パターンの地形・画像設定と生成seedを受け取り、`generate` は `DescentDungeonGenerator` で高さのある広場と接続路を生成する。壁は移動できないVoidに置き換え、広場・道・階段に指定テクスチャを設定する。元の生成器による到達可能性の確認と、パターン共通の配置・到達確認を使う。設定は `game/value/dungeon_patterns.yml` の `outdoor_village`、使用パターンは `game/value/setting.yml` の `dungeon.pattern` で選ぶ。
+
+### 建物の基礎合わせツール
+
+`tool/building_align.py` の `process_directory` は入力フォルダのPNG・Asepriteを一括処理する。`estimate_base_points` は透明背景から基礎の3点を推定し、`inverse_transform` が建物の垂直方向を保つ変換を求め、`aligned_image` が基礎の角度を調整する。`image_exceeds_canvas` で素材が切れる場合はキャンバスを拡張する。`read_frames` と `save_frames` はコマ数を維持し、表示用の基礎情報をPNGに保存する。`texture_sprite.load_building_grid` と `DungeonRenderer._building_pose` が基礎情報を読み、余白を含む画像も正しい占有マスへ配置する。起動は `.venv/bin/python tool/building_align.py`。
+
+### ブロック建築ツール
+
+`tool/building_builder.py` は単独で動く建築ツール。`BuildingModel.set_block` は１マスまたは半マス高のブロックを設定・削除し、`block_at`・`material_at` は指定高度のブロック、`top_block`・`column_height` は最上段と上端高度を返す。`add_block_on_top`・`remove_top_block` は選択した高さで追加・ブロック単位で削除し、`half_segments` は隣接面と描画用に半マス単位へ展開する。`set_wall_height` は既存の開口を保持しつつ壁の各列の高さを揃え、`paint_wall_area` は指定範囲に共通高さの壁を置く。`add_area_on_top` は選択範囲に一括で１段積み、`remove_area_top` は選択範囲の各最上段を削除し、`clear_area` は全段を削除する。`resize` は煙突も含め範囲内に収まるサイズ変更を行う。`place_chimney` は屋根上の矩形、テクスチャ、屋根頂点からの高さを記録する。`chimney_rectangles` は同じ高さと素材で隣接する煙突を描画用の矩形にまとめ、笠石と穴を連続させる。`roof_geometry` は上端が最も高いブロックの範囲と最上端から切妻屋根と三角壁の範囲・高さを決め、低いテラスは含めない。`l_roof_sections` はブロックの位置・高さが変わった時だけ最高段の形から `_compute_l_roof_sections` でL字の２つの矩形を検出し、`l_roof_height` は交差する切妻面の上側から接合部の高さを求める。`SurfaceDecoration` は面への画像投影を共通化し、`LineDecoration` は半マスまたは1マスの線、`ExteriorDecoration` は矩形範囲に１枚貼る画像装飾を表す。`BuildingModel.place_exterior` / `erase_exterior` は壁・三角壁上への配置と画像単位の削除を行い、`exterior_matches` は旧形式の面名を解決する。`overlay_faces` はL字の壁面・屋根の各斜面・三角壁を個別の選択面として列挙する。`wall_face_span` は面の実際の左右端を求め、`overlay_texture_at` は面固有の装飾と旧形式の装飾を方眼へ反映する。`to_data` / `load_data` は編集データを変換・検証する。`BuildingPainter.render` は村と同じタイル比率でブロック・屋根・煙突を描き、L字では二つの切妻面の交差を計算して屋根範囲と谷線を決め、外側の三角壁を描く。凹角が手前のL字では棟の交点より奥に伸びる屋根面を描かず、屋根の装飾も表示範囲に合わせる。L字の屋根面は先に描いた壁のオーバーレイを覆い、その後に屋根自身の装飾を重ねる。設定された軒の張り出し・屋根の厚み・軒下を表現し、屋根の厚みを共通頂点の範囲に収めて三角壁の斜辺との二重線を避ける。`export` は基礎情報付き透過PNGを書き出す。`sunlight_layers` は照明なしの建物・装飾と日光の差分を別レイヤーに分ける。`export_aseprite` は建物・装飾・日光を別レイヤーのAsepriteとPNGに出力し、配置基準を`.building.yml`に保存する。`BuildingBuilder` は完成イメージと屋根・オーバーレイ各面の当たり判定を建築データ・表示サイズごとに保持し、内容やテクスチャが変わった時だけ再描画する。平面・面編集の方眼もデータと選択面が同じ間は再利用する。壁の明度処理は壁周辺だけを走査する。面へのテクスチャ投影は必要な範囲だけを処理する。平面図で左クリックすると壁の形状を１段追加し、右クリックで最上段を削除する。庭モードでは高さを１マス・半マスから選べる。ドラッグ範囲選択とマウスホイールで一括操作する。クリックによる選択解除、屋根クリックによるテクスチャ設定、保存メニューから名前付き・上書き保存、読込画面から一覧の読込・確認後の新規作成を扱い、保存時にAseprite・PNG・再編集用YAMLをまとめて作成する。`new_project` は未保存の空の建物へ切り替える。`project_paths` は名前の重複確認に使い、`remember_project` / `restore_last_project` は最後の建物を次回起動時に復元する。保存先が未指定の上書き保存は未使用名を自動で付ける。名前入力はTEXTINPUTとKEYDOWNの両方に対応する。従来の project.yml も選択できる。`find_textures`、`refresh_texture_changes`、`reload_textures` はtextureフォルダの素材を自動更新する。`select_texture` と `texture_layout` はスクロール可能な画像一覧と選択を扱う。素材IDは壁全体・個別の壁面・庭・床・屋根・棟・屋根の厚み・壁の切り口・三角壁に保存する。建築ブロックは形状を保存し、壁全体の設定と横モードの個別の壁面設定は別々に管理する。屋根の表面テクスチャは90度単位の回転と左右・上下反転を指定でき、厚みのテクスチャも屋根メニューから設定できる。回転と反転は建物データに保存する。屋根の厚さは選択肢から調整して建物データに保存し、初期値と選択肢は `game/value/building_builder.yml` の `roof` で管理する。棟はオーバーレイとして屋根の向きと軒に追従し、高さを平らから半円まで変更できる。形状の初期値・選択肢は `game/value/building_builder.yml` の `roof.ridge` で管理する。床は基礎全体の標高0にマスごとに投影し、削った壁の足元の水平面にも同じ位置の床テクスチャを使う。床が未指定なら従来どおり描く。床の指定は建物データに保存し、プレビューと書き出しに反映する。`BuildingPainter` は壁面にブロックごとの輪郭線を引かず、テクスチャの1コマ目を各面に投影し、屋根・三角壁・屋根の端は1マスごとに繰り返し、軒の端を切り取る。軒の長さは編集データに保存し、裏側は壁より奥に暗い灰色で描いて柱を隠さない。初期サイズ・高さ・素材色は `game/value/building_builder.yml`、投影寸法は `game/value/renderer.yml` を参照する。
+
+`BuildingModel.overlay_bounds` は壁２面・屋根２面・三角壁の半マス方眼を求め、`paint_overlay_line` / `erase_overlay` はテクスチャ付きの縦横線を配置・削除する。`overlay_cell_key` は壁の装飾を座標と地面からの高さに固定する。装飾は `to_data` / `load_data` でブロックと別に保存する。`BuildingBuilder` はオーバーレイモードの面選択と方眼操作を扱い、`BuildingPainter.render` は各装飾を壁面・三角壁・屋根面へ投影してPNGにも反映する。方眼の分割数は `building_builder.yml` の `overlay_subdivisions` で設定する。
+
+`texture_export.export_texture_sprites` は各テクスチャの asperite 内の原本を親フォルダのPNGへ、buildings/aseprite の原本を buildings 直下の配置用PNGへ更新する。`texture_export._export_sprite` は建築ツールが出力した `.building.yml` があれば基礎情報をPNGへ引き継ぎ、Aseprite編集後も同じ位置で配置できるようにする。
+
+`BuildingBuilder.find_textures` は共通・建築用の素材を列挙する。`cycle_texture_category` は素材一覧を全種類または素材フォルダごとに切り替える。`select_texture_group` は建築・画像装飾のモードを切り替え、どちらでも共通の素材を選べる。`reload_textures` は自動更新と Reload sprites ボタンから呼ばれ、選択中の種類を保って素材を書き出し直し、画像とプレビューのキャッシュを更新する。
+
+`building/exterior/` の画像も `ExteriorDecoration` として保存・削除し、ほかの画像と同じように選択した面へ投影する。
+
+`BuildingBuilder.event` と `confirm_dialog` は読込一覧で選択した編集用YAMLの削除確認と削除を扱う。現在の保存先や次回の読込先に該当すればその指定を解除し、PNGとAsepriteは削除しない。
+
+`BuildingPainter.render` は壁全体に指定した画像をブロックの露出上面にも使い、削り口の横面・水平面には深さの全範囲を覆う座標で素材を投影する。
+
+`BuildingModel.garden_model` は壁とは別の庭ブロック配列を積み上げ操作に渡す。`to_data` と `load_data` は庭を独立して保存・復元し、`resize` は庭を含め範囲を検証する。`BuildingBuilder` の庭モードは平面図で庭を編集し、半マスは庭だけに置く。`BuildingPainter.render` は庭も完成画像に描き、屋根や壁装飾の計算には含めない。
+
+`BuildingPainter.render` は庭と壁を半マス単位の占有状態で合わせ、隣接面を隠し、床上の奥行き順に描く。同じ位置で重なった場合は壁を優先する。壁面の画像・繰返し装飾は隣の庭ハーフブロックより手前のレイヤーに描き、建築ブロックが塞ぐ面は描かない。
+
+`BuildingBuilder.side_block` は南・東の断面と半マス方眼から既存ブロックを探す。`paint_side` は選択した面の素材を `BuildingModel.wall_surfaces` に記録する。`wall_material_at` は壁全体の素材と面ごとの指定を解決し、`to_data` / `load_data` は形状だけのブロックと面の素材を分けて保存・復元する。`BuildingPainter.render` は面・切り口に指定された素材を使う。柱や梁は独立したオーバーレイで扱う。
+
+`BuildingBuilder.overlay_cell_scale` はオーバーレイの半マス・1マス方眼を内部の半マス数へ変換する。`BuildingModel.paint_overlay_line` は線または矩形の範囲に画像を繰り返し、1マス画像を四つの半マスと切り取り位置として保存し、`erase_overlay` と読込・保存もその位置を扱う。`BuildingPainter.render` と `BuildingBuilder.grid_texture` は切り取り位置から画像全体をつなぎ、既存の半マス装飾とも混在させる。
+
+`BuildingModel.recess_at` は壁面やL字外周面に対応する削り深さを返す。`BuildingPainter.render` は繰返し画像と1枚画像を各位置の深さへ移し、1枚画像は深さごとのマスクで元の画像位置を保って投影する。三角壁の画像も同様に削り面へ追従する。
+
+`BuildingBuilder._update_buttons` と `draw` は右側に壁・屋根・三角壁・棟／梁・床を区分して表示し、軒と屋根の向きを屋根欄にまとめる。`action` の `overhang_down` / `overhang_up` は `overhang_options` の範囲で軒の長さを変更する。
+
+`BuildingModel.set_recess_area` は壁と三角壁の半マス方眼の各領域に指定深さの切り込みを記録し、`BuildingPainter.render` は面と切り口、装飾の奥行きへ反映する。`BuildingBuilder.selected_texture` は左右・上下・ランダム反転を配置時に確定する。`BuildingModel.to_data` / `load_data` は切り込みと確定した反転を保存し、旧データも読み込む。屋根の三角壁は軒先の輪郭でクリップし、屋根面の外へはみ出さない。 建築・オーバーレイ・削る・太陽光・煙突の各モードを切り替えられる。オーバーレイは面を選び、方眼で範囲を指定し、1枚貼りと繰返しを切り替える。L字の各面は個別のIDで保存し、従来の共通面も読み込む。`sync_overlay_faces` は形状に応じて選択肢を更新する。線装飾と画像装飾は同じ面に重ねられ、画像装飾を線の上へ描く。それぞれを独立して消去できる。`exterior_at` は指定マスの画像装飾を判定する。1枚貼りは `game/assets/texture/common/` または `building/` から選び、壁面・三角壁・屋根の方眼で指定した範囲へ１枚を投影して建物データへ保存する。三角壁では画像を三角形の範囲で切り、L字の各三角壁を個別に扱う。`select_texture_group` は編集モードの素材一覧を初期化し、`action` の `overlay_paste_mode` は同じオーバーレイ画面で1枚と繰返しを切り替える。煙突は平面図の矩形で配置し、複数の煙突を矩形選択した場合は選択された各煙突の高さを一括で増減できる。煙突の側面は屋根の傾斜との交点で切り、棟をまたぐ場合は斜面ごとに分ける。煙突の上に同素材の笠石と開口を描き、その寸法と穴の色は `game/value/building_builder.yml` の `chimney_cap` で管理する。太陽光は南面・東面・屋根の明暗別に明度を調整し、テクスチャと装飾にも適用する。屋根の向きに応じて南東からの光に合わせて明暗を割り当て、設定は編集データに保存する。南面と東面の初期明度を揃えることで左右反転にも対応する。旧標準値の建物データは南東の初期値へ移行し、個別設定は維持する。初期値と調整幅は `game/value/building_builder.yml` の `sunlight` で管理する。切り込みの切り口には指定された素材を優先し、未指定なら残った隣の面の装飾やブロックの素材を投影し、`building_builder.yml` の `recess_shadow` で指定した半透明色を重ねる。
