@@ -16,6 +16,10 @@ class PlayerState:
     speed: int = 0
     inventory: dict[str, int] = field(default_factory=dict)
     collected_items: set[str] = field(default_factory=set)
+    weapon_id: str | None = None
+    shield_id: str | None = None
+    equipment_attack_bonus: int = 0
+    equipment_defense_bonus: int = 0
 
     @classmethod
     def create(cls, growth=None):
@@ -27,11 +31,34 @@ class PlayerState:
                 raise ValueError(f'{name}の値が不正です')
         if base['damage_reduction_percent'] > 100:
             raise ValueError('基本軽減率は100以下にしてください')
-        return cls(hp, hp, base['attack_power'] + growth.get('attack_power', 0),
+        player = cls(hp, hp, base['attack_power'] + growth.get('attack_power', 0),
                    min(100, base['damage_reduction_percent'] + growth.get('damage_reduction_percent', 0)),
                    gold=load_settings('player.yml')['initial_gold'],
                    dexterity=base['dexterity'] + growth.get('dexterity', 0),
                    speed=base['speed'] + growth.get('speed', 0))
+        equipment = load_settings('player.yml')['initial_equipment']
+        player.equip('weapon', equipment['weapon'])
+        player.equip('shield', equipment['shield'])
+        return player
+
+    def equip(self, slot, item_id):
+        if slot not in ('weapon', 'shield'):
+            raise ValueError('装備部位が不正です')
+        definitions = load_settings('weapons.yml' if slot == 'weapon' else 'shields.yml')
+        if item_id is not None and item_id not in definitions:
+            raise ValueError(f'装備が見つかりません: {item_id}')
+        key = 'attack_power' if slot == 'weapon' else 'defense_percent'
+        bonus = 0 if item_id is None else definitions[item_id][key]
+        if type(bonus) is not int or bonus < 0 or (slot == 'shield' and bonus > 100):
+            raise ValueError(f'装備の{key}が不正です')
+        if slot == 'weapon':
+            self.attack_power += bonus - self.equipment_attack_bonus
+            self.equipment_attack_bonus = bonus
+            self.weapon_id = item_id
+        else:
+            self.damage_reduction_percent += bonus - self.equipment_defense_bonus
+            self.equipment_defense_bonus = bonus
+            self.shield_id = item_id
 
     def take_damage(self, amount):
         if type(amount) is not int or amount < 0:

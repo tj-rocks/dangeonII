@@ -1,0 +1,6 @@
+training_sword:
+  name: 訓練用の剣
+  image: assets/equipment/training_sword.png
+  grip: [6, 8]  # PNG上の持ち手。刃先は画像の右方向
+  image_blade_length: 22
+  attack_power: 0

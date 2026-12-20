@@ -1057,6 +1057,8 @@ class DungeonRenderer:
         counter_step = AttackStepAction(self.config['battle']['attack_step_tiles'])
         self._enemy_sprites = EnemySprites(self.config['enemy_sprite'], self._hit_flash, counter_step, zoom)
         self._armed = armed
+        self.weapon_id = load_settings('player.yml')['initial_equipment']['weapon']
+        self.shield_id = load_settings('player.yml')['initial_equipment']['shield']
         self._battle_sprite_parts = parts
         self._player_settings = player
         self.move_animation = MoveAnimation(player['walk']['duration_ms'])
@@ -1819,7 +1821,11 @@ class DungeonRenderer:
             parts = self._battle_sprite_parts
             combat = self.config['battle']
             sprite = combat['player_sprite']
-            sword = sprite['one_handed_sword']
+            sword = dict(sprite['one_handed_sword'])
+            sword['equipment_weapon'] = (load_settings('weapons.yml')[self.weapon_id]
+                                         if self.weapon_id is not None else None)
+            sword['equipment_shield'] = (load_settings('shields.yml')[self.shield_id]
+                                         if self.shield_id is not None else None)
             self._battle_player_sprite = BattlePlayerSprite(
                 self.config, self._player_settings, parts, sword,
                 self._hit_flash, self._evade_effect,
@@ -2079,7 +2085,7 @@ class DungeonRenderer:
              menu_key: str | None = None) -> None:
         now_ms = pygame.time.get_ticks() if now_ms is None else now_ms
         self.textures.now_ms = now_ms
-        armed = self.player_sprites is not None and (self._armed or battle is not None)
+        armed = self.player_sprites is not None and (self._armed or battle is not None or self.shield_id is not None)
         if self.player_sprites is not None and not armed:
             if battle is not None and not self.move_animation.is_active(now_ms) and not battle.finished:
                 self.player_sprites.face_move(battle.player.direction)
@@ -2515,7 +2521,14 @@ class OneHandedSwordAction:
             raise ValueError('sword_layerはauto・top・bottomのいずれかを指定してください')
         self._manual_arm_behind_body: dict[str, bool] = {}
         lengths = {tuning['blade_length_pixels'] for tuning in self._direction_tuning.values()}
-        self._sword_images = {length: self._make_sword(config, length) for length in lengths}
+        weapon = config.get('equipment_weapon', 'legacy')
+        self._weapon_equipped = weapon is not None
+        self._sword_images = {length: (self._make_sword(config, length) if weapon in ('legacy', None)
+                                      else self._load_weapon_image(weapon, length)) for length in lengths}
+        shield = config.get('equipment_shield')
+        self._shield_image = None
+        if shield is not None:
+            self._shield_image = self._load_equipment_image(shield)
         slash = config['slash_effect']
         self._slash_effect = SlashEffect(slash) if slash['enabled'] else None
         self._walk_grips = self._load_walk_grips(parts, walk_offsets)
@@ -2559,6 +2572,7 @@ class OneHandedSwordAction:
         else:
             target.blit(body, origin)
             self._draw_sword(target, grip, direction, angle, 255)
+        self._draw_shield(target, origin, grip, 255)
 
     def _manual_arm_part(self, direction: str, flipped: bool) -> str | None:
         """画面から見た持ち手を、反転前の素材の腕へ変換する。"""
@@ -2613,6 +2627,7 @@ class OneHandedSwordAction:
             destination.blit(arm, arm.get_rect(center=shoulder))
         if sword_layer == 'top' or (sword_layer == 'auto' and not sword_behind_body):
             self._draw_sword(destination, grip, direction, angle, opacity)
+        self._draw_shield(destination, origin, grip, opacity)
         if self._slash_effect is not None and phase == 2 and not weak and strike_duration_ms > 0:
             elapsed = (progress - self.plant_fraction) * strike_duration_ms
             self._slash_effect.draw(destination, grip, elapsed,
@@ -2715,6 +2730,42 @@ class OneHandedSwordAction:
                                     zip(point, self._size, self._canvas)))
 
     @staticmethod
+    def _load_equipment_image(item):
+        path = Path(__file__).resolve().parents[1] / item['image']
+        if not path.is_file():
+            raise ValueError(f'装備画像が見つかりません: {path}')
+        image = pygame.image.load(str(path))
+        grip = item['grip']
+        if (not isinstance(grip, list) or len(grip) != 2 or any(type(v) is not int for v in grip)
+                or not 0 <= grip[0] < image.get_width() or not 0 <= grip[1] < image.get_height()):
+            raise ValueError(f'装備画像の持ち手が不正です: {path}')
+        return image
+
+    @classmethod
+    def _load_weapon_image(cls, item, length):
+        image = cls._load_equipment_image(item)
+        source_length = item['image_blade_length']
+        if type(source_length) is not int or source_length <= 0:
+            raise ValueError('image_blade_lengthは正の整数にしてください')
+        scale = length / source_length
+        size = tuple(max(1, round(v * scale)) for v in image.get_size())
+        image = pygame.transform.scale(image, size)
+        grip = tuple(round(v * scale) for v in item['grip'])
+        radius = max(grip[0], grip[1], size[0] - grip[0], size[1] - grip[1]) + 1
+        result = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+        result.blit(image, (radius - grip[0], radius - grip[1]))
+        return result
+
+    def _draw_shield(self, target, origin, weapon_grip, opacity):
+        if self._shield_image is None:
+            return
+        grip = self.config['equipment_shield']['grip']
+        point = (round(origin[0] + self._size[0] - (weapon_grip.x - origin[0])), round(weapon_grip.y))
+        image = self._shield_image.copy()
+        image.set_alpha(opacity)
+        target.blit(image, (point[0] - grip[0], point[1] - grip[1]))
+
+    @staticmethod
     def _make_sword(config: RenderConfig, length: int) -> pygame.Surface:
         """手元を画像の中心に置いた近接武器の試作用画像を作る。"""
         center = length + 6
@@ -2786,6 +2837,8 @@ class OneHandedSwordAction:
 
     def _draw_sword(self, target: pygame.Surface, grip: pygame.Vector2, direction: str,
                     angle: float, opacity: int) -> None:
+        if not self._weapon_equipped:
+            return
         pivot = tuple(round(v) for v in grip)
         length = self._direction_tuning[direction]['blade_length_pixels']
         sword = pygame.transform.rotate(self._sword_images[length], -angle)

@@ -1,0 +1,5 @@
+training_shield:
+  name: 訓練用の盾
+  image: assets/equipment/training_shield.png
+  grip: [8, 11]
+  defense_percent: 10

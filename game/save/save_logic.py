@@ -65,6 +65,10 @@ class SaveData:
             raise ValueError(f'{self.path}: player_stateのHP・所持金・位置が不正です')
         inventory = state.get('inventory', {})
         collected = state.get('collected_items', [])
+        equipment = state.get('equipment')
+        if equipment is not None and (not isinstance(equipment, dict) or set(equipment) != {'weapon', 'shield'}
+                or any(value is not None and (not isinstance(value, str) or not value) for value in equipment.values())):
+            raise ValueError(f'{self.path}: 装備データが不正です')
         if (not isinstance(inventory, dict) or any(not isinstance(key, str) or not key
                 or type(value) is not int or value < 1 for key, value in inventory.items())
                 or not isinstance(collected, list) or any(not isinstance(key, str) or not key for key in collected)):
@@ -76,6 +80,7 @@ class SaveData:
         data['player_state'] = {**data.get('player_state', {}), 'hp': player.hp, 'gold': player.gold,
                                 'map': map_id, 'position': list(position),
                                 'inventory': dict(player.inventory),
+                                'equipment': {'weapon': player.weapon_id, 'shield': player.shield_id},
                                 'collected_items': sorted(player.collected_items)}
         self._save(data)
 

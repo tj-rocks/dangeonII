@@ -1,4 +1,5 @@
 initial_gold: 100  # 宿泊の動作確認用
+initial_equipment: {weapon: training_sword, shield: null}
 inventory_slots: 20  # アイテム1個につき1枠
 base_stats:
   attack_power: 10
