@@ -1,4 +1,7 @@
 dungeon: true
+player_equipment:
+  weapon: training_sword
+  shield: training_shield
 character:
   equipment: adventure_cloth
   face: standard
