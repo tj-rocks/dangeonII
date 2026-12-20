@@ -2094,7 +2094,10 @@ player_start:
 - 42
 items: {}
 npcs: {}
-portals: {}
+portals:
+  dungeon_1:
+    position: [22, 45]
+    return_position: [22, 45]
 buildings:
 - sprite: woodhouse2.sprite.png
   origin:
