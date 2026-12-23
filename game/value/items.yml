@@ -5,3 +5,11 @@ heal_portion:
   event: use_heal_portion
   recovery_amount: 30
   effect: null
+  price: 20  # 基準価格。買い取り・販売時はNPCごとの倍率を掛ける
+fuguu_proof:
+  name: フグー討伐の証
+  photo: null
+  description: フグーを倒した証。ギルドへ報告するときに渡す。
+  event: null
+  effect: null
+  price: 0  # 討伐の証は売買せず、討伐依頼の報酬は敵側で設定する

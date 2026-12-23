@@ -33,3 +33,54 @@ def test_plan_draws_with_grouped_elevation_labels():
     editor.draw()
     editor.quarter_view = True
     editor.draw()
+
+
+def test_plan_cache_rebuilds_after_map_and_zoom_change(monkeypatch):
+    pygame.init()
+    monkeypatch.setattr(pygame.time, 'get_ticks', lambda: 0)
+    screen = pygame.display.set_mode((1088, 708))
+    editor = VillageEditor(screen)
+    original = editor._plan_elevation_regions
+    calls = []
+
+    def regions(*args):
+        calls.append(1)
+        return original(*args)
+
+    monkeypatch.setattr(editor, '_plan_elevation_regions', regions)
+    editor.draw()
+    editor.draw()
+    assert len(calls) == 1
+    editor.data['elevations'][0][0] += 1
+    editor.draw()
+    assert len(calls) == 2
+    editor.view_zoom = 2
+    editor._update_grid()
+    editor.draw()
+    assert len(calls) == 3
+
+
+def test_quarter_preview_reuses_world_until_map_changes(monkeypatch):
+    import tool.village_editor as module
+
+    pygame.init()
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)))
+    original = module.build_fixed_map
+    calls = []
+
+    def build(data):
+        calls.append(1)
+        return original(data)
+
+    monkeypatch.setattr(module, 'build_fixed_map', build)
+    editor._quarter_preview()
+    pick = editor.quarter_pick
+    editor._quarter_preview()
+    assert len(calls) == 1
+    assert editor.quarter_pick is pick
+    editor._set_quarter_center(10, 10)
+    editor._quarter_preview()
+    assert editor.quarter_pick is not pick
+    editor.data['show_floor_grid'] = not editor.data.get('show_floor_grid', True)
+    editor._quarter_preview()
+    assert len(calls) == 2

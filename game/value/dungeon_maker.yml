@@ -1,0 +1,43 @@
+# ダンジョンメーカー（tool/dungeon_maker.py）の設定。
+# ダンジョン定義YAMLは directory 以下へ1ダンジョン1ファイルで保存する（ファイル名=ダンジョンID）。
+window: [1320, 820]
+fps: 30
+directory: dungeons  # game/value/ からの相対ディレクトリ
+texture_root: assets/texture  # game/ からの相対パス。*.sprite.png を一覧にする（asperite/は除外）
+texture_kinds: [floor, corridor, wall_upper, wall_lower, stairs]
+max_floor_limit: 99  # 階層番号は1〜max_floor_limit
+new_dungeon_max_floor: 10  # 新規ダンジョンの最大階層
+preview:
+  size: [720, 400]  # 3Dプレビュー（実ゲームの DungeonRenderer）
+  zoom: 0.8
+  overview_height: 320  # 全体マップの最大高さ
+  pan_step_tiles: 3
+# 各項目の [最小, 最大, 1クリックの増減]。Shiftを押しながらクリックで10倍。
+limits:
+  width: [20, 100, 1]
+  height: [20, 100, 1]
+  section_count: [1, 40, 1]
+  section_size: [5, 40, 1]
+  adjacent_probability: [0.0, 1.0, 0.05]
+  corridor_width: [1, 9, 2]
+  wall_thickness: [1, 6, 1]
+  corridor_elevation: [1, 4, 1]
+  elevation_level_max: 4  # 高低差の候補として選べる標高の最大値
+colors:
+  background: [22, 27, 36]
+  panel: [33, 40, 52]
+  button: [53, 63, 78]
+  active: [35, 123, 106]
+  disabled: [120, 128, 140]
+  text: [225, 232, 240]
+  muted: [135, 145, 160]
+  error: [240, 130, 120]
+  ok: [160, 210, 190]
+  overview_void: [12, 14, 18]
+  overview_wall: [96, 104, 118]
+  overview_floor_low: [60, 82, 74]
+  overview_floor_high: [190, 225, 200]
+  overview_stair: [235, 190, 70]
+  overview_start: [90, 220, 255]
+  overview_exit: [200, 110, 240]
+  overview_view: [255, 90, 90]

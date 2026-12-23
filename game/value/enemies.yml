@@ -1,7 +1,9 @@
 enemy_defaults:
   hue_shift_deg: null
   prepare_tracks_target: true
-  prepare_cancel_probability: 0.10
+  feint:
+    probability: 0.10
+    recovery_ms: 600  # フェイント直後の残心。通常攻撃の残心時間とは別に設定
 
 families:
   fish:
@@ -21,6 +23,8 @@ enemies:
     inherits: fish
     name: フグー
     sprite: fuguu
+    guild_proof_item: fuguu_proof
+    guild_reward_gold: 30
     hue_shift_deg: null
     charge_range_ms: [200, 500]
 

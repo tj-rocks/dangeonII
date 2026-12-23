@@ -124,9 +124,9 @@ class Exploration:
         result = self.dungeon.move_player(*direction)
         logger.info3("現在座標: %s 移動: %s (%s)",
                      self.dungeon.player_position, result.moved, result.reason)
+        if self.battle is not None:
+            self.battle.face_player(direction)
         if result.moved:
-            if self.battle is not None:
-                self.battle.face_player(direction)
             self.ready_at = now_ms + self.move_duration_ms
             self._pending_move = before, result
         return result

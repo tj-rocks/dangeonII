@@ -37,7 +37,7 @@ def encounter():
     settings = load_settings('enemies.yml')['encounter']
     del settings['respawn']
     exploration = Exploration(world, 90, encounter=settings)
-    exploration.battle.enemies[0].profile['prepare_cancel_probability'] = 0
+    exploration.battle.enemies[0].profile['feint']['probability'] = 0
     return exploration
 
 

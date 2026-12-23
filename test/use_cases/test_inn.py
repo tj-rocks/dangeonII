@@ -13,7 +13,7 @@ def test_inn_stay_pays_heals_saves_and_restores(tmp_path):
     player = PlayerState.create()
     player.hp = 20
     player.gold = 100
-    choice = load_settings('npcs.yml')['npcs']['innkeeper']['choices'][0]
+    choice = load_settings('npcs.yml')['npcs']['innkeeper']['sequence'][1]['choices']['options'][0]
 
     outcome = NpcEvent(player).execute(choice)
     assert outcome.stayed and (player.hp, player.gold) == (player.max_hp, 50)
@@ -30,11 +30,39 @@ def test_inn_stay_pays_heals_saves_and_restores(tmp_path):
 def test_inn_insufficient_funds_or_refusal_do_not_charge():
     player = PlayerState.create()
     player.hp, player.gold = 20, 49
-    yes, no = load_settings('npcs.yml')['npcs']['innkeeper']['choices']
+    yes, no = load_settings('npcs.yml')['npcs']['innkeeper']['sequence'][1]['choices']['options']
     events = NpcEvent(player)
     assert not events.execute(yes).stayed
     assert not events.execute(no).stayed
     assert (player.hp, player.gold) == (20, 49)
+
+
+def test_inn_sequence_shows_greeting_then_choices(screen):
+    from game.main import _advance_npc_sequence
+    from game.system.gameplay.npc import NpcSequence
+    from game.system.operate import BattleReactionOperate
+    from game.system.ui.dialogue import DialogueWindow
+
+    profile = load_settings('npcs.yml')['npcs']['innkeeper']
+    controls = BattleReactionOperate()
+    dialogue = DialogueWindow(load_settings('dialogue.yml'))
+    sequence = NpcSequence({})
+    sequence.start(profile['name'], profile['sequence'])
+    _advance_npc_sequence(sequence, dialogue, controls, {})
+    assert dialogue.lines == ('いらっしゃい、泊まっていくかい？',) and not dialogue.choosing
+    assert dialogue.advance() is False
+    controls.release_keys('dialogue')
+    _advance_npc_sequence(sequence, dialogue, controls, {})
+    assert dialogue.lines == ('50ゴールドだよ。',) and dialogue.choosing
+    player = PlayerState.create()
+    player.hp = 20
+    outcome = NpcEvent(player).execute(dialogue.advance())
+    assert outcome.stayed and player.hp == player.max_hp
+    dialogue.open(profile['name'], outcome.lines)
+    assert dialogue.advance() is False
+    controls.release_keys('dialogue')
+    _advance_npc_sequence(sequence, dialogue, controls, {})
+    assert not sequence.active
 
 
 def test_inn_fade_timing(screen):

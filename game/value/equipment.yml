@@ -1,6 +1,7 @@
 # 画像パスは game/ からの相対パス。未指定の部位は共通素材を使う。
 adventure_cloth:
   name: 冒険者の服
+  gender: man
   image:
     head: null
     shoulder: null
@@ -12,6 +13,7 @@ adventure_cloth:
 
 pilgrim_armor:
   name: 巡礼騎士の鎧
+  gender: man
   image:
     head:
       front: assets/characters/man/hair/front/pilgrim_armor_01.png
@@ -23,8 +25,44 @@ pilgrim_armor:
   buff: {defense: 0}
   skill: null
 
+woman_pilgrim_armor:
+  name: 女性用巡礼の服
+  gender: woman
+  image:
+    body:
+      front: assets/characters/woman/body/front/pilgrim_armor_shoulder_01.png
+      back: assets/characters/woman/body/back/pilgrim_armor_shoulder_01.png
+    shoulder:
+      front: assets/characters/woman/shoulder/front/pilgrim_armor_01.png
+      back: assets/characters/woman/shoulder/back/pilgrim_armor_01.png
+  buff: {defense: 0}
+  skill: null
+
+woman_body_pattern2:
+  name: 女性の服パターン2
+  gender: woman
+  image:
+    body:
+      front: assets/characters/woman/body/front/pattern2_01.png
+      back: assets/characters/woman/body/back/pattern2_01.png
+    shoulder: null
+  buff: {defense: 0}
+  skill: null
+
+woman_body_pattern3:
+  name: 女性の服パターン3
+  gender: woman
+  image:
+    body:
+      front: assets/characters/woman/body/front/pattern3_01.png
+      back: assets/characters/woman/body/back/pattern3_01.png
+    shoulder: null
+  buff: {defense: 0}
+  skill: null
+
 mura1:
   name: 村人の服1
+  gender: man
   image:
     body:
       front: assets/characters/man/body/front/mura1_01.png
@@ -34,6 +72,7 @@ mura1:
 
 mura2:
   name: 村人の服2
+  gender: man
   image:
     body:
       front: assets/characters/man/body/front/mura2_01.png
@@ -43,6 +82,7 @@ mura2:
 
 mura3:
   name: 鍛冶屋の服
+  gender: man
   image:
     body:
       front: assets/characters/man/body/front/mura3_01.png

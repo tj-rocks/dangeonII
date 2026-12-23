@@ -65,7 +65,7 @@ game/
     save_logic.py               保存と読み込み
     savedata.yml                主人公・NPCの外見などのセーブ
   value/                        ゲームと描画の設定
-tool/                           キャラメイク、武器調整、階段診断
+tool/                           キャラメイク、武器調整、階段診断、ダンジョンメーカー
 test/                           自動テスト
 tmp_sprites/                    Aseprite原稿
 docs/                           設計とクラス・メソッド一覧
@@ -156,6 +156,24 @@ F1〜F3で練習シーンを切り替え、Rで再挑戦、Escで終了します
 
 戦闘時の剣の長さと剣・腕の角度は、`python -m tool.sword_tuner` で4方向それぞれをプレビューしながら調整できます。**Linked** では4方向をまとめて調整し、**Individual** では選んだ方向だけを調整できます。**Screen hand** の Auto / Left / Right で、選んだ向きについて画面から見た持ち手を指定できます。手動指定中の斬撃・残心は、選んだ腕を分割パーツから描きます。**Sword layer** の Auto / Top / Bottom で、同じ向きの剣を腕と身体に対してどこに重ねるかも選べます。**Save** で変更した値を `game/value/renderer.yml` の `direction_tuning` に反映します。腕の角度は待機・構え・溜め・斬撃・残心で調整できます。溜めでは構えと同じ腕と手元を使います。剣の角度は所作ごとに保存され、Arm offsetで構えからの腕角度の差を調整できます。Strikeの腕と剣の角度はWeakとChargedで共通で、Chargedには剣跡が出ます。斬撃・残心では共通の腕を回し、攻撃用の脚を組み合わせます。剣も手元に追従します。
 
+## ダンジョンメーカー
+
+```bash
+python main.py --dungeon-maker           # 最初のダンジョン（なければ新規）を開く
+python main.py --dungeon-maker sample_dungeon    # ID指定で開く
+python -m tool.dungeon_maker             # 同じ画面を直接起動
+```
+
+ダンジョン1つを `game/value/dungeons/<ダンジョンID>.yml` に保存します（付属例: `sample_dungeon.yml`）。設定は `game/value/dungeon_maker.yml` です。
+
+- 上部で ID・最大階層（1〜99）と**階層範囲**を編集します。**Split** で範囲を半分に分け、**Merge** で前の範囲へ統合、**End −/＋** で境界を動かします。範囲は常に1階〜最大階層を隙間・重なりなしで覆います。範囲を選ぶとその範囲のプレビューを生成します。
+- **Terrain** は生成パターン（`dungeon_patterns.yml`）、マップ幅・高さ、部屋数、部屋寸法（複数サイズ、**Add/Del**）、広がり（隣接確率）、通路幅（奇数）、壁厚、高低差（標高候補1〜4と通路標高）を `−/＋` で変えます。Shift+クリックで10倍。選んだパターンが使わない項目は「(unused)」と表示します。
+- **Textures** は床・通路・壁上段・壁下段・階段の各スロットに、`game/assets/texture/` の `*.sprite.png` を複数選べます（クリックで追加／解除、ホイールでスクロール、**Clear** で単色描画に戻す）。
+- 右上は既存の生成器と `DungeonRenderer` による3Dプレビュー、右下は標高・階段・開始位置を示す全体マップです（赤枠が3D表示の中心）。**Regenerate**（Ctrl/Cmd+R）が現在の設定で再生成します。**New seed** / **Seed −/＋** で配置を変え、矢印キーや全体マップのクリックで表示位置を動かします。編集後のプレビューは自動更新せず「STALE」と表示します。
+- **Save**（Ctrl/Cmd+S）だけがファイルに書き込みます。保存前に全範囲を既存生成器の検証に通し、不正なら書きません。別IDの既存ファイルは上書きせず、読み込み後にディスク側が変わっていれば保存を拒否します。IDの欄をクリックして変更し Enter で確定すると、別名保存になります。未保存のまま New / ファイル切替 / Reload するときは、同じボタンをもう一度押すと破棄します。
+
+制約: 現在のゲーム本体（`game/main.py`）はこのYAMLをまだ読み込みません。階層ごとの切替には、`DungeonDocument.range_for_floor` と `world_for` の結果を使う接続処理が別途必要です。生成の解釈はプレビューと同じ既存の `PatternDungeonGenerator` です。`elevated_maze` は `generation_mode: classic` で生成し、`outdoor_village` はマップ幅・高さだけが反映されます。テクスチャは `renderer.yml` の `textures` と同じ5種類で、地形の描画色・床の側面素材は対象外です。ダンジョンの表示名 `name` は画面で編集できないため、YAMLを直接編集してください。
+
 ## 建築ツール
 
 ```bash
@@ -223,3 +241,12 @@ Building Editor では `game/assets/texture/building/exterior/` の画像を、�
 
 
 128×128の建物画像は、4×4ガイドの手前の角を占有範囲の手前の角に合わせて描きます。素材の基礎をガイドに合わせて描いてください。看板などをはみ出させたいときは、建物の設定に `decorations: [{sprite: sign.png, offset: [0, 0]}]` を追加し、PNGを `game/assets/buildings/` に置きます。オフセットは元画像の左上からのピクセル数です。同じキャンバスで書き出した画像なら `[0, 0]` を使えます。
+
+武器・盾の装備調整は `python main.py --equipment-tuner` で開けます。Weapon / Shieldを選び、NW・NE・SW・SEの向き別に、武器の長さ・X/Y位置・レイヤー、盾の持ち手X/Y位置・レイヤーを調整できます。Idle / Walk / Prepare / Charge / Strike / Recoveryで動作を確認し、Spaceで一時停止、SaveまたはCtrl/Cmd+Sで設定へ反映します。Resetは未保存の編集を戻します。保存後はゲームを再起動してください。Itemは同じ種別の別装備へ切り替えます。アクセサリは今後追加予定です。
+Shieldの **Shield angle** で方向ごとの盾の角度も調整できます。正の角度は時計回り、持ち手位置は固定です。Saveで`game/value/shields.yml`へ保存します。
+
+敵のフェイントは`game/value/enemies.yml`の共通値・種族・個体に`feint: {probability: 0.10, recovery_ms: 600}`で指定します。構えを中止すると直接残心へ入り、`recovery_ms`の間は通常の残心と同じ回避判定を使います。通常攻撃の残心時間は種族などの`recovery_ms`で別に設定できます。
+
+制作ツール一覧は `.venv/bin/python main.py --tools` で開きます。マウスまたは上下キーとEnterでツールを選び、ツールを閉じると一覧へ戻ります。ダンジョンメーカー、マップエディタ、建築ツール、キャラクターメーカー、装備調整、剣アクション調整を起動できます。
+
+NPCへの会話距離は `game/value/npcs.yml` の `movement.interaction_distance_tiles` が共通値で、NPCごとに同じキーを指定すると上書きできます。カウンターなど会話を通したい壁マスは、マップYAMLの `conversation_pass_through: [[x, y], ...]` に登録します。登録しても壁は通行できません。隣接NPCを近い順に、同じ距離なら主人公の向きを優先して探します。

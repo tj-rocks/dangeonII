@@ -44,6 +44,7 @@ class CharacterMaker:
     def _buttons(self):
         groups = (
             (('Player', 'NPC'), 95, 84, self.target),
+            (('Man', 'Woman'), 535, 115, self.choice['gender'].title()),
             (('SE', 'SW', 'NW', 'NE'), 387, 68, self.direction),
             (('Idle', 'Walk'), 430, 115, 'Walk' if self.walking else 'Idle'),
             (('Save', 'Load'), 490, 115, ''),
@@ -57,10 +58,10 @@ class CharacterMaker:
 
     def _fields(self):
         for index, (label, key, options) in enumerate((
-            ('Armor', 'equipment', self.appearance.options['equipment']),
-            ('Hair', 'hair', self.appearance.options['hair']),
-            ('Eyes', 'face', self.appearance.faces),
-            ('Shoulder', 'shoulder', self.appearance.shoulders),
+            ('Armor', 'equipment', self.appearance.gender_options[self.choice['gender']]['equipment']),
+            ('Hair', 'hair', self.appearance.gender_options[self.choice['gender']]['hair']),
+            ('Eyes', 'face', self.appearance.gender_options[self.choice['gender']]['face']),
+            ('Shoulder', 'shoulder', [None, *self.appearance.config['gender_defaults'][self.choice['gender']]['shoulders']]),
             ('Armor color', 'armor_color', self.appearance.colors(self.choice['equipment'])),
         )):
             yield label, key, options, 200 + index * 35
@@ -82,6 +83,10 @@ class CharacterMaker:
                 pygame.key.start_text_input()
             else:
                 pygame.key.stop_text_input()
+        elif label in ('Man', 'Woman'):
+            self.choice = self.appearance.resolve({'gender': label.lower()})
+            self.sprites = self._sprites()
+            self.status = ''
         elif label in ('SE', 'SW', 'NW', 'NE'):
             self.direction = label
         elif label in ('Idle', 'Walk'):
@@ -218,7 +223,7 @@ class CharacterMaker:
             self._text(f'{label}   {self.choice[key]}', (489, y + 7))
             self._button('<', pygame.Rect(438, y, 38, 30))
             self._button('>', pygame.Rect(750, y, 38, 30))
-        self._text(self.status, (438, 539))
+        self._text(self.status, (438, 585))
         if self.npc_list_open:
             for index, npc_id in enumerate(self.npc_list[self.npc_list_scroll:self.npc_list_scroll + 8]):
                 rect = pygame.Rect(625, 130 + index * 32, 195, 32)
@@ -235,7 +240,7 @@ def run_character_maker() -> None:
     pygame.init()
     try:
         pygame.display.set_caption('Character maker')
-        maker = CharacterMaker(pygame.display.set_mode((840, 580)), SaveData())
+        maker = CharacterMaker(pygame.display.set_mode((840, 630)), SaveData())
         clock = pygame.time.Clock()
         running = True
         while running:

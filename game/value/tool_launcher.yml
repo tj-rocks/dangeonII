@@ -1,0 +1,16 @@
+window: [900, 690]
+fps: 30
+font_size: 24
+title_size: 36
+background: '#192331'
+panel: '#263548'
+selected: '#2c8c78'
+text: '#edf3f7'
+muted: '#adc1d1'
+tools:
+  - {id: dungeon_maker, name: ダンジョンメーカー, description: 階層・地形・素材を設定してプレビュー, module: tool.dungeon_maker, function: run_dungeon_maker}
+  - {id: village_editor, name: マップエディタ, description: 村や固定マップを編集, module: tool.village_editor, function: run_village_editor}
+  - {id: building_builder, name: 建築ツール, description: 建物・屋根・テクスチャを制作, module: tool.building_builder, function: main}
+  - {id: character_maker, name: キャラクターメーカー, description: 主人公やNPCの外見を編集, module: tool.character_maker, function: run_character_maker}
+  - {id: equipment_tuner, name: 装備調整, description: 武器・盾の位置やレイヤーを調整, module: tool.equipment_tuner, function: run_equipment_tuner}
+  - {id: sword_tuner, name: 剣アクション調整, description: 攻撃時の腕や剣の角度を調整, module: tool.sword_tuner, function: run_sword_tuner}

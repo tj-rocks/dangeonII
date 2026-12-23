@@ -1,4 +1,8 @@
 defaults: {equipment: adventure_cloth, hair: standard, face: standard, shoulder: null, armor_color: original}
+gender_defaults:
+  man: {directory: assets/characters/man, equipment: adventure_cloth, shoulders: [standard], display_scale: 1.0}
+  woman: {directory: assets/characters/woman, equipment: woman_pilgrim_armor, shoulders: [woman_pattern2, woman_pattern3], display_scale: 1.1}
+default_gender: man
 aliases:
   equipment: {adventurer: adventure_cloth, adventures: adventure_cloth}
   hair: {tousled: standard}
@@ -13,3 +17,5 @@ armor_colors:
 
 shoulders:
   standard: {front: standard_05.png, back: standard_01.png}
+  woman_pattern2: {front: pattern2_01.png, back: pattern2_01.png}
+  woman_pattern3: {front: pattern3_01.png, back: pattern3_01.png}

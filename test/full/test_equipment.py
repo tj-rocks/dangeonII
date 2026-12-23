@@ -68,12 +68,17 @@ def test_menu_equips_shield_and_renderer_loads_weapon():
     assert player.shield_id == 'training_shield'
     menu.draw(screen)
     renderer = DungeonRenderer(screen)
-    renderer.weapon_id = player.weapon_id
-    renderer.shield_id = player.shield_id
+    renderer.set_equipment(player.weapon_id, player.shield_id)
     renderer._battle_player_pose(None, 400, 300, 0)
     action = renderer._battle_player_sprite.weapon_action
     assert action._shield_image is not None
     assert action._weapon_equipped
+    renderer.set_equipment(None, None)
+    assert not renderer._armed
+    assert renderer._battle_player_sprite is None
+    renderer._battle_player_pose(None, 400, 300, 0)
+    assert renderer._battle_player_sprite.weapon_action._shield_image is None
+    assert not renderer._battle_player_sprite.weapon_action._weapon_equipped
 
 
 def test_weapon_image_uses_configured_grip(tmp_path):

@@ -281,8 +281,8 @@ def test_enemy_prepare_and_charge_choose_durations_for_each_attack(encounter):
 def test_fish_tracks_during_prepare_and_can_cancel_once(encounter, cancel):
     battle = encounter.battle
     enemy = battle.enemies[0]
-    probability = resolve_enemies(load_settings('enemies.yml'))['fuguu']['prepare_cancel_probability']
-    enemy.profile['prepare_cancel_probability'] = probability
+    probability = resolve_enemies(load_settings('enemies.yml'))['fuguu']['feint']['probability']
+    enemy.profile['feint']['probability'] = probability
     assert battle.attack(enemy)
     action = enemy.action
     position = battle.position(enemy)
@@ -296,8 +296,10 @@ def test_fish_tracks_during_prepare_and_can_cancel_once(encounter, cancel):
     with patch('game.system.gameplay.enemy.ai.random', return_value=0 if cancel else 0.99) as roll:
         encounter.step(action.spec.phases_ms[0])
         if cancel:
-            assert enemy.action is None
-            assert enemy.think_at == battle.time_ms + enemy.profile['observe_ms']
+            assert enemy.action is action
+            assert battle.phase(enemy) == 3
+            assert action.spec.phases_ms[3] == enemy.profile['feint']['recovery_ms']
+            assert action.recovery_at == battle.time_ms
         else:
             assert battle.phase(enemy) == 1
             world.remove_actor(battle.player.entity)
@@ -429,7 +431,7 @@ def test_generated_floor_supports_approach_counter_and_resuming_exploration(gene
     battle = exploration.battle
     assert battle.world is dungeon
     enemy = battle.enemies[0]
-    enemy.profile['prepare_cancel_probability'] = 0
+    enemy.profile['feint']['probability'] = 0
     start = dungeon.player_position
     enemy_start = battle.position(enemy)
     assert exploration.move((-1, 0), 0).moved

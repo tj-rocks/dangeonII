@@ -1,0 +1,333 @@
+bgm: Guild Work Song.mp3
+show_floor_grid: false
+terrain:
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+elevations:
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+textures:
+- [common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png,
+  'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, 'vertical:common/wood/wood2.sprite.png',
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png,
+  'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, 'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png,
+  'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, 'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png,
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png,
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png,
+  'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, black, black, black,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, black, black, black]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, black, black, black,
+  black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, black, black, black,
+  black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, black, black, black,
+  black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, black, black, black,
+  black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, black, black, black,
+  black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, 'horizontal:common/wood/wood2.sprite.png', 'vertical:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'horizontal:common/wood/wood2.sprite.png', 'horizontal:common/wood/wood2.sprite.png',
+  'vertical:common/wood/wood2.sprite.png', common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood3.sprite.png, black, black, black,
+  black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png,
+  black, black, black, black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png,
+  black, black, black, black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png,
+  black, black, black, black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png,
+  black, black, black, black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood2.sprite.png,
+  common/wood/wood2.sprite.png, common/wood/wood2.sprite.png, common/wood/wood3.sprite.png,
+  black, black, black, black, black, black, black, black, black, black]
+- [common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  common/wood/wood3.sprite.png, common/wood/wood3.sprite.png, common/wood/wood3.sprite.png,
+  black, black, black, black, black, black, black, black, black, black]
+stairs: []
+player_start:
+- 7
+- 9
+conversation_pass_through: []
+npcs:
+  guild_receptionist:
+    position:
+    - 15
+    - 1
+  guild_adventurer_01:
+    position: [15, 6]
+  guild_adventurer_02:
+    position: [12, 9]
+  guild_adventurer_03:
+    position: [18, 10]
+portals:
+  portal_1:
+    position:
+    - 19
+    - 13
+    return_position:
+    - 19
+    - 13
+    destination_map: village
+    destination_portal: portal_1
+boundary_walls: true
+void_wall_texture: common/wood/wood3.sprite.png
+pillar_texture: common/wood/wood3.sprite.png
+objects:
+- sprite: table.sprite.png
+  position:
+  - 4
+  - 12
+  size:
+  - 2
+  - 4
+- sprite: table.sprite.png
+  position:
+  - 4
+  - 18
+  size:
+  - 2
+  - 4
+- sprite: table.sprite.png
+  position:
+  - 8
+  - 15
+  size:
+  - 2
+  - 4
+- sprite: RPG木造住宅ピクセルアート素材 (17).sprite.png
+  position:
+  - 1
+  - 1

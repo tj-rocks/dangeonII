@@ -74,10 +74,11 @@ class Building:
 
 @dataclass(frozen=True)
 class MapObject:
-    """マップの1マスに立てて置く飾り。素材は`assets/texture/exterior`からの相対パス。"""
+    """マップの矩形範囲に立てて置く飾り。"""
     sprite: str
     position: tuple[int, int]
     flip_x: bool = False  # 左右反転。1枚絵のため向きは正面と反対面の2通り
+    size: tuple[int, int] = (1, 1)
 
 
 @dataclass(frozen=True)
@@ -143,17 +144,24 @@ class Dungeon:
         self._wall_textures: dict[tuple[int, int], str] = {}
         self.pillar_texture: str | None = None
         self.level_wall_tops = False
+        self.boundary_walls = True
+        self.void_boundary_walls = False
+        self.void_wall_texture: str | None = None
         self.floor_brightness_by_elevation: dict[int, float] = {}
         self.show_floor_grid = True
+        self.bgm: str | None = None
         self.allow_half_tile_steps = False
+        self.conversation_pass_through: frozenset[tuple[int, int]] = frozenset()
         self.void_color: tuple[int, int, int] | None = None
         self.void_styles: dict[tuple[int, int], str] = {}
         self.surface_overlays: dict[tuple[int, int], tuple[str | tuple[str, ...], int, int, str]] = {}
         self._buildings: list[Building] = []
         self._building_cells: set[tuple[int, int]] = set()
+        self._building_solid_cells: set[tuple[int, int]] = set()
         self._building_entrances: set[tuple[int, int]] = set()
         self.building_foundations: dict[tuple[int, int], BuildingFoundation] = {}
         self._objects: dict[tuple[int, int], MapObject] = {}
+        self._object_cells: dict[tuple[int, int], MapObject] = {}
         self._support_depths = [[0 for _ in range(width)] for _ in range(height)]
         self._elevations = [[0 for _ in range(width)] for _ in range(height)]
         self._stair_blocks: list[list[StairBlock | None]] = [[None for _ in range(width)] for _ in range(height)]
@@ -186,13 +194,21 @@ class Dungeon:
         return tuple(self._objects.values())
 
     def place_object(self, obj: MapObject) -> None:
-        """立てて置く飾りを床1マスへ置く。置いたマスは通行できない。"""
+        """床の矩形範囲へ飾りを置き、全マスを通行不可にする。"""
         x, y = obj.position
-        if not self.in_bounds(x, y) or self._terrain[y][x] != Tile.FLOOR or self._stair_blocks[y][x] is not None:
-            raise ValueError('オブジェクトはマップ範囲内の階段がない床に配置してください')
-        if obj.position in self._objects or obj.position in self._building_cells:
-            raise ValueError('オブジェクトは別のオブジェクトや建物と重ねられません')
+        width, height = obj.size
+        if type(width) is not int or type(height) is not int or width < 1 or height < 1:
+            raise ValueError('オブジェクトの範囲は正の整数で指定してください')
+        cells = [(cx, cy) for cy in range(y, y + height) for cx in range(x, x + width)]
+        for cx, cy in cells:
+            if not self.in_bounds(cx, cy) or self._terrain[cy][cx] != Tile.FLOOR or self._stair_blocks[cy][cx] is not None:
+                raise ValueError('オブジェクトはマップ範囲内の階段がない床に配置してください')
+            if (cx, cy) in self._object_cells or (cx, cy) in self._building_cells:
+                raise ValueError('オブジェクトは別のオブジェクトや建物と重ねられません')
+        if len({self._elevations[cy][cx] for cx, cy in cells}) != 1:
+            raise ValueError('オブジェクトは同じ高さの床に配置してください')
         self._objects[obj.position] = obj
+        self._object_cells.update({cell: obj for cell in cells})
 
     def open_building_entrance(self, point: tuple[int, int]) -> None:
         """建物内の入口だけ、外の床から歩けるようにする。"""
@@ -208,7 +224,8 @@ class Dungeon:
 
     def _building_blocks(self, point: tuple[int, int]) -> bool:
         foundation = self.building_foundations.get(point)
-        return point in self._objects or (foundation is not None and foundation.kind == 'normal')
+        return (point in self._object_cells or (foundation.kind == 'normal' if foundation is not None else
+                point in self._building_solid_cells and point not in self._building_entrances))
 
     def set_building_foundation(self, x: int, y: int, kind: str, height: int,
                                 up_direction: tuple[int, int] | None = None) -> None:

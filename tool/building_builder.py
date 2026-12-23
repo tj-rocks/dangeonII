@@ -85,6 +85,8 @@ class BuildingModel:
     roof_texture: str | None = None
     roof_texture_rotation: int = 0
     wall_texture: str | None = None
+    wall_texture_rotation: int = 0
+    wall_top_texture_rotation: int = 0
     fascia_texture: str | None = None
     wall_edge_texture: str | None = None
     roof_thickness: float = 0.5
@@ -92,6 +94,7 @@ class BuildingModel:
     roof_thickness_options: tuple[float, ...] = ()
     gable_texture: str | None = None
     floor_texture: str | None = None
+    floor_texture_rotation: int = 0
     ridge_texture: str | None = None
     ridge_height: float = 0
     ridge_height_options: tuple[float, ...] = ()
@@ -581,14 +584,6 @@ class BuildingModel:
                 return (surface if item.surface == base else item.surface) == f'{base}_{outer}'
         return False
 
-    def exterior_at(self, surface, cell):
-        """指定した面とマスに画像装飾が既にあるか判定する。"""
-        if not surface.startswith(('wall_south', 'wall_east', 'gable', 'roof_')):
-            return False
-        _, u, v = self.overlay_cell_key(surface, cell)
-        return any(self.exterior_matches(item, surface) and item.u0 <= u <= item.u1
-                   and item.v0 <= v <= item.v1 for item in self.exteriors)
-
     def erase_exterior(self, surface, cell):
         """選択マスに重なる最後の画像装飾を取り除く。"""
         _, u, v = self.overlay_cell_key(surface, cell)
@@ -673,6 +668,8 @@ class BuildingModel:
                 'roof_texture': self.roof_texture,
                 'roof_texture_rotation': self.roof_texture_rotation,
                 'wall_texture': self.wall_texture,
+                'wall_texture_rotation': self.wall_texture_rotation,
+                'wall_top_texture_rotation': self.wall_top_texture_rotation,
                 'wall_surfaces': [{'side': side, 'x': x, 'y': y, 'z': z, 'texture': texture}
                                   for (side, x, y, z), texture in sorted(self.wall_surfaces.items())
                                   if (x, y, z) in self.blocks],
@@ -681,6 +678,7 @@ class BuildingModel:
                 'roof_thickness': self.roof_thickness,
                 'gable_texture': self.gable_texture,
                 'floor_texture': self.floor_texture,
+                'floor_texture_rotation': self.floor_texture_rotation,
                 'ridge_texture': self.ridge_texture,
                 'ridge_height': self.ridge_height,
                 'roof_overhang': self.roof_overhang,
@@ -733,6 +731,12 @@ class BuildingModel:
         roof_texture_rotation = data.get('roof_texture_rotation', 0)
         if type(roof_texture_rotation) is not int or roof_texture_rotation not in (0,90,180,270):
             raise ValueError('屋根テクスチャの回転が不正です')
+        rotations = {}
+        for key in ('wall_texture_rotation', 'wall_top_texture_rotation', 'floor_texture_rotation'):
+            value = data.get(key, 0)
+            if type(value) is not int or value not in (0, 90, 180, 270):
+                raise ValueError(f'{key}: テクスチャの回転が不正です')
+            rotations[key] = value
         wall_texture = data.get('wall_texture')
         if wall_texture is not None and not self.has_texture(wall_texture):
             raise ValueError('壁のテクスチャが見つかりません')
@@ -842,11 +846,14 @@ class BuildingModel:
         self.roof_texture = roof_texture
         self.roof_texture_rotation = roof_texture_rotation
         self.wall_texture = wall_texture
+        self.wall_texture_rotation = rotations['wall_texture_rotation']
+        self.wall_top_texture_rotation = rotations['wall_top_texture_rotation']
         self.fascia_texture = fascia_texture
         self.wall_edge_texture = wall_edge_texture
         self.roof_thickness = roof_thickness
         self.gable_texture = gable_texture
         self.floor_texture = floor_texture
+        self.floor_texture_rotation = rotations['floor_texture_rotation']
         self.ridge_texture = ridge_texture
         self.ridge_height = ridge_height
         self.roof_overhang = overhang
@@ -997,13 +1004,13 @@ class BuildingPainter:
         def point(x, y, z):
             return (round(front[0] + (x-y-n+model_depth) * self.tile_width/2),
                     round(front[1] + (x+y-n-model_depth)*self.tile_height/2-z*self.tile_height))
-        def face(vertices, color, outline=True, texture=None, top=False):
+        def face(vertices, color, outline=True, texture=None, top=False, rotation=0):
             polygon = [point(*v) for v in vertices]
             pygame.draw.polygon(overlay_layer, (0, 0, 0, 0), polygon)
             pygame.draw.polygon(surface, color, polygon)
             if texture is not None:
                 ordered = polygon if top else [polygon[i] for i in (3, 2, 1, 0)]
-                self.textures.draw(surface, 'fixed_floor' if top else 'fixed_wall', texture, ordered)
+                self.textures.draw(surface, 'fixed_floor' if top else 'fixed_wall', texture, ordered, rotation=rotation)
             if outline:
                 pygame.draw.polygon(surface, self.settings['outline'], polygon, 1)
         def roof_tile(texture, vertices, clipped):
@@ -1254,7 +1261,9 @@ class BuildingPainter:
                 face(vertices, neighbor_color, False)
                 if neighbor_texture is not None:
                     self.textures.draw(surface, kind, neighbor_texture,
-                                       [point(*vertex) for vertex in reference], outline=polygon)
+                                       [point(*vertex) for vertex in reference], outline=polygon,
+                                       rotation=model.floor_texture_rotation if kind == 'fixed_floor'
+                                       else model.wall_texture_rotation)
                 bounds = pygame.Rect(min(px for px, _ in polygon), min(py for _, py in polygon),
                                      max(px for px, _ in polygon)-min(px for px, _ in polygon)+1,
                                      max(py for _, py in polygon)-min(py for _, py in polygon)+1)
@@ -1267,13 +1276,13 @@ class BuildingPainter:
             if not keys.intersection(model.recessed):
                 vertices = quad(origin, origin+1, z, z+height, 0)
                 if height == 1:
-                    face(tuple(reversed(vertices)), color, False, texture=texture)
+                    face(tuple(reversed(vertices)), color, False, texture=texture, rotation=model.wall_texture_rotation)
                 else:
                     face(tuple(reversed(vertices)), color, False)
                     if texture is not None:
                         whole = [point(*v) for v in quad(origin, origin+1, z_base, z_base+1, 0)]
                         self.textures.draw(surface, 'fixed_wall', texture, whole,
-                                           outline=[point(*v) for v in vertices])
+                                           outline=[point(*v) for v in vertices], rotation=model.wall_texture_rotation)
                 return
             for i in range(unit):
                 for j in range(levels):
@@ -1285,7 +1294,8 @@ class BuildingPainter:
                     pygame.draw.polygon(surface, color, patch)
                     if texture is not None:
                         whole = [point(*v) for v in quad(origin, origin+1, z_base, z_base+1, depth)]
-                        self.textures.draw(surface, 'fixed_wall', texture, whole, outline=patch)
+                        self.textures.draw(surface, 'fixed_wall', texture, whole, outline=patch,
+                                           rotation=model.wall_texture_rotation)
             for i in range(unit):
                 for j in range(levels):
                     u, v = origin*unit+i, z_cell+j
@@ -1345,12 +1355,14 @@ class BuildingPainter:
             for y in range(model_depth):
                 for x in range(n):
                     vertices = ((x,y,0),(x+1,y,0),(x+1,y+1,0),(x,y+1,0))
-                    face(vertices, (255, 255, 255), False, texture=model.floor_texture, top=True)
+                    face(vertices, (255, 255, 255), False, texture=model.floor_texture, top=True,
+                         rotation=model.floor_texture_rotation)
 
         def draw_floor_reveals():
             for vertices, reference in floor_reveals:
                 self.textures.draw(surface, 'fixed_floor', model.floor_texture,
-                                   [point(*v) for v in reference], outline=[point(*v) for v in vertices])
+                                   [point(*v) for v in reference], outline=[point(*v) for v in vertices],
+                                   rotation=model.floor_texture_rotation)
             floor_reveals.clear()
 
         has_halves = bool(model.garden_blocks or model.block_heights) or any(z*2 != int(z)*2 for _,_,z in model.blocks)
@@ -1388,7 +1400,13 @@ class BuildingPainter:
                 draw_floor_reveals()
             if (x,y,z+segment_height) not in occupied:
                 top_z = z+segment_height
-                face(((x,y,top_z),(x+1,y,top_z),(x+1,y+1,top_z),(x,y+1,top_z)), colors['top'], texture=model.wall_texture, top=True)
+                vertices = ((x,y,top_z),(x+1,y,top_z),(x+1,y+1,top_z),(x,y+1,top_z))
+                face(vertices, colors['top'], False, texture=model.wall_texture, top=True,
+                     rotation=model.wall_top_texture_rotation)
+                for index, (dx, dy) in enumerate(((0,-1),(1,0),(0,1),(-1,0))):
+                    if (x+dx,y+dy,z) not in occupied:
+                        pygame.draw.line(surface, self.settings['outline'],
+                                         point(*vertices[index]), point(*vertices[(index + 1) % 4]), 1)
         step = 1 / model.overlay_subdivisions
         for (side, u, v), overlay_texture in model.overlays.items():
             if not side.startswith(('wall_south', 'wall_east')):
@@ -1653,6 +1671,9 @@ class BuildingPainter:
                 pick_face(f'roof_section_{i}_{int(high)}', polygon)
                 if model.roof_texture is not None:
                     ref = [(tx,ty),(tx+1,ty),(tx+1,ty+1),(tx,ty+1)]
+                    # 瓦の方向を棟に揃える。L字のもう一方の屋根は棟が直交する。
+                    if section_axis(l_sections[i]) == 'x':
+                        ref = [ref[1], ref[2], ref[3], ref[0]]
                     reference = [point(x,y,plane(l_sections[i],high,x,y)+thickness) for x,y in ref]
                     self.textures.draw(surface, 'fixed_floor', model.roof_texture, reference,
                                        brightness=shade, outline=polygon, rotation=model.roof_texture_rotation)
@@ -2121,6 +2142,9 @@ class BuildingBuilder:
         add('＋', 'ridge_height_up', panel+150, 593, 40)
         add('選択した画像を貼る', 'texture_floor', panel, 665, 155)
         add('画像を解除', 'texture_floor_clear', panel+165, 665, 160)
+        add(f'壁 {self.model.wall_texture_rotation}°', 'wall_texture_rotate', panel, 703, 104)
+        add(f'天面 {self.model.wall_top_texture_rotation}°', 'wall_top_texture_rotate', panel+108, 703, 104)
+        add(f'床 {self.model.floor_texture_rotation}°', 'floor_texture_rotate', panel+216, 703, 104)
         add('建築', 'mode_build', 20, 15, 75)
         add('オーバーレイ', 'mode_overlay', 100, 15, 115)
         add('煙突', 'mode_chimney', 220, 15, 75)
@@ -2580,6 +2604,15 @@ class BuildingBuilder:
             self.model.wall_texture = None
             self.model.wall_surfaces.clear()
             self.status = '壁のテクスチャをデフォルトに戻しました'
+        elif action in ('wall_texture_rotate', 'wall_top_texture_rotate', 'floor_texture_rotate'):
+            field, label = {
+                'wall_texture_rotate': ('wall_texture_rotation', '壁'),
+                'wall_top_texture_rotate': ('wall_top_texture_rotation', '壁の天面'),
+                'floor_texture_rotate': ('floor_texture_rotation', '床'),
+            }[action]
+            setattr(self.model, field, (getattr(self.model, field) + 90) % 360)
+            self._update_buttons()
+            self.status = f'{label}のテクスチャを{getattr(self.model, field)}度回転'
         elif action == 'texture_wall_edge':
             if self.texture_names:
                 self.model.wall_edge_texture = self.selected_texture()
@@ -3072,8 +3105,7 @@ class BuildingBuilder:
         panel = self.panel_x
         for top, height in ((109, 74), (188, 260), (454, 66), (525, 101), (632, 67)):
             pygame.draw.rect(self.screen, '#202c3b', (panel-10, top, 340, height), border_radius=6)
-        if self.component_mode == 'chimney':
-            pygame.draw.rect(self.screen, '#202c3b', (panel-10, 704, 340, 68), border_radius=6)
+        pygame.draw.rect(self.screen, '#202c3b', (panel-10, 699, 340, 73), border_radius=6)
         for rect, label, action in self.buttons:
             active = ((action == 'mode_build' and not self.overlay_mode and not self.light_mode and self.component_mode is None)
                       or (action == 'mode_overlay' and self.overlay_mode and not self.carve_mode)
@@ -3138,7 +3170,14 @@ class BuildingBuilder:
                         color = self.settings['materials'][top[1]]['top'] if top and texture is None else '#202b38'
                     pygame.draw.rect(self.screen, color, rect)
                     if texture is not None:
-                        rotation = (self.model.roof_texture_rotation if self.overlay_mode and active_surface.startswith('roof_') else 0)
+                        if self.overlay_mode:
+                            rotation = self.model.roof_texture_rotation if active_surface.startswith('roof_') else 0
+                        elif self.component_mode == 'side':
+                            rotation = self.model.wall_texture_rotation
+                        elif top is None:
+                            rotation = self.model.floor_texture_rotation
+                        else:
+                            rotation = 0
                         self.grid_texture(texture, rect, rotation)
                     overlay = (self.model.overlay_texture_at(active_surface, (x, y))
                                if self.overlay_mode and self.model.overlay_bounds(active_surface) is not None else None)

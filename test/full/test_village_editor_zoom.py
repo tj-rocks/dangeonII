@@ -47,6 +47,83 @@ def test_erase_area_clears_map_and_can_be_undone():
     assert editor.data == original
 
 
+def test_void_boundary_walls_toggle_and_undo():
+    from game.system.gameplay.dungeon.fixed_map import build_fixed_map
+
+    pygame.init()
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)))
+    previous = editor.data.get('void_boundary_walls', False)
+    editor.brush = 'Void'
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=editor.void_wall_button.center))
+    assert editor.data['void_boundary_walls'] is not previous
+    assert build_fixed_map(editor.data).void_boundary_walls is not previous
+    editor._undo()
+    assert editor.data.get('void_boundary_walls', False) is previous
+
+
+def test_void_boundary_wall_texture_is_saved_from_wall_palette():
+    from game.system.gameplay.dungeon.fixed_map import build_fixed_map
+
+    pygame.init()
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)))
+    editor.brush = 'Wall'
+    editor._reload_textures()
+    name = 'common/wood/wood3.sprite.png'
+    editor._select_texture(editor.texture_ids.index(name))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                    pos=editor.void_wall_texture_button.center))
+    assert editor.data['void_wall_texture'] == name
+    assert build_fixed_map(editor.data).void_wall_texture == name
+
+
+def test_wall_menu_erases_only_walls_and_supports_undo():
+    pygame.init()
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)))
+    editor.brush = 'Wall'
+    editor._reload_textures()
+    original = deepcopy(editor.data)
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=editor.erase_wall_button.center))
+    assert editor.erasing_wall
+    editor.area_selection = ((0, 0), (editor.width - 1, editor.height - 1))
+    editor._finish_area((0, 0))
+    for y, row in enumerate(original['terrain']):
+        for x, tile in enumerate(row):
+            if tile == 1:
+                assert editor.data['terrain'][y][x] == 0
+                assert editor.data['textures'][y][x] is None
+            else:
+                assert editor.data['terrain'][y][x] == tile
+                assert editor.data['textures'][y][x] == original['textures'][y][x]
+    editor._undo()
+    assert editor.data == original
+
+
+def test_erasing_guild_counter_removes_only_its_conversation_marker(tmp_path):
+    from game.system.gameplay.dungeon.fixed_map import VILLAGE_PATH, load_fixed_map, save_fixed_map
+
+    pygame.init()
+    path = tmp_path / 'guild.yml'
+    original = load_fixed_map(VILLAGE_PATH.with_name('guild.yml'))
+    original['terrain'][4][6:8] = [1, 1]
+    original['elevations'][4][6:8] = [0, 0]
+    original['elevation_textures'] = [entry for entry in original.get('elevation_textures', [])
+                                      if entry['position'] not in ([6, 4], [7, 4])]
+    original['conversation_pass_through'] = [[6, 4], [7, 4]]
+    save_fixed_map(original, path)
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)), path)
+    editor.brush = 'Wall'
+    editor.erasing_wall = True
+    editor.area_selection = ((7, 4), (7, 4))
+    editor._finish_area((7, 4))
+    assert editor.data['terrain'][4][7] == 0
+    assert [7, 4] not in editor.data['conversation_pass_through']
+    assert [6, 4] in editor.data['conversation_pass_through']
+    editor._save()
+    assert load_fixed_map(path)['terrain'][4][7] == 0
+    editor._undo()
+    assert editor.data == original
+
+
 def test_arrow_keys_pan_zoomed_plan_without_editing_map():
     pygame.init()
     screen = pygame.display.set_mode((1088, 708))

@@ -6,6 +6,70 @@ from game.system.gameplay.dungeon import Dungeon
 from game.system.gameplay.dungeon.dungeon import Building
 from game.system.renderer import DungeonRenderer
 from game.system.texture_sprite import load_building_grid
+
+
+def test_roofless_wall_top_has_no_internal_grid_lines():
+    pygame.init()
+    config = load_settings('renderer.yml')
+    settings = load_settings('building_builder.yml')
+    model = BuildingModel.sample(settings, [])
+    model.blocks.clear()
+    model.block_heights.clear()
+    model.roof_enabled = False
+    model.wall_texture = None
+    for x in (1, 2):
+        for y in (1, 2):
+            model.set_block(x, y, 0, model.wall_geometry_material)
+    image, grid = BuildingPainter(settings, config['tile_width'], config['tile_height']).render(model)
+    fx, fy = grid['front_corner']
+    def project(x, y):
+        return (round(fx + (x - y - model.size + model.depth) * config['tile_width'] / 2),
+                round(fy + (x + y - model.size - model.depth) * config['tile_height'] / 2
+                      - config['tile_height']))
+    interior = image.get_at(project(2, 1.5))
+    exterior = image.get_at(project(1.5, 1))
+    assert interior.a and interior[:3] != tuple(settings['outline'])
+    assert exterior[:3] == tuple(settings['outline'])
+
+
+def test_wall_top_side_and_floor_rotations_are_independent_and_saved(tmp_path, monkeypatch):
+    from PIL import Image
+    root = tmp_path / 'texture'
+    root.mkdir()
+    texture = Image.new('RGBA', (8, 8), (40, 80, 120, 255))
+    for x in range(3):
+        for y in range(2):
+            texture.putpixel((x, y), (240, 30, 40, 255))
+    texture.save(root / 'asymmetric.png')
+    monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
+    monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
+    monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
+    pygame.init()
+    try:
+        app = BuildingBuilder(pygame.display.set_mode((1400, 900)))
+        app.texture_refresh_at = float('inf')
+        app.model.roof_enabled = False
+        app.model.wall_texture = app.model.floor_texture = 'asymmetric.png'
+        baseline = pygame.image.tobytes(app.painter.render(app.model)[0], 'RGBA')
+        for action, key in (('wall_texture_rotate', 'wall_texture_rotation'),
+                            ('wall_top_texture_rotate', 'wall_top_texture_rotation'),
+                            ('floor_texture_rotate', 'floor_texture_rotation')):
+            app.action(action)
+            assert getattr(app.model, key) == 90
+            result = pygame.image.tobytes(app.painter.render(app.model)[0], 'RGBA')
+            assert result != baseline
+            baseline = result
+        clone = BuildingModel.sample(app.settings, app.all_texture_names)
+        data = app.model.to_data()
+        clone.load_data(data)
+        assert (clone.wall_texture_rotation, clone.wall_top_texture_rotation, clone.floor_texture_rotation) == (90, 90, 90)
+        assert pygame.image.tobytes(app.painter.render(clone)[0], 'RGBA') == baseline
+        for key in ('wall_texture_rotation', 'wall_top_texture_rotation', 'floor_texture_rotation'):
+            del data[key]
+        clone.load_data(data)
+        assert (clone.wall_texture_rotation, clone.wall_top_texture_rotation, clone.floor_texture_rotation) == (0, 0, 0)
+    finally:
+        pygame.quit()
 from tool.building_builder import BuildingBuilder, BuildingModel, BuildingPainter
 
 

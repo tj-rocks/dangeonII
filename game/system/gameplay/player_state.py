@@ -16,6 +16,7 @@ class PlayerState:
     speed: int = 0
     inventory: dict[str, int] = field(default_factory=dict)
     collected_items: set[str] = field(default_factory=set)
+    active_quest: dict | None = None
     weapon_id: str | None = None
     shield_id: str | None = None
     equipment_attack_bonus: int = 0

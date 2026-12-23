@@ -7,6 +7,13 @@ character:
   face: standard
   hair: tousled
 npcs:
+  guild_receptionist:
+    gender: woman
+    equipment: woman_pilgrim_armor
+    hair: standard
+    face: standard
+    shoulder: null
+    armor_color: original
   weapon_shopkeeper:
     equipment: adventure_cloth
     face: standard
@@ -29,7 +36,12 @@ player_state:
   gold: 0
   inventory:
     heal_portion: 3
-  map: village
+  map: guild
   position:
-  - 22
-  - 42
+  - 15
+  - 3
+  active_quest: null
+  equipment:
+    weapon: training_sword
+    shield: training_shield
+  collected_items: []

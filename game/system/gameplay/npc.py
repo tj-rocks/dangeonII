@@ -3,9 +3,57 @@
 from random import shuffle
 from dataclasses import dataclass
 
-from game.system.gameplay.dungeon.dungeon import Dungeon, Npc
+from game.system.gameplay.dungeon.dungeon import Dungeon, Npc, Tile
 
 DIRECTIONS = ((0, -1), (0, 1), (-1, 0), (1, 0))
+
+
+class NpcSequence:
+    """NPCの台詞と登録済みメソッドを上から順に実行する。"""
+
+    def __init__(self, methods):
+        self.methods = frozenset(methods)
+        self.name = None
+        self.steps = ()
+        self.index = 0
+
+    @property
+    def active(self):
+        return self.name is not None
+
+    def start(self, name, steps):
+        if not isinstance(name, str) or not name or not isinstance(steps, list) or not steps:
+            raise ValueError('NPCの名前と空でないsequenceが必要です')
+        for step in steps:
+            if not isinstance(step, dict) or len(step) != 1:
+                raise ValueError('NPCのsequenceはdialogue・choices・methodを1つずつ指定してください')
+            kind, value = next(iter(step.items()))
+            if kind == 'dialogue':
+                if not isinstance(value, str) or not value:
+                    raise ValueError('NPCのdialogueには空でない文字列が必要です')
+            elif kind == 'method':
+                if not isinstance(value, str) or value not in self.methods:
+                    raise ValueError(f'未知のNPCメソッドです: {value}')
+            elif kind == 'choices':
+                if (not isinstance(value, dict) or not isinstance(value.get('dialogue'), str)
+                        or not value['dialogue'] or not isinstance(value.get('options'), list)
+                        or not value['options'] or any(not isinstance(option, dict)
+                        or not isinstance(option.get('label'), str) or not option['label']
+                        for option in value['options'])):
+                    raise ValueError('NPCのchoicesには台詞と選択肢が必要です')
+            else:
+                raise ValueError(f'未知のNPCシーケンスです: {kind}')
+        self.name, self.steps, self.index = name, tuple(steps), 0
+
+    def next_step(self):
+        if not self.active:
+            return None
+        if self.index == len(self.steps):
+            self.name, self.steps, self.index = None, (), 0
+            return None
+        step = self.steps[self.index]
+        self.index += 1
+        return next(iter(step.items()))
 
 
 class NpcActivity:
@@ -20,11 +68,21 @@ class NpcActivity:
         self.interval_ms = movement['interval_ms']
         self.step_duration_ms = movement['step_duration_ms']
         self.interaction_pause_ms = movement['interaction_pause_ms']
+        self.default_interaction_distance = movement['interaction_distance_tiles']
+        if type(self.default_interaction_distance) is not int or self.default_interaction_distance < 1:
+            raise ValueError('npcs.yml: interaction_distance_tiles は1以上の整数にしてください')
         if self.interval_ms < self.step_duration_ms or self.interaction_pause_ms < self.step_duration_ms:
             raise ValueError('npcs.yml: 歩行間隔と会話待機は歩行時間以上にしてください')
         self.walkers = {}
         self.ready_at = {}
         profiles = settings['npcs']
+        self.interaction_distances = {}
+        for npc_id, profile in profiles.items():
+            distance = profile.get('interaction_distance_tiles', self.default_interaction_distance)
+            if type(distance) is not int or distance < 1:
+                raise ValueError(f'npcs.yml: {npc_id}.interaction_distance_tiles は1以上の整数にしてください')
+            self.interaction_distances[npc_id] = distance
+        self.max_interaction_distance = max([self.default_interaction_distance, *self.interaction_distances.values()])
         for y, row in enumerate(dungeon.actors):
             for x, actor in enumerate(row):
                 if isinstance(actor, Npc) and actor.npc_id in profiles:
@@ -54,19 +112,37 @@ class NpcActivity:
                     break
 
     def interact(self, now_ms: int, facing):
-        """隣接NPCを選び、主人公に向く方向を返す。正面を優先する。"""
+        """距離と会話可能な遮蔽物を考慮し、近いNPCから正面優先で選ぶ。"""
         x, y = self.dungeon.player_position
         actors = self.dungeon.actors
         directions = (facing, *(direction for direction in DIRECTIONS if direction != facing)) if facing else DIRECTIONS
-        for dx, dy in directions:
-            nx, ny = x + dx, y + dy
-            if not self.dungeon.can_step(x, y, nx, ny):
-                continue
-            actor = actors[ny][nx]
-            if isinstance(actor, Npc):
-                if actor in self.walkers:
-                    self.ready_at[actor] = now_ms + self.interaction_pause_ms
-                return actor.npc_id, (-dx, -dy)
+        terrain = self.dungeon.terrain
+        for distance in range(1, self.max_interaction_distance + 1):
+            for dx, dy in directions:
+                nx, ny = x + dx * distance, y + dy * distance
+                if not self.dungeon.in_bounds(nx, ny):
+                    continue
+                actor = actors[ny][nx]
+                if not isinstance(actor, Npc):
+                    continue
+                if distance > self.interaction_distances.get(actor.npc_id, self.default_interaction_distance):
+                    continue
+                valid = True
+                for step in range(1, distance + 1):
+                    point = (x + dx * step, y + dy * step)
+                    tile = terrain[point[1]][point[0]]
+                    if step < distance and actors[point[1]][point[0]] is not None:
+                        valid = False
+                        break
+                    if tile == Tile.WALL and point in self.dungeon.conversation_pass_through:
+                        continue
+                    if tile != Tile.FLOOR or self.dungeon._building_blocks(point):
+                        valid = False
+                        break
+                if valid:
+                    if actor in self.walkers:
+                        self.ready_at[actor] = now_ms + self.interaction_pause_ms
+                    return actor.npc_id, (-dx, -dy)
         return None
 
 
@@ -83,7 +159,7 @@ class NpcEvent:
         self.player = player
 
     def execute(self, choice):
-        event = choice.get('event')
+        event = choice.get('method', choice.get('event'))
         if event is None:
             return NpcEventResult(choice['lines'])
         if event != 'stay_at_inn':

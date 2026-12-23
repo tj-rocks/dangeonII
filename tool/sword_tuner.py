@@ -26,14 +26,15 @@ def _value(config: dict, path: NumberPath):
     return config
 
 
-def _save_values(path: Path, changes: dict[NumberPath, tuple[TuningValue, TuningValue]]) -> None:
+def _save_values(path: Path, changes: dict[NumberPath, tuple[TuningValue, TuningValue]],
+                 prefix: NumberPath = WEAPON_PATH) -> None:
     """編集した値だけを書き換え、ほかの項目とコメントを保持する。"""
     source = path.read_text(encoding='utf-8')
     current = yaml.safe_load(source)
     document = yaml.compose(source)
     edits = []
     for field, (before, after) in changes.items():
-        keys = (*WEAPON_PATH, *field)
+        keys = (*prefix, *field)
         value = _value(current, keys)
         if value == after:
             continue

@@ -1,0 +1,22 @@
+canvas:
+- 512
+- 320
+footprint_tiles:
+- 4
+- 11
+front_corner:
+- 144
+- 318
+ground_cells:
+- - 0
+  - 0
+- - 0
+  - 6
+- - 2
+  - 0
+- - 2
+  - 6
+shadow_height_tiles: 2
+tile_pixels:
+- 64
+- 32

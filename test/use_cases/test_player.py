@@ -45,6 +45,33 @@ def test_walk_stops_at_a_ledge_or_non_floor(obstacle):
     assert exploration.take_move(0) is None
 
 
+def test_blocked_walk_faces_wall_without_moving(screen):
+    dungeon = Dungeon(5, 5)
+    dungeon.set_tile(3, 2, Tile.WALL)
+    dungeon.place(Player(), 2, 2)
+    exploration = Exploration(dungeon, 90)
+    renderer = DungeonRenderer(screen)
+    renderer.move_animation.start((2, 3), (2, 2), 0)
+    result = exploration.move((1, 0), 100)
+    assert not result.moved
+    renderer.move_animation.face((1, 0))
+    renderer.draw(dungeon, 100)
+    assert dungeon.player_position == (2, 2)
+    assert renderer.move_animation.direction == (1, 0)
+    assert renderer.player_sprites.direction == 'SE'
+
+
+def test_blocked_walk_faces_adjacent_enemy(screen, encounter):
+    battle = encounter.battle
+    battle.face_player((0, -1))
+    assert encounter.move((1, 0), 0) is None
+    assert encounter.dungeon.player_position == (3, 3)
+    assert battle.player.direction == (1, 0)
+    renderer = DungeonRenderer(screen, armed=True)
+    renderer.draw(encounter.dungeon, 0, battle=battle)
+    assert renderer._battle_player_sprite._player_walk.direction == 'SE'
+
+
 @pytest.mark.parametrize('finish', ['timeout', 'shift-release'])
 def test_shift_single_tap_turns_without_moving(screen, encounter, finish):
     controls = BattleReactionOperate()
@@ -174,8 +201,9 @@ def test_attack_uses_yaml_pose_for_each_phase(screen, encounter):
             renderer.draw(dungeon, round(sample), battle=battle)
             _, pose_key, drawn_phase = pose.call_args.args[:3]
             direction, frame, _, sink, drawn = pose_key
-            assert drawn_phase == phase, f'{name}: phase={drawn_phase}, time={sample}'
-            assert sink == player[name].get('crouch_pixels', 0), name
+            expected_phase = -1 if phase == 0 else phase
+            assert drawn_phase == expected_phase, f'{name}: phase={drawn_phase}, time={sample}'
+            assert sink == (0 if phase == 0 else player[name].get('crouch_pixels', 0)), name
             assert not drawn, name
             if phase in (2, 3):
                 assert frame == sword['step_frame'], name

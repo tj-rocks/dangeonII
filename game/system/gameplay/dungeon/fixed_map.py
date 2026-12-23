@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 import yaml
 
 from game.system.configuration import SETTINGS_DIR
+from game.system.texture_sprite import building_footprint, load_building_grid
 from .dungeon import OVERLAY_SHAPES, Building, Dungeon, Item, MapObject, Npc, Player, Tile
 
 VILLAGE_PATH = SETTINGS_DIR / 'maps' / 'village.yml'
@@ -103,6 +104,11 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             or any(not isinstance(row, list) or len(row) != width for row in textures)):
         raise ValueError('Textures need a grid matching the terrain.')
     world = Dungeon(width, height)
+    bgm = data.get('bgm')
+    if bgm is not None and (not isinstance(bgm, str) or not bgm.strip()
+                            or Path(bgm).name != bgm or bgm.startswith('.')):
+        raise ValueError('Map bgm needs a filename in assets/music/bgm or null.')
+    world.bgm = bgm
     allow_half_tile_steps = data.get('allow_half_tile_steps', False)
     if type(allow_half_tile_steps) is not bool:
         raise ValueError('allow_half_tile_steps must be true or false.')
@@ -111,6 +117,18 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
     if type(level_wall_tops) is not bool:
         raise ValueError('level_wall_tops must be true or false.')
     world.level_wall_tops = level_wall_tops
+    boundary_walls = data.get('boundary_walls', True)
+    if type(boundary_walls) is not bool:
+        raise ValueError('boundary_walls must be true or false.')
+    world.boundary_walls = boundary_walls
+    void_boundary_walls = data.get('void_boundary_walls', False)
+    if type(void_boundary_walls) is not bool:
+        raise ValueError('void_boundary_walls must be true or false.')
+    world.void_boundary_walls = void_boundary_walls
+    void_wall_texture = data.get('void_wall_texture')
+    if void_wall_texture is not None:
+        _validate_texture(void_wall_texture, 'Void wall texture')
+    world.void_wall_texture = void_wall_texture
     brightness = data.get('floor_brightness_by_elevation', {})
     if not isinstance(brightness, dict) or any(
         type(level) is not int or level < 0 or type(factor) not in (int, float) or not 0 < factor <= 2
@@ -159,6 +177,16 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
                         world.set_floor_texture(x, y, texture)
             if elevation:
                 world.set_elevation(x, y, elevation)
+    pass_through = data.get('conversation_pass_through', [])
+    if not isinstance(pass_through, list):
+        raise ValueError('conversation_pass_through needs a list of wall positions.')
+    cells = []
+    for point in pass_through:
+        if (not isinstance(point, list) or len(point) != 2 or any(type(v) is not int for v in point)
+                or not world.in_bounds(*point) or terrain[point[1]][point[0]] != Tile.WALL):
+            raise ValueError('conversation_pass_through must contain wall positions on the map.')
+        cells.append(tuple(point))
+    world.conversation_pass_through = frozenset(cells)
     occupied = set()
     stairs = data['stairs']
     if not isinstance(stairs, list):
@@ -278,6 +306,14 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
         building_cells.update(world.place_building(Building(sprite, origin, tuple(size), anchor, tuple(uv),
                                                              width_tiles, rotation, tuple(overlays),
                                                              flip_x=flip_x, flip_y=flip_y, grid_aligned=grid_aligned)))
+        sprite_path = BUILDING_ROOT / sprite
+        if grid_aligned and sprite_path.is_file():
+            grid = load_building_grid(sprite_path)
+            if grid is not None and building_footprint(grid) == tuple(size) and 'ground_cells' in grid:
+                for x, y in grid['ground_cells']:
+                    if flip_x:
+                        x, y = y, x
+                    world._building_solid_cells.add((origin[0] + x, origin[1] + y))
 
     foundations = data.get('building_foundations', [])
     if not isinstance(foundations, list):
@@ -309,7 +345,11 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
         flip_x = entry.get('flip_x', False)
         if type(flip_x) is not bool:
             raise ValueError('Map object flip_x must be true or false.')
-        world.place_object(MapObject(sprite, _floor_point(entry.get('position'), terrain, 'Map object'), flip_x))
+        size = entry.get('size', [1, 1])
+        if (not isinstance(size, list) or len(size) != 2 or
+                any(type(value) is not int or value < 1 for value in size)):
+            raise ValueError('Map object size needs two positive integers.')
+        world.place_object(MapObject(sprite, _floor_point(entry.get('position'), terrain, 'Map object'), flip_x, tuple(size)))
 
     start = _floor_point(data['player_start'], terrain, 'Player start')
     foundation_stairs = {point for point, foundation in world.building_foundations.items() if foundation.kind == 'stair'}

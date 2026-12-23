@@ -14,16 +14,23 @@ class CharacterAppearance:
         self.equipment = load_settings('equipment.yml')
         root = SETTINGS_DIR.parent / Path(parts['directory'])
         for equipment_id, equipment in self.equipment.items():
+            gender = equipment.get('gender')
+            if gender not in self.config['gender_defaults']:
+                raise ValueError(f'{equipment_id}: 装備のgenderが不正です')
+            gender_root = (SETTINGS_DIR.parent / self.config['gender_defaults'][gender]['directory']).resolve()
             for images in equipment['image'].values():
                 if images is not None:
                     for side in ('front', 'back'):
-                        path = SETTINGS_DIR.parent / images[side]
+                        path = (SETTINGS_DIR.parent / images[side]).resolve()
+                        if gender_root not in path.parents:
+                            raise ValueError(f'{equipment_id}: 素材は{gender}のフォルダに配置してください: {path}')
                         if not path.is_file():
                             raise ValueError(f'{equipment_id}: 素材が見つかりません: {path}')
         default_body = self.config['defaults']['equipment']
         if default_body not in self.equipment:
             raise ValueError('body: 既定の装備が見つかりません')
         self.options = {'equipment': [default_body, *sorted(self.equipment.keys() - {default_body})]}
+        self.gender_options = {}
         for part in ('hair',):
             sides = [
                 {path.stem.removesuffix('_01') for path in (root / part / side).glob('*_01.png')}
@@ -41,6 +48,20 @@ class CharacterAppearance:
             raise ValueError('face: 前向きの既定素材が見つかりません')
         self.faces = [default, *sorted(eyes - {default})]
         self.shoulders = [None, *self.config['shoulders']]
+        for gender, definition in self.config['gender_defaults'].items():
+            directory = SETTINGS_DIR.parent / definition['directory']
+            front = {p.stem.removesuffix('_01') for p in (directory / 'hair' / 'front').glob('*_01.png')}
+            back = {p.stem.removesuffix('_01') for p in (directory / 'hair' / 'back').glob('*_01.png')}
+            hair = sorted(front & back)
+            eyes = sorted(p.stem.removesuffix('_01') for p in (directory / 'eyes' / 'front').glob('*_01.png'))
+            if not hair or self.config['defaults']['hair'] not in hair or self.config['defaults']['face'] not in eyes:
+                raise ValueError(f'{gender}: 前後の髪または目の既定素材がありません')
+            equipment = [item for item, entry in self.equipment.items() if entry['gender'] == gender]
+            default_equipment = definition['equipment']
+            if default_equipment not in equipment:
+                raise ValueError(f'{gender}: 既定の装備が性別に対応していません')
+            equipment = [default_equipment, *sorted(set(equipment) - {default_equipment})]
+            self.gender_options[gender] = {'hair': hair, 'face': eyes, 'equipment': equipment}
 
     def colors(self, body: str) -> list[str]:
         palette = self.config['armor_colors'].get(body)
@@ -48,15 +69,22 @@ class CharacterAppearance:
 
     def resolve(self, saved: dict | None) -> dict[str, str]:
         result = dict(self.config['defaults'])
+        gender = (saved or {}).get('gender', self.config['default_gender'])
+        if gender not in self.gender_options:
+            raise ValueError(f'未知の性別: {gender}')
+        result['gender'] = gender
+        result['equipment'] = self.config['gender_defaults'][gender]['equipment']
         if saved:
             for part, options in self.options.items():
+                if part in ('hair', 'equipment'):
+                    options = self.gender_options[gender][part]
                 value = saved.get(part, saved.get('body') if part == 'equipment' else None)
                 value = self.config['aliases'][part].get(value, value)
                 if value in options:
                     result[part] = value
-            if saved.get('shoulder') in self.shoulders:
+            if saved.get('shoulder') in [None, *self.config['gender_defaults'][gender]['shoulders']]:
                 result['shoulder'] = saved.get('shoulder')
-            if saved.get('face') in self.faces:
+            if saved.get('face') in self.gender_options[gender]['face']:
                 result['face'] = saved['face']
             color = saved.get('armor_color')
             if color in self.colors(result['equipment']):
@@ -73,9 +101,12 @@ class CharacterAppearance:
         sources = {part: images for part, images in outfit.items() if images is not None}
         if 'head' in sources:
             sources['hair'] = sources.pop('head')
-        parts = {**self.parts, 'outfit_parts': outfit_parts, 'outfit_sources': sources}
+        parts = {**self.parts, 'directory': self.config['gender_defaults'][options['gender']]['directory'],
+                 'display_scale': self.config['gender_defaults'][options['gender']]['display_scale'],
+                 'outfit_parts': outfit_parts, 'outfit_sources': sources}
         shoulder = options['shoulder']
         if shoulder is not None:
+            sources.pop('shoulder', None)
             parts['shoulder_sources'] = self.config['shoulders'][shoulder]
         if options['face'] != self.config['defaults']['face']:
             parts['eye_variant'] = options['face']

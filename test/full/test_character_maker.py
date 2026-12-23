@@ -138,3 +138,105 @@ def test_saved_npc_dropdown_scrolls_to_later_entries(tmp_path):
     assert maker.npc_list_scroll == 3
     maker.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(650, 370)))
     assert maker.npc_id == 'npc10' and maker.status == 'Loaded'
+
+
+def test_woman_switch_save_load_and_all_directions(tmp_path):
+    pygame.init()
+    try:
+        save = SaveData(tmp_path / 'save.yml')
+        maker = CharacterMaker(pygame.display.set_mode((840, 630)), save)
+        maker._select('Woman')
+        assert maker.choice['gender'] == 'woman'
+        assert maker.choice['equipment'] == 'woman_pilgrim_armor'
+        for direction in ('SE', 'SW', 'NE', 'NW'):
+            maker.sprites.direction = direction
+            for moving in (False, True):
+                maker.sprites.update(200, moving)
+                assert maker.sprites.images[direction].get_bounding_rect().width > 0
+        maker._select('Save')
+        maker._select('Man')
+        maker._select('Load')
+        assert maker.choice['gender'] == 'woman'
+        assert save.load_character()['gender'] == 'woman'
+    finally:
+        pygame.quit()
+
+
+def test_gender_switch_limits_equipment_to_its_own_assets(tmp_path):
+    pygame.init()
+    try:
+        maker = CharacterMaker(pygame.display.set_mode((840, 630)), SaveData(Path(tmp_path) / 'save.yml'))
+        for gender in ('woman', 'man'):
+            maker._select(gender.title())
+            armor = next(options for _, key, options, _ in maker._fields() if key == 'equipment')
+            assert armor == maker.appearance.gender_options[gender]['equipment']
+            assert all(maker.appearance.equipment[item]['gender'] == gender for item in armor)
+            for item in armor:
+                maker.choice['equipment'] = item
+                parts = maker.appearance.sprite_parts(maker.choice)
+                assert parts['directory'] == f'assets/characters/{gender}'
+                for images in parts['outfit_sources'].values():
+                    assert all(path.startswith(f'assets/characters/{gender}/') for path in images.values())
+                maker.sprites = maker._sprites()
+            wrong = 'adventure_cloth' if gender == 'woman' else 'woman_body_pattern2'
+            assert maker.appearance.resolve({'gender': gender, 'equipment': wrong})['equipment'] == armor[0]
+    finally:
+        pygame.quit()
+
+
+def test_woman_hair_patterns_are_selectable_in_every_direction(tmp_path):
+    from game.system.renderer import PlayerSprites
+
+    pygame.init()
+    try:
+        maker = CharacterMaker(pygame.display.set_mode((840, 630)), SaveData(Path(tmp_path) / 'save.yml'))
+        maker._select('Woman')
+        for index in range(1, 6):
+            hair = f'hair_pattern{index}'
+            assert hair in maker.appearance.gender_options['woman']['hair']
+            maker.choice['hair'] = hair
+            maker.sprites = maker._sprites()
+            parts = maker.appearance.sprite_parts(maker.choice)
+            for side in ('front', 'back'):
+                actual = PlayerSprites._compose_layered_frame(parts, f'{side}/01', (64, 128), draw_order=('hair',))
+                path = Path(__file__).resolve().parents[2] / 'game/assets/characters/woman/hair' / side / f'{hair}_01.png'
+                assert pygame.image.tobytes(actual, 'RGBA') == pygame.image.tobytes(pygame.image.load(str(path)), 'RGBA')
+            for direction in ('SE', 'SW', 'NE', 'NW'):
+                maker.sprites.direction = direction
+                for moving in (False, True):
+                    maker.sprites.update(200, moving)
+                    assert maker.sprites.images[direction].get_bounding_rect()
+    finally:
+        pygame.quit()
+
+
+def test_woman_body_and_shoulder_patterns_can_be_combined_and_saved(tmp_path):
+    from game.system.renderer import PlayerSprites
+
+    pygame.init()
+    try:
+        save = SaveData(Path(tmp_path) / 'save.yml')
+        maker = CharacterMaker(pygame.display.set_mode((840, 630)), save)
+        maker._select('Woman')
+        for body, shoulder in ((2, 3), (3, 2)):
+            choice = {**maker.choice, 'equipment': f'woman_body_pattern{body}',
+                      'shoulder': f'woman_pattern{shoulder}'}
+            assert maker.appearance.resolve(choice)['shoulder'] == choice['shoulder']
+            parts = maker.appearance.sprite_parts(choice)
+            for side in ('front', 'back'):
+                for part, index in (('body', body), ('shoulder', shoulder)):
+                    actual = PlayerSprites._compose_layered_frame(parts, f'{side}/01', (64, 128), draw_order=(part,))
+                    path = Path(__file__).resolve().parents[2] / 'game/assets/characters/woman' / part / side / f'pattern{index}_01.png'
+                    assert pygame.image.tobytes(actual, 'RGBA') == pygame.image.tobytes(pygame.image.load(str(path)), 'RGBA')
+            maker.choice = choice
+            maker.sprites = maker._sprites()
+            for direction in ('SE', 'SW', 'NE', 'NW'):
+                maker.sprites.direction = direction
+                maker.sprites.update(200, True)
+                assert maker.sprites.images[direction].get_bounding_rect()
+            maker._select('Save')
+            assert maker.appearance.resolve(save.load_character())['shoulder'] == choice['shoulder']
+        default_body = maker.appearance.sprite_parts({**maker.choice, 'equipment': 'woman_pilgrim_armor'})
+        assert 'shoulder' not in default_body['outfit_sources']
+    finally:
+        pygame.quit()

@@ -6,7 +6,7 @@ from typing import Any, TypeAlias
 
 from game.system.configuration import load_settings
 from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
-from game.system.gameplay.dungeon import Enemy, MoveResult, Player, Tile
+from game.system.gameplay.dungeon import Enemy, Item, MoveResult, Player, Tile
 from ..enemy.ai import EnemyAI, choose_enemy_action, point_towards
 from .scene import BattleScene, BattleSpawn, load_battle_scene
 from game.system.logs.tracing import logger, trace_class
@@ -74,12 +74,22 @@ class BattleAction:
     sound_played: bool = False
 
     @property
+    def windup_ms(self) -> int:
+        """構えと溜めを合わせた、攻撃フェーズ開始までの長さ。"""
+        return sum(self.spec.phases_ms[:2])
+
+    @property
+    def strike_end_ms(self) -> int:
+        """攻撃フェーズ終了（残心開始）までの長さ。"""
+        return sum(self.spec.phases_ms[:3])
+
+    @property
     def impact_at(self) -> float:
         return self.active_at + self.spec.impact_delay_ms
 
     @property
     def active_at(self) -> float:
-        return self.started_ms + sum(self.spec.phases_ms[:2])
+        return self.started_ms + self.windup_ms
 
     @property
     def recovery_at(self) -> float:
@@ -193,6 +203,99 @@ class SpaceTap:
     evade_at: float | None
 
 
+class BattleActorFactory:
+    """戦闘用プロファイルを検証し、BattleActorと攻撃仕様を構築する。"""
+
+    def __init__(self, settings: BattleConfig) -> None:
+        self.settings = settings
+
+    def create(self, number: int, spawn: BattleSpawn) -> BattleActor:
+        profile = spawn.profile
+        hp = positive(profile['hp'], 'hp')
+        attack_power = positive(profile['attack_power'], 'attack_power', True)
+        reduction = positive(profile['damage_reduction_percent'], 'damage_reduction_percent', True)
+        if reduction > 100:
+            raise ValueError('damage_reduction_percentは100以下にしてください')
+        direction = spawn.direction
+        if direction not in DIRECTIONS:
+            raise ValueError('向きは上下左右の単位ベクトルが必要です')
+        attacks = self.build_attacks(number, profile)
+        if number == 0:
+            if not {'weak', 'charged'} <= attacks.keys():
+                raise ValueError('Playerにはweakとchargedが必要です')
+        else:
+            self.validate_enemy_profile(profile, attacks)
+        return BattleActor(number, spawn.entity, profile['name'], PlayerState(hp, hp, attack_power, reduction), direction, attacks, profile)
+
+    def build_attacks(self, number: int, profile: dict) -> dict[str, BattleAttack]:
+        """攻撃定義から、主人公・敵別の調整を反映した攻撃仕様を作る。"""
+        recovery_ms = None
+        if number != 0 and 'recovery_ms' in profile:
+            recovery_ms = positive(profile['recovery_ms'], 'recovery_ms')
+        track_prepare = profile.get('prepare_tracks_target', False) if number != 0 else False
+        if type(track_prepare) is not bool:
+            raise ValueError('prepare_tracks_targetは真偽値にしてください')
+        attacks = {}
+        for key, data in profile['attacks'].items():
+            if number == 0 and key == 'charged':
+                data = self._resolve_charged(data)
+            spec = BattleAttack.from_dict(data)
+            if recovery_ms is not None:
+                spec = replace(spec, phases_ms=(*spec.phases_ms[:3], recovery_ms))
+            if track_prepare and 0 not in spec.tracking_phases:
+                spec = replace(spec, tracking_phases=(0, *spec.tracking_phases))
+            attacks[key] = spec
+        if not attacks:
+            raise ValueError('攻撃が必要です')
+        return attacks
+
+    def _resolve_charged(self, data: BattleConfig) -> BattleConfig:
+        data = dict(data)
+        phases = dict(data['phases_ms'])
+        if phases['charge'] != 'remaining_hold':
+            raise ValueError('chargedのchargeはremaining_holdで指定してください')
+        hold = positive(self.settings['charge_input']['hold_ms'], 'hold_ms')
+        prepare = positive(phases['prepare'], 'charged.prepare')
+        if hold <= prepare:
+            raise ValueError('hold_msはchargedの構え時間より長くしてください')
+        phases['charge'] = hold - prepare
+        data['phases_ms'] = phases
+        return data
+
+    @staticmethod
+    def validate_enemy_profile(profile: dict, attacks: dict[str, BattleAttack]) -> None:
+        if profile['behavior'] not in ('approach_and_attack', 'bait_and_punish'):
+            raise ValueError('未知の敵behaviorです')
+        if not profile['attack_sequence'] or any(k not in attacks for k in profile['attack_sequence']):
+            raise ValueError('attack_sequenceには定義済みの技が必要です')
+        for key in ('observe_ms', 'move_ms', 'wait_ms', 'approach_steps'):
+            positive(profile[key], key)
+        if 'feint' in profile:
+            feint = profile['feint']
+            if not isinstance(feint, dict):
+                raise ValueError('feintにはprobabilityとrecovery_msが必要です')
+            probability = feint['probability']
+            if type(probability) not in (int, float) or not isfinite(probability) or not 0 <= probability <= 1:
+                raise ValueError('feint.probabilityは0〜1の有限の数値にしてください')
+            positive(feint['recovery_ms'], 'feint.recovery_ms')
+        if 'prepare_timing' in profile:
+            timing = profile['prepare_timing']
+            short = positive(timing['short_ms'], 'prepare_timing.short_ms')
+            long = positive(timing['long_ms'], 'prepare_timing.long_ms')
+            probability = timing['long_probability']
+            if long < short:
+                raise ValueError('prepare_timing.long_msはshort_ms以上にしてください')
+            if type(probability) not in (int, float) or not 0 <= probability <= 1:
+                raise ValueError('prepare_timing.long_probabilityは0〜1の数値にしてください')
+        if 'charge_range_ms' in profile:
+            bounds = profile['charge_range_ms']
+            if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
+                raise ValueError('charge_range_msには最短・最長の2値が必要です')
+            minimum, maximum = (positive(value, 'charge_range_ms') for value in bounds)
+            if minimum > maximum:
+                raise ValueError('charge_range_msは最短、最長の順に指定してください')
+
+
 @trace_class(info_methods=('__init__', 'attack', 'move', 'step', 'react', 'press_space'))
 class BattleSession:
     """位置の正本はDungeon。戦闘状態・攻撃サイクルはキャラごとに保持。"""
@@ -201,6 +304,7 @@ class BattleSession:
                  *, scene: BattleScene | None = None, player_growth: dict[str, int] | None = None,
                  player_state: PlayerState | None = None) -> None:
         self.settings = load_settings('combat.yml')['battle'] if settings is None else settings
+        self._actor_factory = BattleActorFactory(self.settings)
         self._enemy_ai = EnemyAI()
         player_settings = load_settings('player.yml')
         self.status_rules = PlayerStatusRules(player_settings['status_rules'])
@@ -233,6 +337,7 @@ class BattleSession:
             self.time_ms = 0.0
             self._finished_elapsed_ms = 0.0
             self.defeated_positions = {}
+            self._pending_guild_drops = []
             self.evade_count = 0
             self.last_evade_at: float | None = None
             self.last_evade_direction = self.player.direction
@@ -274,72 +379,7 @@ class BattleSession:
             raise ValueError(f'combat.yml: battleの設定が不足または不正です: {error}') from error
 
     def _create_actor(self, number: int, spawn: BattleSpawn) -> BattleActor:
-        profile = spawn.profile
-        hp = positive(profile['hp'], 'hp')
-        attack_power = positive(profile['attack_power'], 'attack_power', True)
-        reduction = positive(profile['damage_reduction_percent'], 'damage_reduction_percent', True)
-        if reduction > 100:
-            raise ValueError('damage_reduction_percentは100以下にしてください')
-        direction = spawn.direction
-        if direction not in DIRECTIONS:
-            raise ValueError('向きは上下左右の単位ベクトルが必要です')
-        recovery_ms = None
-        if number != 0 and 'recovery_ms' in profile:
-            recovery_ms = positive(profile['recovery_ms'], 'recovery_ms')
-        track_prepare = profile.get('prepare_tracks_target', False) if number != 0 else False
-        if type(track_prepare) is not bool:
-            raise ValueError('prepare_tracks_targetは真偽値にしてください')
-        attacks = {}
-        for key, data in profile['attacks'].items():
-            if number == 0 and key == 'charged':
-                data = dict(data)
-                phases = dict(data['phases_ms'])
-                if phases['charge'] != 'remaining_hold':
-                    raise ValueError('chargedのchargeはremaining_holdで指定してください')
-                hold = positive(self.settings['charge_input']['hold_ms'], 'hold_ms')
-                prepare = positive(phases['prepare'], 'charged.prepare')
-                if hold <= prepare:
-                    raise ValueError('hold_msはchargedの構え時間より長くしてください')
-                phases['charge'] = hold - prepare
-                data['phases_ms'] = phases
-            spec = BattleAttack.from_dict(data)
-            if recovery_ms is not None:
-                spec = replace(spec, phases_ms=(*spec.phases_ms[:3], recovery_ms))
-            if track_prepare and 0 not in spec.tracking_phases:
-                spec = replace(spec, tracking_phases=(0, *spec.tracking_phases))
-            attacks[key] = spec
-        if not attacks:
-            raise ValueError('攻撃が必要です')
-        if number == 0:
-            if not {'weak', 'charged'} <= attacks.keys():
-                raise ValueError('Playerにはweakとchargedが必要です')
-        else:
-            if profile['behavior'] not in ('approach_and_attack', 'bait_and_punish'):
-                raise ValueError('未知の敵behaviorです')
-            if not profile['attack_sequence'] or any(k not in attacks for k in profile['attack_sequence']):
-                raise ValueError('attack_sequenceには定義済みの技が必要です')
-            for key in ('observe_ms', 'move_ms', 'wait_ms', 'approach_steps'):
-                positive(profile[key], key)
-            cancel = profile.get('prepare_cancel_probability', 0)
-            if type(cancel) not in (int, float) or not 0 <= cancel <= 1:
-                raise ValueError('prepare_cancel_probabilityは0〜1の数値にしてください')
-            if 'prepare_timing' in profile:
-                timing = profile['prepare_timing']
-                short = positive(timing['short_ms'], 'prepare_timing.short_ms')
-                long = positive(timing['long_ms'], 'prepare_timing.long_ms')
-                probability = timing['long_probability']
-                if long < short:
-                    raise ValueError('prepare_timing.long_msはshort_ms以上にしてください')
-                if type(probability) not in (int, float) or not 0 <= probability <= 1:
-                    raise ValueError('prepare_timing.long_probabilityは0〜1の数値にしてください')
-            if 'charge_range_ms' in profile:
-                bounds = profile['charge_range_ms']
-                if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
-                    raise ValueError('charge_range_msには最短・最長の2値が必要です')
-                minimum, maximum = (positive(value, 'charge_range_ms') for value in bounds)
-                if minimum > maximum:
-                    raise ValueError('charge_range_msは最短、最長の順に指定してください')
-        return BattleActor(number, spawn.entity, profile['name'], PlayerState(hp, hp, attack_power, reduction), direction, attacks, profile)
+        return self._actor_factory.create(number, spawn)
 
     @property
     def actors(self) -> list[BattleActor]:
@@ -434,33 +474,16 @@ class BattleSession:
         if self._backstep_at is not None:
             return False
         if tap is not None and 0 <= now - tap.input_ms <= self._double_tap_ms:
-            if not self._backstep_released:
-                return False
-            if self.player.hp <= 0 or self.position(self.player) != tap.origin or not self._can_backstep(tap):
-                self._backstep_tap = None
-                return False
-            self._backstep_at = max(self.visual_time_ms, self.player.ready_at)
-            if tap.evade_at is not None:
-                self._backstep_at = max(self._backstep_at, tap.evade_at + self.evade_peak_delay_ms)
-            return True
+            return self._schedule_backstep(tap)
         self._backstep_tap = None
         if not self.can_act(self.player):
             return False
         if any(self._threatens_player(enemy) for enemy in self.enemies):
-            self._dash_tap = None
-            self._dash_weak_at = None
-            previous_evade, previous_counters = self.last_evade_at, self.counter_count
-            reacted = self.react()
-            if reacted and (self.last_evade_at != previous_evade or self.counter_count != previous_counters):
-                evade_at = self.last_evade_at if self.counter_count == previous_counters else None
-                self._backstep_tap = SpaceTap(now, self.position(self.player), self.player.direction, evade_at)
-                self._backstep_released = False
-            return reacted
+            return self._react_to_threat(now)
         tap = self._dash_tap
         if tap is not None and self._dash_weak_at is not None and 0 <= now - tap.input_ms <= self._double_tap_ms:
             if self._dash_attack(tap):
-                self._dash_tap = None
-                self._dash_weak_at = None
+                self._clear_dash_input()
                 return True
             return False
         if self._dash_weak_at is not None:
@@ -470,6 +493,34 @@ class BattleSession:
             self._dash_tap = SpaceTap(now, self.position(self.player), self.player.direction, None)
             self._dash_first_at = self.time_ms
         return started
+
+    def _schedule_backstep(self, tap: SpaceTap) -> bool:
+        """反応直後の2回目のSpaceで、バックステップの実行時刻を予約する。"""
+        if not self._backstep_released:
+            return False
+        if self.player.hp <= 0 or self.position(self.player) != tap.origin or not self._can_backstep(tap):
+            self._backstep_tap = None
+            return False
+        self._backstep_at = max(self.visual_time_ms, self.player.ready_at)
+        if tap.evade_at is not None:
+            self._backstep_at = max(self._backstep_at, tap.evade_at + self.evade_peak_delay_ms)
+        return True
+
+    def _react_to_threat(self, now: float) -> bool:
+        """狙われている間のSpaceを反応として処理し、成立時は後退入力待ちを記録する。"""
+        self._clear_dash_input()
+        previous_evade, previous_counters = self.last_evade_at, self.counter_count
+        reacted = self.react()
+        if reacted and (self.last_evade_at != previous_evade or self.counter_count != previous_counters):
+            evade_at = self.last_evade_at if self.counter_count == previous_counters else None
+            self._backstep_tap = SpaceTap(now, self.position(self.player), self.player.direction, evade_at)
+            self._backstep_released = False
+        return reacted
+
+    def _clear_dash_input(self) -> None:
+        """ダッシュ攻撃の入力待ち（1回目のタップと弱攻撃予約）を破棄する。"""
+        self._dash_tap = None
+        self._dash_weak_at = None
 
     def _dash_attack(self, tap: SpaceTap) -> bool:
         player = self.player
@@ -525,13 +576,13 @@ class BattleSession:
             if not self.attack(self.player, 'weak'):
                 return False
             self._interrupt_attack(self.player)
-            action.started_ms = self.time_ms + self.retreat_ms - sum(action.spec.phases_ms[:2])
+            action.started_ms = self.time_ms + self.retreat_ms - action.windup_ms
             action.reaction = 'retaliate'
             self.notify('攻撃をかわされた！ 敵が反撃する')
         elif phase == 1:
             action.reaction = 'evade'
             action.charge_elapsed_ms = self.time_ms - action.started_ms - action.spec.phases_ms[0]
-            action.started_ms = self.time_ms - sum(action.spec.phases_ms[:2])
+            action.started_ms = self.time_ms - action.windup_ms
             self._record_enemy_lunge(enemy)
             self._begin_evade()
             self.notify('回避開始')
@@ -604,8 +655,7 @@ class BattleSession:
             return False
         if not self.attack(self.player, 'charged'):
             return False
-        self._dash_tap = None
-        self._dash_weak_at = None
+        self._clear_dash_input()
         self.held_attack_cycle = self.player.cycle
         return True
 
@@ -653,8 +703,7 @@ class BattleSession:
         self.held_attack_cycle = None
         self._backstep_tap = None
         self._backstep_at = None
-        self._dash_tap = None
-        self._dash_weak_at = None
+        self._clear_dash_input()
 
     def attack_cells(self, actor: BattleActor, spec: BattleAttack | None = None) -> list[GridPoint]:
         """壁までの床を返す。敵の攻撃は味方の手前まで届く。"""
@@ -794,8 +843,7 @@ class BattleSession:
     def _finish_dash_weak(self) -> None:
         if self._dash_weak_at is None or self.time_ms < self._dash_weak_at - 1e-7:
             return
-        self._dash_tap = None
-        self._dash_weak_at = None
+        self._clear_dash_input()
         if self.attack(self.player, 'weak'):
             self.notify('弱攻撃')
 
@@ -856,17 +904,23 @@ class BattleSession:
                 enemy.direction = point_towards(self.position(enemy), self.position(self.player), enemy.direction)
 
     def _resolve_enemy_prepares(self) -> None:
-        """溜めへの切り替えで一度だけ、構えを解くか判定する。"""
+        """構え終了時に一度抽選し、フェイントなら指定時間の残心へ入る。"""
         for enemy in self.enemies:
             action = enemy.action
             if (enemy.hp <= 0 or action is None or action.reaction is not None
                     or action.prepare_resolved or self.phase(enemy) != 1):
                 continue
             action.prepare_resolved = True
-            probability = enemy.profile.get('prepare_cancel_probability', 0)
+            feint = enemy.profile.get('feint')
+            probability = feint['probability'] if feint is not None else 0
             if probability and self._enemy_ai.should_cancel_prepare(probability):
-                enemy.action = None
-                enemy.think_at = self.time_ms + enemy.profile['observe_ms']
+                # 実際の斬撃を挟まず、既存の残心フェーズへ直接入る。
+                phases = (*action.spec.phases_ms[:3], feint['recovery_ms'])
+                action.spec = replace(action.spec, phases_ms=phases)
+                action.started_ms = self.time_ms - sum(phases[:3])
+                action.reaction = 'feint'
+                action.sound_played = True
+                self.notify(f'{enemy.name}がフェイントから残心へ入った')
 
     def _enemy_decisions(self) -> None:
         """同時刻の判断は開始時の占有を参照し、移動先をID順に予約する。"""
@@ -913,6 +967,13 @@ class BattleSession:
 
     def _resolve_hits(self) -> None:
         """開始状態から候補を集める。同時命中は反映順に依存させない。"""
+        candidates = self._collect_hit_candidates()
+        results = self._build_hit_results(candidates)
+        self._resolve_hit_priority(results)
+        self._apply_hits(results)
+
+    def _collect_hit_candidates(self) -> list[tuple[BattleActor, BattleActor]]:
+        """命中可能な（攻撃者, 対象）を集める。回避成立はここで記録する。"""
         candidates = []
         for actor in self.actors:
             if (actor.hp <= 0 or self.phase(actor) != 2 or actor.action.suppressed
@@ -933,6 +994,10 @@ class BattleSession:
                         self.notify(f'回避成功！ {actor.actor_id}番の攻撃をかわした')
                         continue
                     candidates.append((actor, other))
+        return candidates
+
+    def _build_hit_results(self, candidates: list[tuple[BattleActor, BattleActor]]) -> list[HitResult]:
+        """候補を命中判定（主人公のみ乱数）とダメージ計算で確定結果にする。"""
         results: list[HitResult] = []
         for actor, other in candidates:
             if actor is self.player and self.phase(other) == 3:
@@ -947,8 +1012,7 @@ class BattleSession:
             spec = actor.action.spec
             damage = self.damage_calculator.calculate(actor, other, spec, side=side, recovery=recovery)
             results.append((actor, other, damage, side, recovery, False))
-        self._resolve_hit_priority(results)
-        self._apply_hits(results)
+        return results
 
     def _enemy_recovery_evade(self, enemy: BattleActor) -> None:
         """残心中に届いた主人公の攻撃をかわす。"""
@@ -980,38 +1044,66 @@ class BattleSession:
         action.interrupted = True
         if actor is self.player and self.held_attack_cycle == action.cycle:
             self.held_attack_cycle = None
-        action.started_ms = self.time_ms - sum(action.spec.phases_ms[:3])
+        action.started_ms = self.time_ms - action.strike_end_ms
 
     def _apply_hits(self, results: list[HitResult]) -> None:
-        for actor, other, damage, side, recovery, counter in results:
-            if actor.action is not None:
-                actor.action.hit_ids.add(other.actor_id)
-            self._sound_events.append('counter' if counter else 'hit')
-            other.state.take_damage(damage)
-            other.last_hit_at = self.time_ms
-            other.last_hit_direction = actor.direction
-            self.events.append({'at': self.time_ms, 'attacker': actor.actor_id,
-                                'target': other.actor_id, 'damage': damage,
-                                'side': side, 'recovery': recovery, 'counter': counter})
-            if actor is self.player:
-                self.side_count += int(side)
-            elif recovery:
-                self.enemy_punishes += 1
-            if counter:
-                self.counter_count += 1
-                self._interrupt_attack(other)
-                if actor is self.player and actor.action is None:
-                    spec = actor.attacks['weak']
-                    visual = BattleAction(spec, self.time_ms - sum(spec.phases_ms[:2]), actor.cycle)
-                    self.counter_motion = visual, actor.direction
-            label = 'カウンター成功・攻撃中断！ ' if counter else ''
-            label += ('側面・' if side else '') + ('残心に反撃' if recovery else '命中')
-            self.notify(f'{actor.name} → {other.name}：{label} {damage}ダメージ')
+        for hit in results:
+            self._apply_hit(*hit)
+        self._register_defeats()
+
+    def _apply_hit(self, actor: BattleActor, other: BattleActor, damage: int,
+                   side: bool, recovery: bool, counter: bool) -> None:
+        """1件の命中を反映し、音・イベント・集計・カウンター演出・通知を行う。"""
+        if actor.action is not None:
+            actor.action.hit_ids.add(other.actor_id)
+        self._sound_events.append('counter' if counter else 'hit')
+        other.state.take_damage(damage)
+        other.last_hit_at = self.time_ms
+        other.last_hit_direction = actor.direction
+        self.events.append({'at': self.time_ms, 'attacker': actor.actor_id,
+                            'target': other.actor_id, 'damage': damage,
+                            'side': side, 'recovery': recovery, 'counter': counter})
+        if actor is self.player:
+            self.side_count += int(side)
+        elif recovery:
+            self.enemy_punishes += 1
+        if counter:
+            self.counter_count += 1
+            self._interrupt_attack(other)
+            if actor is self.player and actor.action is None:
+                spec = actor.attacks['weak']
+                visual = BattleAction(spec, self.time_ms - sum(spec.phases_ms[:2]), actor.cycle)
+                self.counter_motion = visual, actor.direction
+        label = 'カウンター成功・攻撃中断！ ' if counter else ''
+        label += ('側面・' if side else '') + ('残心に反撃' if recovery else '命中')
+        self.notify(f'{actor.name} → {other.name}：{label} {damage}ダメージ')
+
+    def _register_defeats(self) -> None:
+        """倒れた敵の位置を記録し、盤面から取り除く。"""
         for enemy in self.enemies:
             if enemy.hp <= 0 and enemy.actor_id not in self.defeated_positions:
                 self._sound_events.append('defeat')
                 self.defeated_positions[enemy.actor_id] = self.position(enemy)
                 self.world.remove_actor(enemy.entity)
+                if self.engagement_radius is not None and (proof := enemy.profile.get('guild_proof_item')):
+                    self._pending_guild_drops.append((self.defeated_positions[enemy.actor_id], proof))
+        self._place_guild_drops()
+
+    def _place_guild_drops(self) -> None:
+        """敵の位置か近くの空き床へ証を置き、空きがない場合は保留する。"""
+        pending, self._pending_guild_drops = self._pending_guild_drops, []
+        for position, proof in pending:
+            items = self.world.items
+            if items[position[1]][position[0]] is None:
+                available = [position]
+            else:
+                cells = self.world.reachable_from(position)
+                available = sorted((p for p in cells if items[p[1]][p[0]] is None),
+                                   key=lambda p: (abs(p[0] - position[0]) + abs(p[1] - position[1]), p))
+            if available:
+                self.world.place(Item(proof), *available[0])
+            else:
+                self._pending_guild_drops.append((position, proof))
 
     def _record_enemy_lunge(self, enemy: BattleActor) -> None:
         """射程内の主人公までの距離を斬撃開始時に記録する。"""
@@ -1029,28 +1121,34 @@ class BattleSession:
         if self._dash_weak_at is not None and self._dash_weak_at > self.time_ms + 1e-7:
             times.append(self._dash_weak_at)
         for actor in self.actors:
-            if actor.hp <= 0:
-                continue
-            if actor.move_to is not None:
-                times.extend(when for when in (actor.move_midpoint_at, actor.ready_at)
-                             if when > self.time_ms + 1e-7)
-            if actor.action:
-                sound_at = actor.action.active_at - self._attack_sound_lead_ms
-                if not actor.action.sound_played and sound_at > self.time_ms + 1e-7:
-                    times.append(sound_at)
-                if actor.action.impact_at > self.time_ms + 1e-7:
-                    times.append(actor.action.impact_at)
-                end = actor.action.started_ms
-                for duration in actor.action.spec.phases_ms:
-                    end += duration
-                    if end > self.time_ms + 1e-7:
-                        times.append(end)
-                        break
-            elif actor is not self.player:
-                when = max(actor.think_at, actor.ready_at)
-                if when > self.time_ms + 1e-7:
-                    times.append(when)
+            if actor.hp > 0:
+                times.extend(self._actor_event_times(actor))
         return min(times)
+
+    def _actor_event_times(self, actor: BattleActor) -> list[float]:
+        """生存中の1キャラについて、現在時刻より後の移動・攻撃・思考の節目を返す。"""
+        now = self.time_ms + 1e-7
+        times = []
+        if actor.move_to is not None:
+            times.extend(when for when in (actor.move_midpoint_at, actor.ready_at) if when > now)
+        action = actor.action
+        if action:
+            sound_at = action.active_at - self._attack_sound_lead_ms
+            if not action.sound_played and sound_at > now:
+                times.append(sound_at)
+            if action.impact_at > now:
+                times.append(action.impact_at)
+            end = action.started_ms
+            for duration in action.spec.phases_ms:
+                end += duration
+                if end > now:
+                    times.append(end)
+                    break
+        elif actor is not self.player:
+            when = max(actor.think_at, actor.ready_at)
+            if when > now:
+                times.append(when)
+        return times
 
     def take_sound_events(self) -> list[str]:
         events, self._sound_events = self._sound_events, []
@@ -1059,6 +1157,8 @@ class BattleSession:
     def step(self, delta_ms: float) -> None:
         if not isinstance(delta_ms, (int, float)) or not isfinite(delta_ms) or delta_ms < 0:
             raise ValueError('経過時間は有限の0以上の数値が必要です')
+        if self._pending_guild_drops:
+            self._place_guild_drops()
         target = self.time_ms + delta_ms
         while not self.finished:
             self._advance_enemy_moves()

@@ -26,6 +26,8 @@ class ItemEvent:
         if self.player.inventory.get(item_id, 0) <= 0:
             raise ValueError(f'所持していないアイテム: {item_id}')
         event = item['event']
+        if event is None:
+            return 'このアイテムは使用できません'
         if event not in self.events:
             raise ValueError(f'未知のアイテムイベント: {event}')
         if not self.events[event](item):

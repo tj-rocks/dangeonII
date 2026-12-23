@@ -14,7 +14,6 @@ MUSIC_ROOT = Path(__file__).resolve().parents[1] / 'assets' / 'music'
 class Music:
     def __init__(self) -> None:
         settings = load_settings('music.yml')
-        self._tracks = settings['bgm']
         self._sound_files = settings['sound']
         self._current_track: str | None = None
         self._sounds: dict[str, pygame.mixer.Sound] = {}
@@ -23,9 +22,8 @@ class Music:
             for filename in set(self._sound_files.values()):
                 self._load_sound(filename)
 
-    def bgm(self, map_id: str | None) -> None:
-        """マップの曲をループし、曲の指定がない場所では停止する。"""
-        track = self._tracks.get(map_id)
+    def bgm(self, track: str | None) -> None:
+        """指定された曲をループし、曲の指定がなければ停止する。"""
         if track == self._current_track:
             return
         if not pygame.mixer.get_init():

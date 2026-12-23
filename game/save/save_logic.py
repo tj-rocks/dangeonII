@@ -50,10 +50,14 @@ class SaveData:
         if equipment is None:
             state = data.get('player_state')
             equipment = state.get('equipment') if isinstance(state, dict) else None
+        self._check_equipment(equipment)
+        return equipment
+
+    def _check_equipment(self, equipment):
+        """新旧セーブの装備情報を同じ条件で検証する。"""
         if equipment is not None and (not isinstance(equipment, dict) or set(equipment) != {'weapon', 'shield'}
                 or any(value is not None and (not isinstance(value, str) or not value) for value in equipment.values())):
             raise ValueError(f'{self.path}: 装備データが不正です')
-        return equipment
 
     def save_equipment(self, player):
         data = self.load()
@@ -82,9 +86,7 @@ class SaveData:
         inventory = state.get('inventory', {})
         collected = state.get('collected_items', [])
         equipment = state.get('equipment')
-        if equipment is not None and (not isinstance(equipment, dict) or set(equipment) != {'weapon', 'shield'}
-                or any(value is not None and (not isinstance(value, str) or not value) for value in equipment.values())):
-            raise ValueError(f'{self.path}: 装備データが不正です')
+        self._check_equipment(equipment)
         if (not isinstance(inventory, dict) or any(not isinstance(key, str) or not key
                 or type(value) is not int or value < 1 for key, value in inventory.items())
                 or not isinstance(collected, list) or any(not isinstance(key, str) or not key for key in collected)):
@@ -96,6 +98,7 @@ class SaveData:
         data['player_state'] = {**data.get('player_state', {}), 'hp': player.hp, 'gold': player.gold,
                                 'map': map_id, 'position': list(position),
                                 'inventory': dict(player.inventory),
+                                'active_quest': player.active_quest,
                                 'equipment': {'weapon': player.weapon_id, 'shield': player.shield_id},
                                 'collected_items': sorted(player.collected_items)}
         self._save(data)
@@ -108,7 +111,7 @@ class SaveData:
         if (not isinstance(character, dict)
                 or 'face' not in character or not ({'body', 'equipment'} & character.keys())
                 or not character.keys()
-                <= {"body", "equipment", "head", "face_base", "face", "hair", "beard", "armor", "outline", "armor_color", "shoulder"}
+                <= {"body", "equipment", "head", "face_base", "face", "hair", "beard", "armor", "outline", "armor_color", "shoulder", "gender"}
                 or not ({"head", "hair"} & character.keys())
                 or any((not isinstance(value, str) or not value) and not (key == 'shoulder' and value is None)
                        for key, value in character.items())):

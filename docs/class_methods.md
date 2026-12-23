@@ -1,5 +1,7 @@
 # クラス・メソッドの役割
 
+起動・探索・戦闘の主な呼び出しの流れは [基礎システムのシーケンス図](sequence_overview.md) を参照。
+
 現在の実装を読むための案内です。クラスやメソッドを追加・変更した際は、この一覧も更新します。
 `_`で始まるメソッドは内部処理、`@property`はメソッド呼び出しではなく属性として読み出す値です。
 データクラスが自動生成する初期化・比較などのメソッドは省略しています。
@@ -449,7 +451,7 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 - `game/system/gameplay/enemy/ai.py`の`choose_enemy_action`は戦闘状態を参照し、待機・移動方向・使用する技を選ぶ。探索時は`_dungeon_approach`で壁・段差・他のキャラクターを避け、主人公までの最短経路の一歩を選ぶ。`ally_blocks_player`は手前の味方を検出し、`point_towards`は向く方向を選ぶ。
 - `game/system/gameplay/dungeon/spawn.py`の`spawn_floor`は各ジェネレーターの予約条件を受け、生成済みの床へ主人公・敵・アイテムを置く。各`populate`が現在の初期配置順と条件を渡す。`enemy_spawn_range`は敵の最小・最大配置距離を返す。`_nearby_flat_cells`は同じ高さの床を歩いた距離がその範囲に入るマスを探し、敵の初期配置と増援に使う。
 - `BattleSession._create_actor`は `recovery_ms` がある敵の全技にその残心時間を適用する。
-- `_create_actor`は `prepare_tracks_target` を技の構え中の追従に反映する。`_track_attacks` は指定された段階に向きだけを変える。`_resolve_enemy_prepares` は溜めに切り替わる時に `EnemyAI.should_cancel_prepare` を一度呼び、キャンセルした敵を次の観察まで待機させる。
+- `_create_actor`は `prepare_tracks_target` を技の構え中の追従に反映し、任意の`feint`設定の確率・残心時間を検証する。`_track_attacks` は指定された段階に向きだけを変える。`_resolve_enemy_prepares` は構え終了時に `EnemyAI.should_cancel_prepare` を一度呼び、フェイントなら同じBattleActionを斬撃なしで既存の残心フェーズへ進める。残心の長さは`enemies.yml`の`feint.recovery_ms`、確率は`feint.probability`。元の技の残心設定は変更せず、その動作だけのspecを置き換える。攻撃音は出さない。
 - `BattleSession.attack`は `prepare_timing` がある敵の攻撃開始時に `EnemyAI.choose_prepare_ms` で構えの長さを選ぶ。敵の個体設定に `charge_range_ms` があるとき、`EnemyAI.choose_charge_ms`から範囲内の一様乱数を受け取り、その攻撃サイクルの溜め時間に設定する。
 - `resolve_enemies`は敵共通・種族・個体の順で設定を上書きする。通常起動の初期配置と増援は個体ID付きの`Enemy`を用い、`spawn_floor`は敵オブジェクトと従来の名前指定を受け取る。`Exploration._enemy_spawn`は個体の設定を戦闘プロファイルに重ねて初期戦闘と増援に渡す。
 - `enemy_spawn_limit`は`game/value/enemies.yml`の基準数と階層の深さから同時生存上限を返す。通常起動の初期配置と`Exploration._try_respawn`が共用する。`reinforcement_cell`が主人公の近くの空き平床を選び、`BattleSession.spawn_enemy`が主人公の状態と戦闘時刻を引き継いで敵を追加する。`Exploration._despawn_distant_enemies`は遠く離れた敵を`BattleSession.despawn_enemy`経由で盤面と戦闘から外す。`_try_respawn`は通常の増援時刻と最後の撃破後のクールタイムが両方空いてから配置する。
@@ -465,7 +467,7 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 - `OneHandedSwordAction.draw`は斬撃と残心の合成画像全体を足元を支点に回す。`player.yml`の`attack.strike.tilt_degrees`で向きごとの角度を指定する。溜めは全方向で構えと同じ分割パーツ・肩・手元を使い、`_weapon_pose`が`charge_arm_offset_degrees`を構えの腕角度に加える。溜めの剣角度は`charge_angle_degrees`を選び、構えの値と独立して保存する。斬撃は弱・強で同じ腕と剣のポーズを使い、調整ツールのStrikeは共通設定を編集する。強攻撃だけ`SlashEffect.draw`で剣跡を描く。
 - 歩行中は`BattlePlayerSprite.draw`が歩行コマを描き、`WeaponAction.draw_walk`へ手持ち武器の描画を渡す。`OneHandedSwordAction._load_walk_grips`はコマごとの手元に上下動と左右反転を反映する。剣の角度は`walk.mirror_angle_folders`に含まれる背面素材でさらに反転し、`_draw_sword`は歩行と攻撃で共通の剣を描く。
 - `OneHandedSwordAction._swing_angle`は`animate_swing`が有効なとき、踏み込み後の進行度に合わせて溜め・斬撃・残心の角度を補間する。`_weapon_pose`は腕を肩から回して、剣も回転後の手元に合わせる。`renderer.yml`の`slash_effect.enabled`が有効なら、踏み込み後の経過時間と手元を`SlashEffect.draw`に渡す。剣跡の色・寸法・表示時間は同じ設定で調整する。
-- `tool.sword_tuner.run_sword_tuner`は`python -m tool.sword_tuner`で武器の調整画面を開く。`SwordTuner.handle_event`は向き・所作・技・持ち手・剣の重なり順とスライダーを操作し、`draw`は`OneHandedSwordAction`と`PlayerSprites`で現在値を描く。`_save_values`は編集した設定値だけを`renderer.yml`へ反映する。
+- `tool.sword_tuner.run_sword_tuner`は`python -m tool.sword_tuner`で武器の調整画面を開く。`SwordTuner.handle_event`は向き・所作・技・持ち手・剣の重なり順とスライダーを操作し、`draw`は`OneHandedSwordAction`と`PlayerSprites`で現在値を描く。`_save_values`は編集した設定値だけをYAMLへ反映する。省略時はrenderer.ymlの片手剣設定が対象、prefix=()ではshields.ymlなどのルートから指定する。コメント保持・保存前の外部変更検出・一時ファイルからの置換を共通で扱う。
 - `battle_sprite_assets`は戦闘試遊と武器調整画面で共通の装備設定を読み、髪・胴体と攻撃時の上半身を選ぶ。
 - `SwordTuner._controls`は選択方向の`direction_tuning`を表示する。`_slider_values`と`_set_slider`は連動時に全方向へ同じ変更量を適用し、個別時は選択方向だけを更新する。`OneHandedSwordAction`は方向別に剣の長さと剣・腕の角度を選び、剣の画像を長さごとに共有する。
 - 片手剣は`player.yml`の`attack.prepare`・`attack.charge`・`attack.recovery`の各`crouch_pixels`で腰と手元の高さを調整する。斬撃開始時は元の高さに戻る。溜め・斬撃・残心には5コマ目を使う。
@@ -486,7 +488,7 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 `__init__`はrenderer.ymlのplayer_spriteを検証し、合成した画像と遮蔽シルエットを保持する。
 `face_move`はマップベクトル(dx,dy)を画面ベクトル(dx-dy,dx+dy)へ投影して方向を選ぶ。
 `rect`は足元座標から画像の配置矩形を返す。
-`MoveAnimation.direction`は最後の移動ベクトルを返す。
+`MoveAnimation.direction` は最後の移動または向き変更のベクトルを返す。`face` は障害物で移動できなかった際に位置を変えず向きだけ更新し、通常移動は `start` が移動方向へ更新する。戦闘中は `BattleSession.move` が移動不能な場合も行動可能なら方向を更新する。
 
 `MoveAnimation.terrain_height` は平床同士の半マス段差を移動時間に沿って補間し、階段への出入りでは従来どおり階段面の高さを返す。`DungeonRenderer.draw` はその高さを主人公とカメラに使うため、論理座標を変えず画面の高さも滑らかに動く。
 
@@ -509,6 +511,8 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 `PlayerSprites.__init__`は`renderer.yml`からコマ数、原寸、足元基準、方向割り当て、表示寸法を読み、`player.yml`から歩行・待機の呼吸設定を読み、画像と遮蔽用シルエットを事前生成する。
 
 `PlayerSprites._compose_layered_frame`は前後の歩行で胴体の1コマ目を共有する。歩行用の合成では`player.yml`の`walk.breathing.offsets_y`に従い、胴体・腕・頭・目・髪を同じ量だけ上下させる。左右の脚は各コマの原画位置で、`draw_order_by_folder`に従って重ねる。戦闘時も共通の上半身と歩行用の腕を使い、斬撃と残心には攻撃用の脚を組み合わせる。
+
+`draw_order_by_folder` は前向き・後ろ向きとも右腕・体・左腕の順で、男性・女性とも共通で使う。腕の素材は男女とも同じ左右のフォルダに配置する。
 
 通常起動と`main.py --preview-walk`は同じ`player_sprite.parts`を使う。歩行コマ間隔は`player.yml`の`walk.breathing.frame_duration_ms`、通常・試遊とも移動時間は`walk.duration_ms`を使用し、SPEEDの補正を適用する。`PlayerSprites._compose_layered_frame`は`game/assets/characters/man/<パーツ>/<front|back>/`から、設定のパーツ名とコマ番号に対応するPNGを読み、描画順に重ねる。歩行時の左右反転は`walk_flip_sources`で指定し、下操作（画面SW）はSE、上操作（画面NE）はSWを反転する。待機時は各方向の歩行1コマ目と、`PlayerSprites._squash_upper_half`で下半分を固定したまま上半分を縮めたコマを交互に表示する。縮める原寸ピクセル数は`player.yml`の`idle.breathing.squash_pixels`で指定し、遮蔽用シルエットは各コマに合わせる。`PlayerSprites.update`が移動中に設定された歩行コマを切り替える。
 `face_move`は従来どおり整数マップベクトルを画面方向へ変換する。
@@ -564,18 +568,29 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 
 - 通常起動の `game.main.main` は `start_map` の固定マップを読み込み、入口マスへの歩行補間の完了時に `_generate_dungeon` を呼ぶ。ダンジョンの盤面・探索・入力・描画を切り替え、配置完了後に保存する。`DungeonRenderer._draw_village_portal` は入口の仮オブジェクトを地形と同じ奥行き順で描く。
 - `game.main._load_fixed_area` は固定マップと移動先の一覧を読み込み、入口IDを指定された場合は到着側の帰還座標を主人公の開始座標に使う。メインループは歩行補間完了時に固定マップ間の移動かダンジョン生成を実行する。
+- `game/system/gameplay/dungeon/portal.py` の `PortalTravel` は実行中の直前の移動元マップと入口を保持し、直前のマップへの帰還位置と生成ダンジョンの出口を返す。ロード後はマップYAMLの移動先入口を使う。
 - `VillageEditor._apply_candidate` はリサイズ・建物・Portal・範囲編集の候補を検証し、変更が成立した場合に編集データと Undo 履歴を更新する。
 - `VillageEditor._portal_destinations` は同じフォルダの固定マップと村の生成ダンジョンを一覧に出す。`_place_portal` は選択した行き先をクリックした床に配置し、入口と同じマスを帰還地点として記録する。メインループは往路の入口を覚え、直前の固定マップへ戻るときにそのマスへ配置する。
 - `DungeonRenderer._paint_wall_post` は `wall_corner_post.texture` の画像を柱本体へ縦に投影する。同じ処理を壁の角と別マス間の直角の継ぎ目で共用する。
+- `DungeonRenderer._draw_wall_cap_texture` は壁の上面・角と柱頭へ壁上段の素材を暗くして切り抜く。固定マップでは隣の壁素材を使い、柱の素材が指定されている場合は柱頭にその素材を使う。明るさは `renderer.yml` の `wall_cap_brightness` で調整し、素材がない場合は元の天面色を使う。
 - `VillageEditor._select_texture` は Pillar の選択をマップ全体の `pillar_texture` に記録する。`build_fixed_map` が盤面に渡し、`DungeonRenderer.draw` は角柱と壁の継ぎ目の柱にその画像を使う。
 - `VillageEditor._resize_map` は地形・標高・テクスチャの配列を同じサイズに変更し、配置が新しい範囲に収まることを検証する。`_extend_enclosed_map` は拡張時に閉じた外周の壁を新しい端へ移す。`_update_grid` はリサイズと Undo のあとに描画と入力のグリッドを更新する。
-- `build_fixed_map` は建物の画像、範囲、玄関の表示位置を読み、`Dungeon.place_building` が範囲を登録する。建物範囲そのものは通行を塞がない。`DungeonRenderer._building_pose` は外観画像を玄関の位置に合わせ、`draw` が奥行き順で描画する。`DungeonRenderer._draw_building` は建物と床の描画順を固定し、主人公が占有範囲の南・東辺より手前にいる場合は重なる主人公の画素を保持する。`VillageEditor.draw` は建物の範囲を枠で示す。
+- `build_fixed_map` は建物の画像、範囲、玄関の表示位置を読み、`Dungeon.place_building` が範囲を登録する。マス合わせされた建築ビルダー素材は PNG の `ground_cells` を反転も反映して通行不可とし、入口と個別の基礎設定を優先する。マス情報がない素材は基礎設定で通行を制御する。`DungeonRenderer._building_pose` は外観画像を玄関の位置に合わせ、`draw` が奥行き順で描画する。`_actor_in_front_of_obstacle` と `_actor_in_front_of_building` は主人公とNPCを共通の処理で判定し、`_draw_building` は手前にいるキャラクターの画素を保持する。`VillageEditor.draw` は建物の範囲を枠で示す。
 - `VillageEditor._native_building_size` は PNG の基礎情報または画像規格から原寸の幅・奥行きを得る。`handle` は Building をクリックした起点から `_place_building` でそのサイズを配置し、`_align_selected_building` は既存の建物を原寸へ合わせる。新しい配置は角度と上下反転を固定し、`build_fixed_map` が範囲・手前の基準マス・平坦な地面を検証する。既存の自由配置データは従来どおり扱う。`_erase_building` は指定マスを占める建物を取り除く。
-- `MapObject` は `assets/texture/exterior` の画像名と1マスの座標を持つ飾り。`build_fixed_map` が `objects` を読んで素材の存在・床の上・重複を検証し、`Dungeon.place_object` が登録する。置いたマスは `_building_blocks` が通行止めとして扱うため、移動・NPC・入口・アイテム・主人公の配置が避ける。`DungeonRenderer._object_pose` は `renderer.yml` の `map_objects`（`default` と画像ごとの `sprites` 上書き）の幅・足元位置でマス中心に合わせて拡縮し、`draw` が建物と同じ描画命令で、建物・地形より常に手前（最上）に描く。`VillageEditor` の Object ブラシは `_place_object`（同じマスは置き換え。`object_flip` の Flip ボタンで左右反転を `flip_x` に保存）と `_erase_object`（右クリック）で `objects` を編集し、`_image_brush` が画像選択を使うブラシを判定する。
-- `VillageEditor._quarter_preview` は固定マップをアルファチャンネルなしの32ビット面に本編と同じズームで描画し、同じ投影座標から選択用の床面を記録する。`_quarter_frame_point` と `_view_point` はクリックをマス座標に戻し、Plan と同じブラシ操作へ渡す。`_draw_quarter_selection` は選択中のマスと標高変更後の輪郭を描く。`_pan_quarter_key` は矢印キーを `_set_quarter_center` で盤面内の視点に変換し、`DungeonRenderer.draw` の `view_center` に渡す。`update_map_pan` は平面とクオータービューの矢印キー長押しを扱う。
+- `MapObject` は `assets/texture/exterior` の画像名、左上座標、矩形サイズを持つ飾り。旧データのサイズ省略時は1×1マス。`build_fixed_map` と `Dungeon.place_object` は全範囲が同じ高さの床で、建物や他のObjectに重ならないことを検証し、`_building_blocks` は全範囲を通行不可として扱う。`DungeonRenderer._object_pose` は `renderer.yml` の `map_objects` と配置サイズから画像を等比拡縮し、範囲の中心に足元を合わせる。`VillageEditor._place_object` は範囲選択と反転設定を保存し、`_erase_object` は範囲内のどこからでも消去する。範囲の切り取りはObject全体を含む必要がある。
+- `VillageEditor._quarter_preview` は編集内容が変わらない間は固定マップの盤面を再利用し、アルファチャンネルなしの32ビット面に本編と同じズームで描画して、同じ投影座標から選択用の床面を記録する。`_quarter_frame_point` と `_view_point` はクリックをマス座標に戻し、Plan と同じブラシ操作へ渡す。`_draw_quarter_selection` は選択中のマスと標高変更後の輪郭を描く。`_pan_quarter_key` は矢印キーを `_set_quarter_center` で盤面内の視点に変換し、`DungeonRenderer.draw` の `view_center` に渡す。`update_map_pan` は平面とクオータービューの矢印キー長押しを扱う。
+- `VillageEditor._draw_editor` は Plan の地形・標高描画をキャッシュし、マップ・表示位置・選択中のブラシ・仮標高・アニメーションが変わったときに再描画する。`_reload_sprites` は素材の更新時にキャッシュを破棄する。
+- `VillageEditor.handle` は範囲選択中もテクスチャの選択とページ切り替えを受け付け、選択範囲を保持する。範囲内への再クリックで選択した素材を適用する。
+- `VillageEditor._quarter_preview` は盤面・カメラ・画面寸法が変わらない間、タイル選択用画像と座標を再利用する。アニメーションの更新時に全マスの選択画像を再作成しない。
+- `VillageEditor.handle` の Wall メニューは `Erase wall` で壁消去を切り替える。`_finish_area` は選択範囲内の壁マスだけを床に戻し、他の地形や配置を維持する。変更は Undo に対応する。
+- `VillageEditor._apply_candidate` は地形の変更で壁ではなくなったマスを `conversation_pass_through` から外してからマップを検証する。壁と会話設定は一緒に Undo できる。
+- 固定マップの `void_boundary_walls` は床と Void の境界に描画専用の囲い壁を立てる。既存マップでは省略時に無効で、`void_wall_texture` に囲い壁の素材を指定できる。`build_fixed_map` は設定を検証し、`DungeonRenderer.wall_faces`・`_wall_profiles` が通常の壁と同じ角、柱、透過を生成する。`MapShadowCache.patches` は囲い壁も影の障害物として扱う。村エディタは Void の `Void walls` で有効・無効を切り替え、Wall の `Set void wall texture` で選択中の素材を記録する。移動判定や既存の内壁マスは変更しない。
+- `DungeonRenderer.draw` はマップ端と Void 境界の囲い壁に `void_wall_texture` を使う。未指定なら配置済みの壁で最も多い素材を使い、素材がない場合は通常の壁色・素材設定を使う。
+- `VillageEditor._apply_all_wall_textures` は Wall パレットで選択した素材をすべての壁マス、囲い壁、柱に設定する。床や壁以外のマスは変更せず、変更全体を Undo できる。
 - `VillageEditor._select_quarter_building` はプレビュー座標を描画時の建物画像に逆変換して、透過部分を除いて選択する。`VillageEditor._adjust_building_rotation` は選択中の建物の `rotation_degrees` を更新し、Quarterを再描画させる。`DungeonRenderer._building_pose` は画像を回転しても玄関の支点が同じマスに合うよう描画矩形を補正する。
 - `VillageEditor._flip_choices` と `_toggle_flip` は地形素材・Void・柱・階段・建物の上下・左右反転を排他的に切り替える。選択中のボタンを再度押すと反転を解除する。Random は配置確定時にマスや配置物ごとに向きを選び、決まった向きを保存する。`_oriented_texture` が素材参照に向きを保存する。建物は `flip_x` と `flip_y` を使い、`DungeonRenderer._building_pose` が装飾を含めて鏡映してから回転する。
 - `VillageEditor._erase_portal` は選択した入口を編集データから外し、Undo用に変更前を保存する。`_load_fixed_area` は帰還先の入口が削除されている場合に開始地点を使う。
+- `VillageEditor._erase_npc` は指定マスのNPC配置だけを削除し、Undoで元に戻せる。NPCツールの Remove NPC または右クリックから使う。
 - `VillageEditor._paint` は建物内の基礎を配置・消去し、`build_fixed_map` は `Dungeon.set_building_foundation` に渡す。通常基礎は歩行不可、歩行可能基礎と階段基礎は歩ける。高さは元の地形からの半マス差で、階段の出入口と補間高さは既存の地形移動ルールを使う。`Dungeon.can_step` は基礎と地形を検証する。建物内のPortalは `Dungeon.open_building_entrance` が外へ到達できるか検証し、`VillageEditor._place_portal` が外観の玄関を合わせる。
 - `VillageEditor._paint_ground` は範囲選択した床・壁・Void を更新する。`_with_side_frames` は複数コマ素材の標高差側面に抽選用の種と設定時の重みを保存し、`side_texture_ref` が段ごとの固定コマを再現する。`DungeonRenderer._draw_riser` は各段にそのコマを描く。Reload sprites は設定を読み直して `_reroll_map_textures` を呼び、選択範囲またはマップ全体の地形・側面・階段の複数コマ素材を再抽選し、まとめて Undo に登録する。柱はマップ全体の再抽選時に更新する。Overlay は対象外。Elevation は `_adjust_area_elevation` が選択中のマウスホイールで床と Void の高さを半マスずつ仮調整し、`_reset_area_elevation` は選択範囲の高さを0に仮設定する。`_finish_area` が範囲内クリックで編集を確定し、範囲外クリックまたは Escape で仮調整を捨てる。Plan は床・Void・階段の標高を `elevation_style.plan_preview` の明暗で表示する。Overlay 選択中は上面の高さを色分けする。`_elevation_readout` は Plan・Quarter 両方でカーソル下の標高、階段の上下端、Overlay の上面を表示する。
 - `VillageEditor._paint_ground` でVoidを指定すると、元のマスの標高を保持したままVoidとテクスチャを設定する。
@@ -590,6 +605,8 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 - `DungeonRenderer._building_pose` は `renderer.yml` の `building_grid` に登録された画像寸法と基礎を使って建物を占有範囲に合わせ、本体と装飾のコマを合成し、向き・配置・コマの組み合わせごとに再利用する。既存の128×128に加えて、256×256・256×512は4×4、512×512は8×8を原寸の基礎とし、Quarterも同じ合成結果を使う。`texture_export._export_sprite` は建物テンプレートのガイドレイヤーをゲーム画像から除外する。
 - `SaveData.load_game_progress` / `save_game_progress` は1以上のゲーム進行を読み書きし、未保存時は `setting.yml` の `initial_game_progress` を使う。`game.main.main` は進行を描画へ渡し、`DungeonRenderer._building_pose` は全建物の本体を進行と同じ番号のコマで表示する。コマ数を超える場合は最終コマを使い、装飾は従来どおり再生する。実行中に進行を変更する際は保存と `renderer.game_progress` の更新を行う。
 - `BuildingPainter.render` は接地する建物ブロックの位置を `building_grid.ground_cells` に記録し、PNG と Aseprite の設定へ引き継ぐ。`load_building_grid` は接地位置を検証する。`ContactShadowCache.patches` と `_make_patches` は接地形状を投影し、外周のぼかした影を地面のマス単位に切り分けてキャッシュする。`DungeonRenderer.draw` は建物と同じ標高の床だけに影を奥行き順で重ね、床上の主人公などの画素を保持する。旧画像は配置範囲を接地形状に使う。`VillageEditor.handle` は Quarter の Shadow ボタンでプレビューの影を切り替え、`_quarter_preview` が描画へ反映する。
+- `BuildingPainter.render` は建物ブロックの天面で同じ高さに続くマスの境界線を省き、外周や段差の縁に輪郭を描く。プレビューと書き出しで共通。
+- `BuildingModel` は壁側面・壁天面・床・屋根のテクスチャ回転をそれぞれ90度単位で保存し、`load_data` は旧データの省略値を0度として検証する。`BuildingBuilder.action` の各回転ボタンが値を切り替え、`BuildingPainter.render` が各面の画像投影に反映する。
 - `BuildingPainter.render` の矩形屋根は左右それぞれの斜面を棟の先まで平面として延長し、素材の1マスを投影してから斜面の範囲で切り取る。奇数幅で棟がマスの途中を通る場合も、反対側の勾配でテクスチャを折り曲げない。
 - `BuildingModel.resize` は幅・奥行きを個別に変更し、建築・庭・煙突を範囲外に残す縮小を拒否する。`to_data` と `load_data` は両寸法を保存し、旧データは正方形として読む。`BuildingPainter.render` は長方形の手前角とキャンバスを計算し、`building_footprint` は素材の正方形・長方形の基礎情報を共通形式にする。`DungeonRenderer._building_pose` と接地影・投影影は幅・奥行きを使って同じマスに合わせる。
 - `BuildingPainter.render` は建物の影に使う高さも基礎情報に記録し、`load_building_grid` が検証する。`MapShadowCache.patches` は標高・階段・薄い壁・建物形状を指定方向にたどって床に落ちる影を求め、地形や建物が変わるまで結果を再利用する。`_building_cells` は接地ブロックの輪郭と囲まれた室内から建物の影の範囲を求め、`_pattern` は床マス内の薄い影を生成して共有する。`DungeonRenderer.draw` は床と同じ奥行きで影を合成し、主人公などの画素を保持する。階段上の受け影は未対応。古い建物の高さは設定値を使う。
@@ -597,7 +614,8 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 
 ### 音楽・効果音
 
-- `Music.bgm` は `game/value/music.yml` のマップ別設定で曲をループ再生し、曲の指定がない場所へ移動すると停止する。`game.main.main` が初回マップ読み込みとエリア移動の完了時に呼ぶ。
+- `build_fixed_map` は各マップYAMLの `bgm` を `Dungeon.bgm` に登録する。`game.main.main` は初回マップ読み込みとエリア移動時にその曲を `Music.bgm` へ渡し、未指定なら停止する。曲は `game/assets/music/bgm/` 内のファイル名で指定する。
+- `game.main.main` は `npcs.yml` の外見を既定に使い、セーブ済みの外見を優先する。
 - `Music.sound` は `game/assets/music/sound` の指定音源を一度再生する。読み込み済みの音源は再利用する。
 
 - `PlayerState` はプレイ中のHP・最大HP・攻撃力・軽減率を保持し、`take_damage` と `heal` でHPを更新する。本編は同じ状態をマップ移動後も共有し、戦闘とHUDが参照する。戦闘デモは独立した初期状態を作る。
@@ -614,7 +632,7 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 
 - 敵が溜め・攻撃中は `BattleSession.directional_step_available` が有効になり、`BattleReactionOperate.track` は向きに対して横・後ろの新しい矢印押下をステップ指示に変える。前方向は通常移動し、Shift併用の操作と入力制限を優先する。ステップは `step_with_fixed_facing` を共用し、向きを維持して平床を1マス移動する。
 
-- `CharacterAppearance.sprite_parts` は胴と髪の選択を外見に反映する。腕は全装備で共通の画像を使う。
+- `CharacterAppearance.sprite_parts` は胴と髪の選択、性別ごとの `display_scale` を外見に反映する。`PlayerSprites` は縦横比と足元の基準を保って拡縮し、`BattlePlayerSprite` も同じサイズを使う。腕は全装備で共通の画像を使う。
 
 - `tool/character_maker.py` は直接実行時に `run_character_maker` を起動する。既存のメイン起動オプションからも同じ関数を呼ぶ。
 
@@ -671,7 +689,7 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 
 `BuildingBuilder._update_buttons` と `draw` は右側に壁・屋根・三角壁・棟／梁・床を区分して表示し、軒と屋根の向きを屋根欄にまとめる。`action` の `overhang_down` / `overhang_up` は `overhang_options` の範囲で軒の長さを変更する。
 
-`BuildingModel.set_recess_area` は壁と三角壁の半マス方眼の各領域に指定深さの切り込みを記録し、`BuildingPainter.render` は面と切り口、装飾の奥行きへ反映する。`BuildingBuilder.selected_texture` は左右・上下・ランダム反転を配置時に確定する。`BuildingModel.to_data` / `load_data` は切り込みと確定した反転を保存し、旧データも読み込む。屋根の三角壁は軒先の輪郭でクリップし、屋根面の外へはみ出さない。 建築・オーバーレイ・削る・太陽光・煙突の各モードを切り替えられる。オーバーレイは面を選び、方眼で範囲を指定し、1枚貼りと繰返しを切り替える。L字の各面は個別のIDで保存し、従来の共通面も読み込む。`sync_overlay_faces` は形状に応じて選択肢を更新する。線装飾と画像装飾は同じ面に重ねられ、画像装飾を線の上へ描く。それぞれを独立して消去できる。`exterior_at` は指定マスの画像装飾を判定する。1枚貼りは `game/assets/texture/common/` または `building/` から選び、壁面・三角壁・屋根の方眼で指定した範囲へ１枚を投影して建物データへ保存する。三角壁では画像を三角形の範囲で切り、L字の各三角壁を個別に扱う。`select_texture_group` は編集モードの素材一覧を初期化し、`action` の `overlay_paste_mode` は同じオーバーレイ画面で1枚と繰返しを切り替える。煙突は平面図の矩形で配置し、複数の煙突を矩形選択した場合は選択された各煙突の高さを一括で増減できる。煙突の側面は屋根の傾斜との交点で切り、棟をまたぐ場合は斜面ごとに分ける。煙突の上に同素材の笠石と開口を描き、その寸法と穴の色は `game/value/building_builder.yml` の `chimney_cap` で管理する。太陽光は南面・東面・屋根の明暗別に明度を調整し、テクスチャと装飾にも適用する。屋根の向きに応じて南東からの光に合わせて明暗を割り当て、設定は編集データに保存する。南面と東面の初期明度を揃えることで左右反転にも対応する。旧標準値の建物データは南東の初期値へ移行し、個別設定は維持する。初期値と調整幅は `game/value/building_builder.yml` の `sunlight` で管理する。切り込みの切り口には指定された素材を優先し、未指定なら残った隣の面の装飾やブロックの素材を投影し、`building_builder.yml` の `recess_shadow` で指定した半透明色を重ねる。
+`BuildingModel.set_recess_area` は壁と三角壁の半マス方眼の各領域に指定深さの切り込みを記録し、`BuildingPainter.render` は面と切り口、装飾の奥行きへ反映する。`BuildingBuilder.selected_texture` は左右・上下・ランダム反転を配置時に確定する。`BuildingModel.to_data` / `load_data` は切り込みと確定した反転を保存し、旧データも読み込む。屋根の三角壁は軒先の輪郭でクリップし、屋根面の外へはみ出さない。 建築・オーバーレイ・削る・太陽光・煙突の各モードを切り替えられる。オーバーレイは面を選び、方眼で範囲を指定し、1枚貼りと繰返しを切り替える。L字の各面は個別のIDで保存し、従来の共通面も読み込む。`sync_overlay_faces` は形状に応じて選択肢を更新する。線装飾と画像装飾は同じ面に重ねられ、画像装飾を線の上へ描く。それぞれを独立して消去できる。1枚貼りは `game/assets/texture/common/` または `building/` から選び、壁面・三角壁・屋根の方眼で指定した範囲へ１枚を投影して建物データへ保存する。三角壁では画像を三角形の範囲で切り、L字の各三角壁を個別に扱う。`select_texture_group` は編集モードの素材一覧を初期化し、`action` の `overlay_paste_mode` は同じオーバーレイ画面で1枚と繰返しを切り替える。煙突は平面図の矩形で配置し、複数の煙突を矩形選択した場合は選択された各煙突の高さを一括で増減できる。煙突の側面は屋根の傾斜との交点で切り、棟をまたぐ場合は斜面ごとに分ける。煙突の上に同素材の笠石と開口を描き、その寸法と穴の色は `game/value/building_builder.yml` の `chimney_cap` で管理する。太陽光は南面・東面・屋根の明暗別に明度を調整し、テクスチャと装飾にも適用する。屋根の向きに応じて南東からの光に合わせて明暗を割り当て、設定は編集データに保存する。南面と東面の初期明度を揃えることで左右反転にも対応する。旧標準値の建物データは南東の初期値へ移行し、個別設定は維持する。初期値と調整幅は `game/value/building_builder.yml` の `sunlight` で管理する。切り込みの切り口には指定された素材を優先し、未指定なら残った隣の面の装飾やブロックの素材を投影し、`building_builder.yml` の `recess_shadow` で指定した半透明色を重ねる。
 ### 武器・盾の装備
 
 `PlayerState.create` は `player.yml` の初期装備を適用し、`PlayerState.equip` は `weapons.yml`・`shields.yml` の装備IDを検証して攻撃力・軽減率の差分を反映する。装備を変更しても同じ補正は重複せず、`DamageCalculator.calculate` は軽減率を100%に制限する。盾は既存の軽減率を上げ、横・背後からの攻撃に対する既存ルールは維持する。`Menu._equipment_choices` と `_enter_equipment`、`handle_event`、`draw` は武器・盾の一覧と選択を提供する。現段階ではYAMLの全装備を選択可能で、所持・購入制限は未実装。`SaveData.save_player_state` / `load_player_state` は装備IDを既存の状態と共に保存・検証し、旧セーブは初期装備を使う。`game.main.main` は装備変更時に保存と描画更新を行う。
@@ -682,4 +700,101 @@ Rendererは空白に壁下地を描かず、空白に面した床にも壁面を
 
 盾の `hand_anchors` は主人公の64×128キャンバス上で8方向の取り付け位置を指定する。`OneHandedSwordAction._draw_shield` は剣の回転や位置から独立して盾を体の横に描き、攻撃中の上下移動に追従させる。
 
-`OneHandedSwordAction._make_shield_view` は `shields.yml` の `perspective` に従って盾の幅・傾き・左右反転と持ち手を方向別に変換し、生成結果を再利用する。`draw_walk` と `draw` は盾を体や武器より先に描く。
+`OneHandedSwordAction._make_shield_view` は `shields.yml` の `perspective` に従って盾の幅・傾き・左右反転と持ち手を方向別に変換し、生成結果を再利用する。`draw_walk` と `draw` は通常、盾を体や武器より先に描く。`game/value/renderer.yml` の `battle.player_sprite.one_handed_sword.shield_top_directions`（SW・NW）では、体・腕・剣の後に盾を最上層として描く。
+
+### 装備調整ツール
+
+`tool/equipment_tuner.py`。起動は`python main.py --equipment-tuner`または`python -m tool.equipment_tuner`。
+設定は`game/value/equipment_tuner.yml`。剣の長さ・位置・レイヤーは`renderer.yml`、盾の方向別持ち手は`shields.yml`へ保存する。
+
+| クラス・関数 | 役割・流れ |
+| --- | --- |
+| `EquipmentTuner.__init__` | 描画・装備カタログ・UI設定を読み、編集履歴とPlayerSpritesを作る |
+| `_rebuild` | 編集中の設定と実際の装備PNGをOneHandedSwordActionへ渡す。ゲームと共通描画 |
+| `change` | 変更前後の値を項目ごとに記録し、プレビューを再構築 |
+| `fields` / `sliders` / `_slide` | 装備種別の数値編集項目とスライダー位置・値を管理。アクセサリ追加時も同じ項目形式を使用可能 |
+| `buttons` / `select` | 向き・所作・装備種別・再生・レイヤー・装備画像・保存・リセットを選択 |
+| `save` | `_save_values`で変更項目だけを各YAMLへ保存。保存済みの履歴を消去 |
+| `handle_event` | マウス、Space、Ctrl/Cmd+Sを処理。フォーカス喪失時はドラッグ解除 |
+| `text` / `draw` | 拡大プレビュー・持ち手マーカー・操作欄を描く。歩行・攻撃も実際の描画処理を使用 |
+| `run_equipment_tuner` | 専用ウィンドウのイベント・描画ループ。Escで終了 |
+
+`OneHandedSwordAction._draw_sword`は向き別`position_offset`を描画位置へ加える。初期値[0,0]で既存の手元・腕・剣の位置を維持する。盾のTop/Bottomは既存の`shield_top_directions`へ反映する。武器位置補正は表示ピクセル単位、盾の持ち手は原稿64×128キャンバス座標。アクセサリの実装は将来追加。
+
+盾の角度調整: `EquipmentTuner.fields`はShield angleを公開し、方向別`shields.yml`の`perspective.rotation_degrees`を編集・保存する。`OneHandedSwordAction._make_shield_view`は既存の幅・shear・鏡映の後、持ち手を透明キャンバスの中心に移して回転する。変換後の中心をgripとして返し、持ち手のワールド位置を維持する。角度は有限の-180〜180度、正は時計回り。初期0度で既存の見た目・位置を維持する。
+
+装備調整画面では盾の向きごとに `shear`（傾き）、`width_scale`（見かけの幅）、`rotation_degrees`（角度補正）を独立して変更できる。`EquipmentTuner._slide` は傾きと幅を小数で扱い、`shields.yml` に保存する。位置と持ち手の基準は従来どおり維持する。
+
+短押し攻撃の描画: `BattlePlayerSprite.__init__`は`operate.yml`の`battle.attack_tap_ms`を読み、`draw`は入力保持中かつ短押し判定時間内のprepare/chargeを通常姿勢に置き換える。弱攻撃のprepare/chargeも通常姿勢に置き換え、斬撃以降はそのまま描く。長押し判定後の溜め姿勢・点滅は維持する。描画のみの変更で、攻撃開始・命中・硬直・回避・カウンターの時間は変更しない。
+
+フェイント後も通常の残心と同じ処理を使う。`BattleSession._enemy_recovery_evade`で届いた追撃を回避し、`_finish_actions`で残心終了後のwait_msへ進む。専用のカウンター待ち状態は持たない。`EnemySprites.attack_position`は`reaction='feint'`の残心では踏み込みの位置補間を行わず、その場に描く。残心中の回避は既存のEvadeEffectを使う。
+
+### ダンジョンメーカー
+
+`tool/dungeon_maker.py`。起動は`python main.py --dungeon-maker [ID]`または`python -m tool.dungeon_maker`。
+UI設定・上限・色は`game/value/dungeon_maker.yml`。ダンジョン定義は`game/value/dungeons/<ID>.yml`（1ダンジョン1ファイル、付属例`sample_dungeon.yml`）。
+定義は`name`・`max_floor`・`ranges`（`floors`・`pattern`・`terrain`・`textures`）で、階層範囲は1〜max_floorを隙間・重なりなしで覆う。`pattern`は`dungeon_patterns.yml`のID、`terrain`は幅・高さ・部屋数・部屋寸法・隣接確率（広がり）・通路幅・壁厚・標高候補・通路標高、`textures`は`renderer.yml`と同じ5種類（floor・corridor・wall_upper・wall_lower・stairs）の`game/`相対画像パス配列。ゲーム本体は未接続で、現状はツールの保存・プレビューのみ。
+
+| クラス・関数 | 役割・流れ |
+| --- | --- |
+| `used_terrain` | 生成方式（rooms・legacy・outdoor・open・terraces・obstacles・maze）が実際に参照する地形項目を返す。パターンで固定済みの通路幅・隣接確率は除く。UIの「(unused)」表示に使う |
+| `dungeon_directory` / `list_dungeons` / `texture_catalog` | 保存先、保存済みID一覧、選べる`*.sprite.png`（asperite/除外）を返す |
+| `DungeonDocument.__init__` / `check_structure` | 定義の構造・型・上限・範囲連続性・パターン名・テクスチャ実在（`texture_root`外は拒否）を検証。不正はValueError。既定値で補わない |
+| `DungeonDocument.new` / `load` | 新規（`setting.yml`のdungeon設定を初期値にする）／ファイルから読み込み |
+| `DungeonDocument.world_for` / `generator_for` | 階層範囲を`setting.yml`のdungeonへ重ねた`PatternDungeonGenerator`用world設定に展開（立体迷宮は`classic`）。生成器の構築で既存の検証も通す |
+| `DungeonDocument.validate` | 構造と全範囲の生成設定を検証。保存前に必ず実行 |
+| `range_for_floor` / `set_max_floor` / `split` / `merge` / `set_end` | 階層範囲の編集。常に連続性を保つ。最後の範囲の終了はmax_floor固定 |
+| `set_pattern` / `adjust` / `set_section_size` / `add_section_size` / `remove_section_size` / `toggle_elevation` / `toggle_texture` / `clear_textures` | 地形・テクスチャの編集。数値は`limits`内に丸め、通路幅は奇数のまま増減、標高候補は最低1つ残す |
+| `to_data` / `to_text` / `modified` | YAML化と未保存判定（保存済みテキストとの比較） |
+| `DungeonDocument.save` | 明示保存。検証→別IDの既存ファイルは拒否→読込後のディスク変更は拒否→一時ファイルから`os.replace`で置換 |
+| `render_overview` | 標高の濃淡・階段・階層階段・壁・開始位置の全体マップを整数ピクセルで描く |
+| `DungeonMaker.__init__` | UI設定と画像一覧を読み、ダンジョンを開く（なければ新規）して最初のプレビューを生成 |
+| `DungeonMaker.regenerate` | 選択範囲の設定とseedで既存の`PatternDungeonGenerator`を生成・初期配置し、全体マップと3Dを更新。失敗はメッセージ表示だけで画面を維持 |
+| `DungeonMaker.render_view` | 範囲のテクスチャで`TexturePalette`を差し替えた`DungeonRenderer`で、`view_center`中心を描く（ゲームと共通描画） |
+| `DungeonMaker.controls` | 画面の部品一覧。描画とクリック判定の両方が同じ一覧を使う。`_terrain_controls` / `_texture_controls`がタブ別の部品を作る |
+| `edit` | 編集後にプレビューを「STALE」にする（自動再生成はしない） |
+| `open_file` / `step_file` / `new_document` / `reload` / `_guard` | ファイル切替・新規・再読込。未保存の変更は同じ操作の2回目で破棄 |
+| `save` | `DungeonDocument.save`を呼び結果を表示。保存は明示操作（Saveボタン・Ctrl/Cmd+S）だけ |
+| `handle_event` / `_click` / `commit_id` | キー（ID入力・矢印のパン・Ctrl/Cmd+S/R）、ホイール、クリック、全体マップクリックによる表示位置移動 |
+| `draw` / `text` | 左に編集部品、右に3Dプレビューと全体マップを描く |
+| `run_dungeon_maker` | 専用ウィンドウのループ。Escで終了（ID入力中はID入力の取り消し） |
+
+### 制作ツール一覧
+
+`tool/tool_launcher.py`。`main.py --tools`または`python -m tool.tool_launcher`で起動。`game/value/tool_launcher.yml`に画面とツールの起動関数を定義する。
+`ToolLauncher.__init__`は一覧の重複を検証し、`open_window`は各ツールの終了後にpygame画面を再作成する。`rectangles`は項目領域、`handle_event`はクリック・上下キー・Enter・Escを処理し、`launch`は選択した起動関数を呼んで終了・例外時にも一覧へ戻す。`draw`は一覧と状態を描き、`run_tool_launcher`がループを管理する。
+
+`DungeonRenderer.set_equipment`は武器ID・盾ID、装備中の表示状態、戦闘用スプライトのキャッシュ破棄をまとめて更新する。`game.main.main`の`create_renderer`と装備変更時はこのメソッドを呼び、描画側の内部キャッシュを直接変更しない。
+
+`SaveData._check_equipment`は新旧の保存形式で共通する装備情報の検証を担当し、`load_equipment`と`load_player_state`の両方から使う。`DungeonRenderer.draw`は階層階段配列を描画開始時に一度取得し、各床マスで再コピーしない。
+
+`BattleAction.windup_ms`は構えと溜めの合計、`strike_end_ms`は残心開始までの合計を返す。`BattleSession._clear_dash_input`はダッシュ攻撃用のタップと弱攻撃予約をまとめて解除し、反応・ダッシュ成立・攻撃開始・入力取消・予約完了から呼ぶ。
+
+`MoveAnimation.matches_terrain`は移動両端の座標・高さが現在のダンジョンと一致するか検証し、`DungeonRenderer.draw`はその結果を半マス段差の描画復元に使う。移動アニメーションの内部座標を描画側で直接参照しない。
+
+`BattleActorFactory`は戦闘参加者の設定検証と構築を担当する。`BattleSession._create_actor`→`BattleActorFactory.create`→`build_attacks`の順で、主人公のchargedは`_resolve_charged`で溜め時間を確定し、敵は`validate_enemy_profile`で行動・攻撃・フェイント設定を検証する。生成済みの参加者の行動と時間管理は引き続き`BattleSession`が担当する。
+
+`DungeonRenderer._player_effect_position`は主人公の描画位置に回避・後退・被弾の効果を順に適用し、`draw`から呼ばれる。カメラ位置は効果適用前の移動位置を使う。
+
+戦闘進行の分割: `BattleSession.press_space`は後退予約を`_schedule_backstep`、攻撃への反応を`_react_to_threat`へ委譲する。`_resolve_hits`は`_collect_hit_candidates`で候補と回避を処理し、`_build_hit_results`で命中・ダメージを確定し、優先順を解決してから`_apply_hits`を呼ぶ。`_apply_hits`は`_apply_hit`で各命中を記録し、最後に`_register_defeats`で敵を盤面から除く。`_next_event`は`_actor_event_times`からキャラごとの次の時刻を集める。乱数とイベントの処理順は維持する。
+
+`equipment.yml`の`woman_pilgrim_armor`は女性用巡礼服のbodyとshoulderを前後それぞれ指定する。`CharacterAppearance.sprite_parts`が装備の画像パスを`outfit_sources`に渡し、`PlayerSprites._compose_layered_frame`が肩を指定の描画順で重ねる。各素材は追加されたAseprite原稿の1コマ目からキャンバス座標を維持して書き出す。
+
+女性用の服と肩のパターン2・3は前後を別素材として保持し、`equipment.yml` の服と `character_appearance.yml` の肩から個別に選べる。`CharacterAppearance.sprite_parts` は個別に選ばれた肩を装備付属の肩より優先する。
+
+
+キャラクターメーカーの男女切り替え: `character_appearance.yml`の`gender_defaults`は性別ごとの素材フォルダ、初期服と肩候補を定める。`CharacterAppearance.__init__`は性別ごとの前後に共通する髪と前面の目を列挙し、`resolve`は保存済みの`gender`に対応する候補を解決する。旧セーブに性別がない場合は`default_gender`を使う。`sprite_parts`は選択した性別のフォルダと装備画像を合成側へ渡す。`CharacterMaker._select`はMan/Womanで選択を切り替え、`_fields`は性別に対応する髪・目・肩の候補を表示する。`SaveData._check_character`は性別を含む外見を受け入れる。女性の前後素材は各Asepriteのキャンバス座標を保持し、歩行・攻撃の部位フォルダへ配置する。
+
+`equipment.yml` の各装備は `gender` を指定し、`CharacterAppearance.__init__` はその性別の素材フォルダに画像があることを検証する。`CharacterMaker._fields` は選んだ性別の装備だけを表示し、`resolve` は異なる性別の保存済み装備をその性別の初期装備へ戻す。
+
+NPCの会話距離: `NpcActivity.__init__`は`npcs.yml`の`movement.interaction_distance_tiles`（共通）と各NPCの`interaction_distance_tiles`（個別）を検証する。`interact`は近い距離・正面方向を優先して直線上を確認し、段差のある床とマップの`conversation_pass_through`に指定された壁マスを越える。間にいるキャラクター、通常の壁、空白、建物やオブジェクトは遮る。`build_fixed_map`は会話を通す壁マスを検証し`Dungeon.conversation_pass_through`に登録する。移動の当たり判定は変更しない。ギルド受付嬢はカウンター越しの2マス、共通値は1マス。
+
+ギルド依頼: `GuildRequests` は `guild.yml` の納品・討伐候補と必要数の範囲、`enemies.yml` または `items.yml` の単価から依頼を作る。同時受注は1件で、`PlayerState.active_quest` に対象・必要数・確定報酬を保存する。`GuildMenu` は通常メニューと同じ表示設定とキーで受注・報告・キャンセルを扱い、変更後の保存に失敗した場合は状態を戻す。`BattleSession._register_defeats` と `_place_guild_drops` は敵の設定した討伐の証を倒した位置か近くの空き床へ落とし、空きがなければ保留する。証と納品物は既存の `ItemEvent` と持ち物で管理し、報告時に必要数を消費して報酬を渡す。`SaveData.save_player_state` は受注状態も保持し、`game.main.main` は依頼中にダンジョンから固定マップへ戻った際に進捗を保存する。受付嬢との接触時は `game.main.main` が挨拶後にギルドメニューを開く。
+
+`NpcSequence.start` は `npcs.yml` の `sequence` を検証し、`next_step` は `dialogue`、`choices`、登録済み `method` を順番に返す。`game.main._advance_npc_sequence` は会話・選択肢またはメニューを開始し、会話終了・メニュー終了後に次の要素へ進める。`NpcEvent.execute` は選択肢の `method`（旧形式の `event` も可）から宿泊などの処理を呼ぶ。未知のメソッドは実行せずエラーにする。従来の `dialogue` と `choices` 形式も引き続き扱う。
+
+`GuildRequests.refresh_offers` は各依頼の `reward_multiplier` を基本単価と必要数に掛け、端数を切り捨てて報酬を確定する。倍率は0以上の有限数とし、受注済み依頼には保存済み報酬を使う。
+
+`guild.yml` の `templates` に通常・緊急などのラベルと倍率を定義し、各依頼は `template` で選ぶ。依頼個別の `reward_multiplier` があればテンプレートの倍率より優先する。`GuildMenu.draw` は依頼枠のラベルを表示し、旧セーブのラベルなし依頼も扱う。
+
+アイテムの `items.yml` の `price` は基準価格で、NPCの `npcs.yml` の `trade.buy_price_multiplier` はNPCによる買い取り倍率、`sell_price_multiplier` は主人公への販売倍率を表す。`GuildRequests.refresh_offers` は納品依頼に基準価格・受付嬢の買い取り倍率・必要数・依頼倍率を掛けて報酬を決める。討伐依頼には引き続き敵の `guild_reward_gold` と依頼倍率を使う。売買の操作は未実装。

@@ -28,6 +28,36 @@ def test_map_movement_uses_projected_direction(renderer):
     assert sprites.direction == 'N'
 
 
+@pytest.mark.parametrize('gender', ['man', 'woman'])
+@pytest.mark.parametrize('side,expected', [
+    ('front', ('right_arm', 'body', 'left_arm')),
+    ('back', ('right_arm', 'body', 'left_arm')),
+])
+def test_arm_layer_order_is_shared_by_both_genders(renderer, gender, side, expected):
+    from game.system.character_appearance import CharacterAppearance
+
+    parts = load_settings('renderer.yml')['player_sprite']['parts']
+    selected = CharacterAppearance(parts).sprite_parts({'gender': gender})
+    order = [part for part in selected['draw_order_by_folder'][side] if part in expected]
+    assert tuple(order) == expected
+    isolated = {**selected, 'draw_order_by_folder': {side: order}}
+    actual = PlayerSprites._compose_layered_frame(isolated, f'{side}/01', (64, 128))
+    reference = PlayerSprites._compose_layered_frame(selected, f'{side}/01', (64, 128), draw_order=expected)
+    assert pygame.image.tobytes(actual, 'RGBA') == pygame.image.tobytes(reference, 'RGBA')
+
+
+@pytest.mark.parametrize('gender', ['man', 'woman'])
+@pytest.mark.parametrize('frame', range(1, 5))
+def test_front_arm_assets_use_same_left_right_convention(renderer, gender, frame):
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / 'game/assets/characters' / gender
+    bounds = [pygame.image.load(str(root / arm / 'front/walk' / f'standard_{frame:02}.png')).get_bounding_rect()
+              for arm in ('left_arm', 'right_arm')]
+    assert all(bounds)
+    assert bounds[0].centerx < bounds[1].centerx
+
+
 def test_snapshot_matches_visible_sprite_pixels_and_excludes_shadow(renderer):
     renderer._draw_actor(Player(),160,120)
     rect,original,shape=renderer._player_visibility_snapshot(160,120)

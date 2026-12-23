@@ -179,6 +179,7 @@ wall_layers:
     - 156
     - 175
 wall_cap_width_tiles: 0.12
+wall_cap_brightness: 0.65  # 壁と柱の天面に使う壁素材の明るさ
 stairs:
   treads_per_block: 2
 
@@ -364,6 +365,8 @@ battle:
       arm_part: left_arm
       weapon_hand: auto
       sword_layer: auto
+      position_offset: [0, 0]
+      shield_top_directions: [SW, NW]
       manual_hand_anchors:
         front:
           left_arm: {shoulder: [23, 55], hand: [15, 82]}
@@ -403,6 +406,7 @@ battle:
       direction_tuning:
         SE:
           weapon_hand: "left"
+          position_offset: [0, 0]
           sword_layer: auto
           blade_length_pixels: 30
           walk: {angle_degrees: 40}
@@ -421,6 +425,7 @@ battle:
             drawn_arm_angles_degrees: [-65, -120, 66]
         SW:
           weapon_hand: "left"
+          position_offset: [0, 0]
           sword_layer: auto
           blade_length_pixels: 24
           walk: {angle_degrees: 32}
@@ -439,6 +444,7 @@ battle:
             drawn_arm_angles_degrees: [21, 66, -108]
         NW:
           weapon_hand: "right"
+          position_offset: [0, 0]
           sword_layer: "bottom"
           blade_length_pixels: 24
           walk: {angle_degrees: 16}
@@ -457,6 +463,7 @@ battle:
             drawn_arm_angles_degrees: [21, 75, -81]
         NE:
           weapon_hand: "right"
+          position_offset: [0, 0]
           sword_layer: auto
           blade_length_pixels: 24
           walk: {angle_degrees: 24}

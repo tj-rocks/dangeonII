@@ -87,3 +87,49 @@ def test_editor_buttons_open_vertical_and_texture_clear_modes():
     editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=buttons['Elevation'].center))
     assert editor.brush == 'Elevation'
     editor.draw()
+
+
+def test_texture_can_be_selected_after_area_without_cancelling_it(tmp_path):
+    from game.system.gameplay.dungeon.fixed_map import save_fixed_map
+
+    pygame.init()
+    path = tmp_path / 'map.yml'
+    save_fixed_map({'terrain': [[0] * 4 for _ in range(4)], 'elevations': [[0] * 4 for _ in range(4)],
+                    'stairs': [], 'player_start': [0, 0], 'npcs': {}, 'portals': {}}, path)
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)), path)
+    editor.brush = 'Floor'
+    editor._reload_textures()
+    editor.area_selection = ((1, 1), (2, 2))
+    index, rect = list(editor._texture_choices())[1]
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
+    assert editor.area_selection == ((1, 1), (2, 2))
+    assert editor.texture_index == index
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=editor._cell_rect(1, 1).center))
+    assert editor.data['textures'][1][1] is not None
+    assert editor.data['textures'][2][2] is not None
+
+
+def test_apply_all_wall_textures_keeps_floor_and_supports_undo(tmp_path):
+    from game.system.gameplay.dungeon.fixed_map import save_fixed_map, load_fixed_map
+
+    pygame.init()
+    path = tmp_path / 'map.yml'
+    data = {'terrain': [[1, 1, 1], [1, 0, 1], [1, 1, 1]],
+            'elevations': [[0] * 3 for _ in range(3)],
+            'textures': [[None] * 3, [None, 'common/wood/wood2.sprite.png', None], [None] * 3],
+            'stairs': [], 'player_start': [1, 1], 'npcs': {}, 'portals': {}}
+    save_fixed_map(data, path)
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)), path)
+    editor.brush = 'Wall'
+    editor._reload_textures()
+    name = 'common/wood/wood3.sprite.png'
+    editor._select_texture(editor.texture_ids.index(name))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=editor.all_wall_texture_button.center))
+    assert all(editor.data['textures'][y][x] == name for y, row in enumerate(data['terrain'])
+               for x, tile in enumerate(row) if tile == 1)
+    assert editor.data['textures'][1][1] == data['textures'][1][1]
+    assert editor.data['void_wall_texture'] == name and editor.data['pillar_texture'] == name
+    editor._save()
+    assert load_fixed_map(path)['void_wall_texture'] == name
+    editor._undo()
+    assert editor.data == data

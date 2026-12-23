@@ -115,3 +115,79 @@ def test_flipped_object_is_saved_validated_and_mirrored():
     data['objects'][0]['flip_x'] = False
     plain, _ = renderer._object_pose(build_fixed_map(data), build_fixed_map(data).map_objects[0])
     assert pygame.image.tobytes(flipped, 'RGBA') == pygame.image.tobytes(pygame.transform.flip(plain, True, False), 'RGBA')
+
+
+def test_multiple_tile_object_blocks_entire_area_and_scales_sprite():
+    os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+    import pygame
+    from game.system.renderer import DungeonRenderer
+    pygame.init()
+    data = {'terrain': [[0] * 6 for _ in range(6)], 'elevations': [[0] * 6 for _ in range(6)],
+            'stairs': [], 'player_start': [0, 0], 'npcs': {}, 'portals': {},
+            'objects': [{'sprite': SPRITE, 'position': [2, 2], 'size': [2, 3]}]}
+    world = build_fixed_map(data)
+    obj = world.map_objects[0]
+    assert obj.size == (2, 3)
+    assert all(world._building_blocks((x, y)) for x in (2, 3) for y in (2, 3, 4))
+    assert not world.can_step(1, 3, 2, 3)
+    assert not world._building_blocks((4, 3))
+    renderer = DungeonRenderer(pygame.display.set_mode((960, 640)))
+    image, rect = renderer._object_pose(world, obj)
+    center = renderer.map_to_screen(2.5, 3, world, 0)
+    assert rect.collidepoint(center)
+    one = build_fixed_map({**data, 'objects': [{'sprite': SPRITE, 'position': [2, 2]}]})
+    smaller, _ = renderer._object_pose(one, one.map_objects[0])
+    assert image.get_width() > smaller.get_width()
+
+
+def test_multiple_tile_object_rejects_overlap_and_uneven_ground():
+    data = {'terrain': [[0] * 6 for _ in range(6)], 'elevations': [[0] * 6 for _ in range(6)],
+            'stairs': [], 'player_start': [0, 0], 'npcs': {}, 'portals': {},
+            'objects': [{'sprite': SPRITE, 'position': [2, 2], 'size': [2, 2]}]}
+    data['objects'].append({'sprite': SPRITE, 'position': [3, 3]})
+    with pytest.raises(ValueError):
+        build_fixed_map(data)
+    data['objects'].pop()
+    data['elevations'][3][3] = 2
+    with pytest.raises(ValueError, match='同じ高さ'):
+        build_fixed_map(data)
+    data['elevations'][3][3] = 0
+    data['npcs']['innkeeper'] = {'position': [3, 3]}
+    with pytest.raises(ValueError):
+        build_fixed_map(data)
+
+
+def test_editor_object_area_and_erase_from_any_covered_cell():
+    editor = VillageEditor.__new__(VillageEditor)
+    editor.data = {'terrain': [[0] * 6 for _ in range(6)], 'elevations': [[0] * 6 for _ in range(6)],
+                   'textures': [[None] * 6 for _ in range(6)], 'stairs': [], 'player_start': [0, 0],
+                   'npcs': {}, 'portals': {}}
+    editor.history = []
+    editor.texture_ids, editor.texture_index = (SPRITE,), 0
+    editor.quarter_surface, editor.object_flip = None, False
+    editor._place_object((2, 2, 3, 4))
+    assert editor.data['objects'][0]['size'] == [2, 3]
+    editor._erase_object((3, 4))
+    assert editor.data['objects'] == []
+
+
+def test_editor_drag_selects_object_footprint(tmp_path, monkeypatch):
+    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
+    import pygame
+    from game.system.gameplay.dungeon.fixed_map import save_fixed_map
+    pygame.init()
+    path = tmp_path / 'room.yml'
+    save_fixed_map({'terrain': [[0] * 6 for _ in range(6)], 'elevations': [[0] * 6 for _ in range(6)],
+                    'stairs': [], 'player_start': [0, 0], 'npcs': {}, 'portals': {}}, path)
+    editor = VillageEditor(pygame.display.set_mode((1088, 708)), path)
+    editor.brush = 'Object'
+    editor._reload_textures()
+    editor.texture_index = editor.texture_ids.index(SPRITE)
+    start, end = editor._cell_rect(2, 2).center, editor._cell_rect(3, 4).center
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=start))
+    editor.handle(pygame.event.Event(pygame.MOUSEMOTION, pos=end, rel=(0, 0), buttons=(1, 0, 0)))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=end))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=start))
+    assert editor.data['objects'][0]['size'] == [2, 3]
+    editor._undo()
+    assert not editor.data.get('objects')

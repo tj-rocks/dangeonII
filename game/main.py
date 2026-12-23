@@ -5,13 +5,15 @@ import pygame
 from game.system.gameplay.dungeon import Enemy, PatternDungeonGenerator
 from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
 from game.system.gameplay.dungeon.fixed_map import VILLAGE_PATH, build_fixed_map, load_fixed_map
+from game.system.gameplay.dungeon.portal import PortalTravel
 from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.gameplay.dungeon.spawn import enemy_spawn_limit, enemy_spawn_range
 from game.system.gameplay.exploration import Exploration
-from game.system.gameplay.npc import NpcActivity, NpcEvent
+from game.system.gameplay.npc import NpcActivity, NpcEvent, NpcSequence
 from game.system.music import Music
 from game.system.ui.dialogue import DialogueWindow
 from game.system.ui.menu import Menu
+from game.system.ui.guild_menu import GuildMenu
 from game.system.ui.notification import Notification
 from game.system.ui.transition import FadeTransition
 from game.system.operate import BattleReactionOperate
@@ -20,6 +22,23 @@ from game.system.texture_export import refresh_map_sprites
 from game.system.logs.tracing import begin_trace_frame, configure_logging, logger
 from game.system.configuration import load_settings
 from game.save import SaveData
+
+
+def _advance_npc_sequence(sequence, dialogue, controls, methods):
+    """NPCの次の台詞または登録済みの画面を開始する。"""
+    step = sequence.next_step()
+    if step is None:
+        return
+    kind, value = step
+    if kind == 'dialogue':
+        dialogue.open(sequence.name, [value])
+        controls.restrict_keys('dialogue', (controls.reaction_key, controls.movement.settings.quit))
+    elif kind == 'choices':
+        dialogue.open(sequence.name, [value['dialogue']], value['options'])
+        controls.restrict_keys('dialogue', (controls.reaction_key, controls.movement.settings.quit))
+    else:
+        methods[value]()
+        controls.restrict_keys('menu', (controls.menu_key, controls.movement.settings.quit))
 
 
 def _collect_items(dungeon, result, item_events, notification, music, now_ms, current_map_id):
@@ -99,8 +118,10 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         savedata = SaveData()
         appearance = savedata.load_character()
         player_growth = savedata.load_player_growth()
-        npc_appearances = savedata.load_npcs()
         npc_settings = load_settings('npcs.yml')
+        npc_appearances = {npc_id: profile['appearance'] for npc_id, profile in npc_settings['npcs'].items()
+                           if 'appearance' in profile}
+        npc_appearances.update(savedata.load_npcs())
         dialogue = DialogueWindow(load_settings('dialogue.yml'))
         notification = Notification(load_settings('notification.yml'))
         player_state = PlayerState.create(player_growth)
@@ -115,6 +136,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             player_state.gold = saved_player['gold']
             player_state.inventory = dict(saved_player.get('inventory', {}))
             player_state.collected_items = set(saved_player.get('collected_items', []))
+            player_state.active_quest = saved_player.get('active_quest')
         saved_equipment = savedata.load_equipment()
         if saved_equipment is not None:
             for slot, item_id in saved_equipment.items():
@@ -126,21 +148,19 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             reserved.add(dungeon.player_position)
             return NpcActivity(dungeon, npc_settings, reserved, now_ms)
 
-        def create_renderer(controls, *, armed):
+        def create_renderer(controls):
             renderer = DungeonRenderer(screen, controls.movement.settings, preview_walk=preview_walk,
-                                       appearance=appearance, armed=armed, zoom=world["zoom"],
+                                       appearance=appearance, armed=bool(player_state.weapon_id or player_state.shield_id), zoom=world["zoom"],
                                        npc_appearances=npc_appearances)
             renderer.game_progress = savedata.load_game_progress()
-            renderer.weapon_id = player_state.weapon_id
-            renderer.shield_id = player_state.shield_id
-            renderer._armed = bool(player_state.weapon_id or player_state.shield_id)
+            renderer.set_equipment(player_state.weapon_id, player_state.shield_id)
             if debug_surfaces:
                 renderer.config["surface_debug"]["enabled"] = True
             return renderer
 
         portals = {}
         current_map_id = saved_player['map'] if saved_player is not None else settings["start_map"]
-        previous_portal = None
+        portal_travel = PortalTravel()
         if preview_walk:
             dungeon, encounter = _generate_dungeon(world, preview_walk=True)
             savedata.enter_dungeon()
@@ -149,14 +169,18 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 current_map_id, world, arrival_position=saved_player['position'] if saved_player else None,
                 collected_items=player_state.collected_items)
             encounter = None
-            music.bgm(current_map_id)
+            music.bgm(dungeon.bgm)
         controls = BattleReactionOperate(exploration=False, lock_space=False)
         menu = Menu(player_state, controls)
+        guild_menu = GuildMenu(player_state, controls,
+                               lambda: savedata.save_player_state(player_state, current_map_id, dungeon.player_position))
+        npc_methods = {'open_guild_menu': guild_menu.open}
+        npc_sequence = NpcSequence(npc_methods)
         pygame.key.set_repeat()  # OSのキーリピートではなく押下状態で連続移動する
-        renderer = create_renderer(controls, armed=False)
-        walk = load_settings('player.yml')['walk']
-        duration = PlayerStatusRules(load_settings('player.yml')['status_rules']).walk_duration_ms(
-            player_state, walk['duration_ms'])
+        renderer = create_renderer(controls)
+        player_settings = load_settings('player.yml')
+        duration = PlayerStatusRules(player_settings['status_rules']).walk_duration_ms(
+            player_state, player_settings['walk']['duration_ms'])
         exploration = Exploration(dungeon, duration, encounter=encounter, player_state=player_state)
         battle = exploration.battle
         pending_portal = None
@@ -174,7 +198,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 if pygame.mixer.get_init():
                     pygame.mixer.music.unpause()
                 controls.release_keys('inn_transition')
-            if not inn_transition.active and not menu.active:
+            if not inn_transition.active and not menu.active and not guild_menu.active:
                 exploration.step(now_ms - previous_ms)
             previous_ms = now_ms
             controls.update_input_lock(now_ms, action_pending=battle is not None and battle.space_action_pending,
@@ -182,13 +206,14 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             if battle is not None and (turn := controls.take_turn()) is not None:
                 battle.face_player(turn)
             for event in pygame.event.get():
-                if menu.active:
+                if menu.active or guild_menu.active:
+                    current_menu = guild_menu if guild_menu.active else menu
                     if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN
                             and event.key == controls.movement.settings.quit):
                         running = False
                         break
                     previous_equipment = (player_state.weapon_id, player_state.shield_id)
-                    result = menu.handle_event(event)
+                    result = current_menu.handle_event(event)
                     if result == 'equipment_changed':
                         try:
                             savedata.save_equipment(player_state)
@@ -197,13 +222,12 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             player_state.equip('shield', previous_equipment[1])
                             menu.message = '装備を保存できませんでした'
                             logger.error1('装備のセーブに失敗: %s', error)
-                        renderer.weapon_id = player_state.weapon_id
-                        renderer.shield_id = player_state.shield_id
-                        renderer._armed = bool(player_state.weapon_id or player_state.shield_id)
-                        renderer._battle_player_sprite = None
+                        renderer.set_equipment(player_state.weapon_id, player_state.shield_id)
                         music.sound('confirm')
                     if result == 'close':
                         controls.release_keys('menu')
+                        if current_menu is guild_menu and npc_sequence.active:
+                            _advance_npc_sequence(npc_sequence, dialogue, controls, npc_methods)
                     elif result in ('select', 'confirm'):
                         music.sound(result)
                     if event.type in (pygame.KEYUP, pygame.WINDOWFOCUSLOST):
@@ -259,6 +283,8 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             dialogue.open(dialogue.name, outcome.lines)
                         elif not result:
                             controls.release_keys('dialogue')
+                            if npc_sequence.active:
+                                _advance_npc_sequence(npc_sequence, dialogue, controls, npc_methods)
                     continue
                 if command == 'menu' and not dialogue.active and pending_portal is None:
                     menu.open()
@@ -272,7 +298,10 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                     if target is not None:
                         renderer.face_npc(*target)
                         profile = npc_settings['npcs'].get(target[0], {})
-                        if profile.get('dialogue'):
+                        if 'sequence' in profile:
+                            npc_sequence.start(profile['name'], profile['sequence'])
+                            _advance_npc_sequence(npc_sequence, dialogue, controls, npc_methods)
+                        elif profile.get('dialogue'):
                             dialogue.open(profile['name'], profile['dialogue'], profile.get('choices', ()))
                             controls.restrict_keys('dialogue', (controls.reaction_key, controls.movement.settings.quit))
                 elif battle is not None:
@@ -289,23 +318,25 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             if pending_portal is not None and not renderer.move_animation.is_active(now_ms):
                 destination = pending_portal.get("destination_map")
                 if destination is not None:
-                    arrival_position = None
-                    if previous_portal is not None and destination == previous_portal[0]:
-                        arrival_position = previous_portal[1]
-                    previous_portal = current_map_id, dungeon.player_position
+                    returning_from_dungeon = current_map_id is None
+                    arrival_position = portal_travel.arrival_position(destination)
+                    portal_travel.remember(current_map_id, dungeon.player_position)
                     dungeon, portals = _load_fixed_area(
                         destination, world, arrival_portal=pending_portal.get("destination_portal"),
                         arrival_position=arrival_position, collected_items=player_state.collected_items)
                     current_map_id = destination
                     encounter = None
+                    if returning_from_dungeon and player_state.active_quest is not None:
+                        try:
+                            savedata.save_player_state(player_state, current_map_id, dungeon.player_position)
+                        except (OSError, ValueError) as error:
+                            logger.error1('依頼進捗のセーブに失敗: %s', error)
+                            notification.notify('依頼進捗をセーブできませんでした', now_ms)
                     logger.info1("固定マップへ移動: %s", destination)
                 else:
-                    previous_portal = current_map_id, dungeon.player_position
+                    portal_travel.remember(current_map_id, dungeon.player_position)
                     dungeon, encounter = _generate_dungeon(world, preview_walk=False)
-                    portals = {dungeon.player_position: {
-                        "destination_map": previous_portal[0],
-                        "return_position": list(dungeon.player_position),
-                    }}
+                    portals = portal_travel.dungeon_exit(dungeon.player_position)
                     current_map_id = None
                 exploration = Exploration(dungeon, duration, encounter=encounter, player_state=player_state,
                                           reserved_cells=set(portals))
@@ -316,14 +347,17 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 armed = encounter is not None
                 controls = BattleReactionOperate(exploration=armed, lock_space=armed)
                 menu.controls = controls
-                renderer = create_renderer(controls, armed=armed)
-                music.bgm(destination)
+                guild_menu.controls = controls
+                renderer = create_renderer(controls)
+                music.bgm(dungeon.bgm)
                 pending_portal = None
                 now_ms = previous_ms = pygame.time.get_ticks()
                 npcs = npc_activity(dungeon, portals, now_ms)
             direction = controls.held_direction
             if direction is not None and pending_portal is None:
-                exploration.move(direction, now_ms)
+                result = exploration.move(direction, now_ms)
+                if result is not None and not result.moved:
+                    renderer.move_animation.face(direction)
             moved = exploration.take_move(now_ms)
             if moved is not None:
                 before, result = moved
@@ -339,7 +373,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 pending_portal = portals.get(after)
                 if result.level_stair is not None:
                     logger.info1("階層移動階段に到達: %s", after)
-            if not dialogue.active and not menu.active:
+            if not dialogue.active and not menu.active and not guild_menu.active:
                 for npc_id, start, end in npcs.step(now_ms):
                     renderer.start_npc_move(npc_id, start, end, now_ms, dungeon, npcs.step_duration_ms)
             if battle is not None:
@@ -350,6 +384,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                           player_health=(player_state.hp, player_state.max_hp), player_gold=player_state.gold,
                           menu_key=pygame.key.name(controls.menu_key))
             menu.draw(screen)
+            guild_menu.draw(screen)
             if inn_transition.active:
                 inn_transition.draw(screen, now_ms)
                 dialogue.draw(screen, status=npc_settings['inn_transition']['saving_message'])

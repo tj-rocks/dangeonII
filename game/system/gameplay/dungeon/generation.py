@@ -488,7 +488,6 @@ class DungeonGenerator:
                         continue
                     if any((sx, sy) == start for sx, sy, _, _ in chain):
                         continue
-                    pair = tuple(sorted((labels[y][x], labels[ny][nx])))
                     layout = self._stair_layout(chain, terrain, elevations, start)
                     if layout is not None:
                         candidates.setdefault(pair, []).append(layout)
@@ -748,17 +747,15 @@ class DescentDungeonGenerator:
             high, low = (first_room, second_room) if first_room.elevation > second_room.elevation else (second_room, first_room)
             if high.elevation == low.elevation:
                 continue
+            low_sector = first if first_room is low else second
+            high_sector = second if low_sector == first else first
             if first[0] != second[0]:
                 dx, dy = (-1, 0)
-                low_sector = first if first_room is low else second
-                high_sector = second if low_sector == first else first
                 boundary = self.x_edges[low_sector[0]]
                 positions = [(boundary + index, anchors[high_sector][1])
                              for index in range(self.elevation_step)]
             else:
                 dx, dy = (0, -1)
-                low_sector = first if first_room is low else second
-                high_sector = second if low_sector == first else first
                 boundary = self.y_edges[low_sector[1]]
                 positions = [(anchors[high_sector][0], boundary + index)
                              for index in range(self.elevation_step)]

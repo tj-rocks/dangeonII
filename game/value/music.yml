@@ -1,5 +1,3 @@
-bgm:
-  village: The Village at Dusk.mp3
 sound:
   select: 選択肢を切り替える.wav
   confirm: 決定する.wav
