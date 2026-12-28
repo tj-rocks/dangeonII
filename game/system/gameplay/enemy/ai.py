@@ -98,7 +98,8 @@ def choose_enemy_action(battle: 'BattleSession', enemy: 'BattleActor') -> 'GridP
         enemy.direction = point_towards(origin, player_position, enemy.direction)
         if player_position in battle.attack_cells(enemy, spec):
             return key
-        return _dungeon_approach(battle, origin, player_position, battle.engagement_radius)
+        return _dungeon_approach(battle, origin, player_position,
+                                 enemy.profile.get('lose_sight_range_tiles', battle.engagement_radius))
     if enemy.target is None:
         enemy.target = player_position
         enemy.approach_left = profile['approach_steps']

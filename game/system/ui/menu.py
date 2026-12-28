@@ -18,7 +18,10 @@ class Menu:
             raise ValueError('menu.ymlにはメニュー項目が必要です')
         self.display = config['display']
         self.items = load_settings('items.yml')
-        self.equipment = {'weapon': load_settings('weapons.yml'), 'shield': load_settings('shields.yml')}
+        weapons = load_settings('weapons.yml')
+        self.equipment = {'weapon': {key: value for key, value in weapons.items() if value['weapon_type'] != 'staff'},
+                          'staff': {key: value for key, value in weapons.items() if value['weapon_type'] == 'staff'},
+                          'shield': load_settings('shields.yml')}
         self.item_events = ItemEvent(player, self.items)
         self.item_images = {}
         self.font = pygame.font.Font(self.display['font_path'], self.display['font_size'])
@@ -63,7 +66,7 @@ class Menu:
         return 'select'
 
     def _equipment_choices(self):
-        return [(slot, item_id) for slot in ('weapon', 'shield')
+        return [(slot, item_id) for slot in ('weapon', 'shield', 'staff')
                 for item_id in (None, *self.equipment[slot])]
 
     def _enter_equipment(self):
@@ -235,7 +238,7 @@ class Menu:
             rows = []
             for index, (slot, item_id) in enumerate(choices):
                 if index == 0 or choices[index - 1][0] != slot:
-                    rows.append((None, '武器' if slot == 'weapon' else '盾'))
+                    rows.append((None, {'weapon': '武器', 'shield': '盾', 'staff': '杖'}[slot]))
                 name = 'なし' if item_id is None else self.equipment[slot][item_id]['name']
                 equipped = getattr(self.player, slot + '_id') == item_id
                 rows.append((index, name + ('（装備中）' if equipped else '')))

@@ -1,3 +1,4 @@
+from game.system.gameplay.dungeon.spawn import build_encounter
 from collections import Counter
 from unittest.mock import patch
 
@@ -17,7 +18,7 @@ def test_configured_enemies_spawn_and_draw_sprite(generate_floor, screen):
                for x, actor in enumerate(row) if isinstance(actor, Enemy)]
     settings = load_settings('enemies.yml')
     catalog = resolve_enemies(settings)
-    assert Counter(actor.enemy_id for _, _, actor in enemies) == Counter(entry['id'] for entry in settings['initial'])
+    assert Counter(actor.enemy_id for _, _, actor in enemies) == Counter(load_settings('dungeons/tutorial_dungeon.yml')['defaults']['enemies'])
     assert enemies
     renderer = DungeonRenderer(screen)
     renderer.draw(dungeon, 0, show_hud=False)
@@ -50,7 +51,8 @@ def test_enemy_color_inherits_family_and_null_restores_original(screen, monkeypa
     settings = load_settings('enemies.yml')
     settings['enemy_defaults']['hue_shift_deg'] = 60
     settings['families']['fish']['hue_shift_deg'] = 120
-    settings['enemies']['variant'] = {'inherits': 'fish', 'sprite': 'fuguu', 'hp': 12}
+    settings['enemies']['variant'] = {'inherits': 'fish', 'sprite': 'fuguu', 'hp': 12,
+                                       'detection_range_tiles': 6, 'lose_sight_range_tiles': 10}
     catalog = resolve_enemies(settings)
     assert catalog['variant']['hue_shift_deg'] == 120
     assert catalog['variant']['hp'] == 12
@@ -142,12 +144,12 @@ def test_evade_and_counter_backstep_only_on_double_tap_into_floor(encounter, res
             battle.cancel_attack_input()
         pressed = battle.press_space()
         if follow_up in ('double_tap', 'wall', 'void'):
-            assert pressed is (follow_up == 'double_tap')
+            assert pressed is (follow_up == 'double_tap' and response == 'counter')
     else:
         encounter.step(50)
         assert not battle.press_space()
     encounter.step(battle.evade_peak_delay_ms)
-    if follow_up == 'double_tap':
+    if follow_up == 'double_tap' and response == 'counter':
         assert dungeon.player_position == behind
         assert encounter.take_move(battle.visual_time_ms)[0] == start
     else:
@@ -251,7 +253,7 @@ def test_second_tap_during_charge_evade_does_not_start_a_counter(encounter):
     assert battle.phase(enemy) == 1 and battle.press_space()
     battle.release_attack(180)
     encounter.step(50)
-    assert battle.phase(enemy) == 2 and battle.press_space()
+    assert battle.phase(enemy) == 2 and not battle.press_space()
     encounter.step(action.impact_at - battle.time_ms)
     assert battle.evade_count == 1 and battle.counter_count == 0
     assert battle.player.hp == battle.player.max_hp
@@ -415,7 +417,8 @@ def test_enemy_can_evade_a_follow_up_after_player_dodges(encounter, early):
         encounter.step(action.spec.phases_ms[3] - onset - 1)
     hp, position = enemy.hp, battle.position(enemy)
     assert battle.press_space() and battle.release_attack(180)
-    encounter.step(onset)
+    with patch('game.system.gameplay.combat.battle.randrange', return_value=0):
+        encounter.step(onset)
     assert battle.counter_count == 0
     assert battle.position(enemy) == position
     assert enemy.hp == hp and enemy.last_evade_at == battle.time_ms
@@ -425,11 +428,13 @@ def test_enemy_can_evade_a_follow_up_after_player_dodges(encounter, early):
 
 def test_generated_floor_supports_approach_counter_and_resuming_exploration(generate_floor):
     dungeon, settings = generate_floor(enemy_distance=(3, 5))
-    encounter = load_settings('enemies.yml')['encounter']
+    encounter = configured_encounter()
     del encounter['respawn']
     exploration = Exploration(dungeon, 90, encounter=encounter)
     battle = exploration.battle
     assert battle.world is dungeon
+    battle.player.state.equip('weapon', 'training_dagger')
+    battle.sync_weapon()
     enemy = battle.enemies[0]
     enemy.profile['feint']['probability'] = 0
     start = dungeon.player_position
@@ -456,3 +461,9 @@ def test_generated_floor_supports_approach_counter_and_resuming_exploration(gene
     assert exploration.take_move(battle.time_ms) is None
     assert exploration.move((1, 0), battle.time_ms + 90).moved
     assert dungeon.player_position == player_before
+
+
+def configured_encounter():
+    defaults = load_settings('dungeons/tutorial_dungeon.yml')['defaults']
+    catalog = resolve_enemies(load_settings('enemies.yml'))
+    return build_encounter(load_settings('enemy_common.yml'), defaults['spawn'], defaults['enemies'], catalog)

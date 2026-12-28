@@ -1,3 +1,5 @@
+from game.system.gameplay.dungeon.spawn import build_encounter
+from game.system.gameplay.enemy.catalog import resolve_enemies
 from copy import deepcopy
 
 import pytest
@@ -53,7 +55,7 @@ def test_dungeon_enemy_routes_around_a_wall():
     dungeon.place(Enemy("敵"), 1, 1)
     dungeon.set_tile(2, 1, Tile.WALL)
     dungeon.set_tile(1, 2, Tile.WALL)
-    encounter = load_settings('enemies.yml')['encounter']
+    encounter = configured_encounter()
     exploration = Exploration(dungeon, 90, encounter=encounter)
     battle = exploration.battle
     enemy = battle.enemies[0]
@@ -178,3 +180,9 @@ def test_outdoor_pattern_creates_walkable_textured_terraces():
     assert any(stair and stair.texture == textures['path']
                for row in dungeon.stair_blocks for stair in row)
     assert not dungeon.show_floor_grid
+
+
+def configured_encounter():
+    defaults = load_settings('dungeons/tutorial_dungeon.yml')['defaults']
+    catalog = resolve_enemies(load_settings('enemies.yml'))
+    return build_encounter(load_settings('enemy_common.yml'), defaults['spawn'], defaults['enemies'], catalog)

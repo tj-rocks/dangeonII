@@ -10,7 +10,7 @@ from game.system.logs.tracing import trace_class
 from game.system.configuration import load_settings
 
 
-@trace_class(info_methods=("__init__", "enter_dungeon", "save_character", "load_character",
+@trace_class(info_methods=("__init__", "enter_dungeon", "leave_dungeon", "save_character", "load_character",
                            "save_npc", "load_npcs", "load_player_growth", "save_player_state", "load_player_state"))
 class SaveData:
     def __init__(self, path: Path | None = None):
@@ -28,6 +28,11 @@ class SaveData:
     def enter_dungeon(self) -> None:
         data = self.load()
         data["dungeon"] = True
+        self._save(data)
+
+    def leave_dungeon(self) -> None:
+        data = self.load()
+        data['dungeon'] = False
         self._save(data)
 
     def load_game_progress(self) -> int:
@@ -51,17 +56,48 @@ class SaveData:
             state = data.get('player_state')
             equipment = state.get('equipment') if isinstance(state, dict) else None
         self._check_equipment(equipment)
+        if equipment is None:
+            return None
+        equipment = dict(equipment)
+        if 'staff' not in equipment:
+            weapon = equipment['weapon']
+            weapons = load_settings('weapons.yml')
+            equipment['staff'] = weapon if weapon in weapons and weapons[weapon]['weapon_type'] == 'staff' else None
+            if equipment['staff'] is not None:
+                equipment['weapon'] = None
         return equipment
 
     def _check_equipment(self, equipment):
         """新旧セーブの装備情報を同じ条件で検証する。"""
-        if equipment is not None and (not isinstance(equipment, dict) or set(equipment) != {'weapon', 'shield'}
+        if equipment is not None and (not isinstance(equipment, dict) or set(equipment) not in ({'weapon', 'shield'}, {'weapon', 'shield', 'staff'})
                 or any(value is not None and (not isinstance(value, str) or not value) for value in equipment.values())):
             raise ValueError(f'{self.path}: 装備データが不正です')
 
     def save_equipment(self, player):
         data = self.load()
-        data['player_equipment'] = {'weapon': player.weapon_id, 'shield': player.shield_id}
+        data['player_equipment'] = {'weapon': player.weapon_id, 'shield': player.shield_id, 'staff': player.staff_id}
+        self._save(data)
+
+    def load_magic(self):
+        magic = self.load().get('magic')
+        if magic is None:
+            return None
+        config = load_settings('magic.yml')
+        if (not isinstance(magic, dict) or set(magic) != {'selected', 'uses'}
+                or magic['selected'] not in config['order'] or not isinstance(magic['uses'], dict)
+                or set(magic['uses']) != set(config['order'])
+                or any(type(magic['uses'][key]) is not int or not 0 <= magic['uses'][key] <= config['effects'][key]['max_uses']
+                       for key in config['order'])):
+            raise ValueError(f'{self.path}: 魔法の選択・使用回数が不正です')
+        return magic
+
+    def save_magic(self, player):
+        """魔法の残回数と、回復時のHP・回復薬の所持数を一緒に保存する。"""
+        data = self.load()
+        data['magic'] = {'selected': player.selected_magic, 'uses': dict(player.magic_uses)}
+        if isinstance(data.get('player_state'), dict):
+            data['player_state']['hp'] = player.hp
+            data['player_state']['inventory'] = dict(player.inventory)
         self._save(data)
 
     def load_player_growth(self) -> dict[str, int]:
@@ -99,7 +135,7 @@ class SaveData:
                                 'map': map_id, 'position': list(position),
                                 'inventory': dict(player.inventory),
                                 'active_quest': player.active_quest,
-                                'equipment': {'weapon': player.weapon_id, 'shield': player.shield_id},
+                                'equipment': {'weapon': player.weapon_id, 'shield': player.shield_id, 'staff': player.staff_id},
                                 'collected_items': sorted(player.collected_items)}
         self._save(data)
 

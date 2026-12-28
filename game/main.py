@@ -1,13 +1,16 @@
 """実行: python main.py。ウィンドウを選択して矢印キーで操作。"""
 
+from random import Random
+
 import pygame
 
 from game.system.gameplay.dungeon import Enemy, PatternDungeonGenerator
 from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
 from game.system.gameplay.dungeon.fixed_map import VILLAGE_PATH, build_fixed_map, load_fixed_map
 from game.system.gameplay.dungeon.portal import PortalTravel
+from game.system.gameplay.dungeon.journey import DungeonJourney
 from game.system.gameplay.enemy.catalog import resolve_enemies
-from game.system.gameplay.dungeon.spawn import enemy_spawn_limit, enemy_spawn_range
+from game.system.gameplay.dungeon.spawn import build_encounter, enemy_spawn_range, validate_spawn_settings
 from game.system.gameplay.exploration import Exploration
 from game.system.gameplay.npc import NpcActivity, NpcEvent, NpcSequence
 from game.system.music import Music
@@ -17,7 +20,7 @@ from game.system.ui.guild_menu import GuildMenu
 from game.system.ui.notification import Notification
 from game.system.ui.transition import FadeTransition
 from game.system.operate import BattleReactionOperate
-from game.system.renderer import DungeonRenderer
+from game.system.renderer import DungeonRenderer, MagicUI
 from game.system.texture_export import refresh_map_sprites
 from game.system.logs.tracing import begin_trace_frame, configure_logging, logger
 from game.system.configuration import load_settings
@@ -59,11 +62,14 @@ def _collect_items(dungeon, result, item_events, notification, music, now_ms, cu
 
 def _generate_dungeon(world, *, preview_walk: bool):
     enemy_settings = load_settings("enemies.yml")
-    encounter = None if preview_walk else enemy_settings["encounter"]
     catalog = resolve_enemies(enemy_settings)
-    enemies = [Enemy(catalog[entry["id"]]["name"], entry["id"]) for entry in enemy_settings["initial"]]
-    if encounter is not None and encounter.get("respawn") is not None:
-        enemies = enemies[:enemy_spawn_limit(encounter["respawn"], 0)]
+    defaults = load_settings('dungeons/tutorial_dungeon.yml')['defaults']
+    enemy_ids, spawn = defaults['enemies'], defaults['spawn']
+    configured = build_encounter(load_settings('enemy_common.yml'), spawn, enemy_ids, catalog)
+    encounter = None if preview_walk else configured
+    random = Random(world['generation']['seed'])
+    chosen = random.choices(enemy_ids, weights=validate_spawn_settings(spawn, enemy_ids), k=spawn['initial_count'])
+    enemies = [Enemy(catalog[enemy_id]['name'], enemy_id) for enemy_id in chosen]
     generator = PatternDungeonGenerator(world, load_settings("dungeon_patterns.yml"))
     logger.info1("ダンジョンパターン: %s (%s)", world["pattern"], generator.pattern["name"])
     dungeon = generator.generate()
@@ -94,7 +100,8 @@ def _load_fixed_area(map_id, world, *, arrival_portal=None, arrival_position=Non
     dungeon = build_fixed_map(data, world["player"]["name"])
     portals = {}
     for portal_id, portal in data["portals"].items():
-        if "destination_map" not in portal and portal_id != world["entrance_id"]:
+        if ("destination_map" not in portal and "destination_dungeon" not in portal
+                and portal_id != world["entrance_id"]):
             raise ValueError(f'行き先が未設定の入口: {portal_id}')
         portals[tuple(portal["position"])] = portal
     return dungeon, portals
@@ -102,6 +109,10 @@ def _load_fixed_area(map_id, world, *, arrival_portal=None, arrival_position=Non
 
 def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview_walk: bool = False) -> None:
     settings = load_settings("setting.yml")
+    peaceful_maps = settings['peaceful_maps']
+    if (not isinstance(peaceful_maps, list)
+            or any(not isinstance(map_id, str) or not map_id.isidentifier() for map_id in peaceful_maps)):
+        raise ValueError('peaceful_mapsはマップIDの配列にしてください')
     configure_logging(settings["logging"]["detail"] if log_detail is None else log_detail)
     for error in refresh_map_sprites():
         logger.warn1("素材の自動書き出し: %s", error)
@@ -125,6 +136,10 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         dialogue = DialogueWindow(load_settings('dialogue.yml'))
         notification = Notification(load_settings('notification.yml'))
         player_state = PlayerState.create(player_growth)
+        saved_magic = savedata.load_magic()
+        if saved_magic is not None:
+            player_state.selected_magic = saved_magic['selected']
+            player_state.magic_uses = dict(saved_magic['uses'])
         npc_events = NpcEvent(player_state)
         inn_transition = FadeTransition(npc_settings['inn_transition'])
         inn_sound = None
@@ -153,12 +168,15 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                                        appearance=appearance, armed=bool(player_state.weapon_id or player_state.shield_id), zoom=world["zoom"],
                                        npc_appearances=npc_appearances)
             renderer.game_progress = savedata.load_game_progress()
-            renderer.set_equipment(player_state.weapon_id, player_state.shield_id)
+            renderer.set_equipment(None if current_map_id in peaceful_maps else player_state.weapon_id,
+                                   player_state.shield_id, player_state.staff_id)
             if debug_surfaces:
                 renderer.config["surface_debug"]["enabled"] = True
             return renderer
 
         portals = {}
+        journey = None
+        journey_explorations = {}
         current_map_id = saved_player['map'] if saved_player is not None else settings["start_map"]
         portal_travel = PortalTravel()
         if preview_walk:
@@ -170,7 +188,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 collected_items=player_state.collected_items)
             encounter = None
             music.bgm(dungeon.bgm)
-        controls = BattleReactionOperate(exploration=False, lock_space=False)
+        controls = BattleReactionOperate(exploration=False, lock_space=False, combat=encounter is not None)
         menu = Menu(player_state, controls)
         guild_menu = GuildMenu(player_state, controls,
                                lambda: savedata.save_player_state(player_state, current_map_id, dungeon.player_position))
@@ -178,12 +196,14 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         npc_sequence = NpcSequence(npc_methods)
         pygame.key.set_repeat()  # OSのキーリピートではなく押下状態で連続移動する
         renderer = create_renderer(controls)
+        magic_ui = MagicUI(load_settings('renderer.yml'))
         player_settings = load_settings('player.yml')
         duration = PlayerStatusRules(player_settings['status_rules']).walk_duration_ms(
             player_state, player_settings['walk']['duration_ms'])
         exploration = Exploration(dungeon, duration, encounter=encounter, player_state=player_state)
         battle = exploration.battle
         pending_portal = None
+        pending_stair = False
 
         running = True
         previous_ms = pygame.time.get_ticks()
@@ -199,10 +219,23 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                     pygame.mixer.music.unpause()
                 controls.release_keys('inn_transition')
             if not inn_transition.active and not menu.active and not guild_menu.active:
+                magic_effect_serial = exploration.magic.effect_serial
+                magic_resolution_serial = exploration.magic.resolution_serial
                 exploration.step(now_ms - previous_ms)
+                if exploration.magic.effect_serial != magic_effect_serial:
+                    try:
+                        savedata.save_magic(player_state)
+                    except (OSError, ValueError) as error:
+                        logger.error1('魔法のセーブに失敗: %s', error)
+                        notification.notify('魔法をセーブできませんでした', now_ms)
+                elif (exploration.magic.resolution_serial != magic_resolution_serial
+                      and exploration.magic.last_error):
+                    notification.notify(exploration.magic.last_error, now_ms)
             previous_ms = now_ms
             controls.update_input_lock(now_ms, action_pending=battle is not None and battle.space_action_pending,
                                        step_pending=battle is not None and battle.fixed_step_pending)
+            if battle is not None and controls.guard_held and not battle.guarding:
+                battle.press_guard(allow_dodge=False)
             if battle is not None and (turn := controls.take_turn()) is not None:
                 battle.face_player(turn)
             for event in pygame.event.get():
@@ -212,17 +245,32 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             and event.key == controls.movement.settings.quit):
                         running = False
                         break
-                    previous_equipment = (player_state.weapon_id, player_state.shield_id)
+                    previous_equipment = (player_state.weapon_id, player_state.shield_id, player_state.staff_id)
+                    previous_magic = dict(player_state.magic_uses)
+                    previous_inventory = dict(player_state.inventory)
                     result = current_menu.handle_event(event)
+                    if player_state.magic_uses != previous_magic:
+                        try:
+                            savedata.save_magic(player_state)
+                        except (OSError, ValueError) as error:
+                            player_state.magic_uses = previous_magic
+                            player_state.inventory = previous_inventory
+                            menu.message = '魔法の回復をセーブできませんでした'
+                            logger.error1('魔法のセーブに失敗: %s', error)
                     if result == 'equipment_changed':
                         try:
                             savedata.save_equipment(player_state)
                         except (OSError, ValueError) as error:
                             player_state.equip('weapon', previous_equipment[0])
                             player_state.equip('shield', previous_equipment[1])
+                            player_state.equip('staff', previous_equipment[2])
                             menu.message = '装備を保存できませんでした'
                             logger.error1('装備のセーブに失敗: %s', error)
-                        renderer.set_equipment(player_state.weapon_id, player_state.shield_id)
+                        renderer.set_equipment(None if current_map_id in peaceful_maps else player_state.weapon_id,
+                                               player_state.shield_id, player_state.staff_id)
+                        if battle is not None:
+                            battle.sync_weapon()
+                        exploration.magic.sync_equipment()
                         music.sound('confirm')
                     if result == 'close':
                         controls.release_keys('menu')
@@ -231,10 +279,15 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                     elif result in ('select', 'confirm'):
                         music.sound(result)
                     if event.type in (pygame.KEYUP, pygame.WINDOWFOCUSLOST):
-                        controls.track(event, now_ms=now_ms)
+                        command = controls.track(event, now_ms=now_ms)
+                        if battle is not None and command in ('guard_release', 'focus_lost'):
+                            battle.release_guard(cancel_dodge=command == 'focus_lost')
                     continue
                 if inn_transition.active:
-                    if controls.track(event, now_ms=now_ms) == 'quit':
+                    command = controls.track(event, now_ms=now_ms)
+                    if battle is not None and command in ('guard_release', 'focus_lost'):
+                        battle.release_guard(cancel_dodge=command == 'focus_lost')
+                    if command == 'quit':
                         running = False
                         break
                     continue
@@ -249,9 +302,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             dialogue.select(1)
                             music.sound('select')
                         continue
-                step_facing = (battle.player.direction
-                               if battle is not None and battle.directional_step_available else None)
-                command = controls.track(event, now_ms=now_ms, step_facing=step_facing)
+                command = controls.track(event, now_ms=now_ms)
                 if battle is not None and (turn := controls.take_turn()) is not None:
                     battle.face_player(turn)
                 if command == 'quit':
@@ -286,14 +337,31 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             if npc_sequence.active:
                                 _advance_npc_sequence(npc_sequence, dialogue, controls, npc_methods)
                     continue
-                if command == 'menu' and not dialogue.active and pending_portal is None:
+                if command == 'menu' and not dialogue.active and pending_portal is None and not pending_stair:
                     menu.open()
                     controls.restrict_keys('menu', (controls.menu_key, controls.movement.settings.quit))
                     music.sound('confirm')
+                elif command == 'magic_next' and pending_portal is None and not pending_stair:
+                    exploration.magic.select_next()
+                    try:
+                        savedata.save_magic(player_state)
+                    except (OSError, ValueError) as error:
+                        logger.error1('魔法の選択のセーブに失敗: %s', error)
+                        notification.notify('魔法の選択をセーブできませんでした', now_ms)
+                elif command == 'magic_cast' and pending_portal is None and not pending_stair:
+                    if current_map_id in peaceful_maps:
+                        notification.notify('ここでは魔法を使えません', now_ms)
+                    elif renderer.move_animation.is_active(now_ms):
+                        notification.notify('移動中は魔法を使えません', now_ms)
+                    else:
+                        facing = (battle.player.direction if battle is not None else
+                                  renderer.move_animation.direction or (1, 0))
+                        if not exploration.magic.cast(facing, battle) and exploration.magic.last_error:
+                            notification.notify(exploration.magic.last_error, now_ms)
                 elif isinstance(command, tuple) and command[0] == 'step':
                     if exploration.move(command[1], now_ms, keep_facing=True) is not None:
                         controls.lock_step_until_landing()
-                elif command == 'react' and battle is None and pending_portal is None:
+                elif command == 'react' and battle is None and pending_portal is None and not pending_stair:
                     target = npcs.interact(now_ms, renderer.move_animation.direction)
                     if target is not None:
                         renderer.face_npc(*target)
@@ -306,17 +374,71 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             controls.restrict_keys('dialogue', (controls.reaction_key, controls.movement.settings.quit))
                 elif battle is not None:
                     if command == 'react':
-                        battle.press_space(input_ms=now_ms)
+                        battle.press_attack()
+                    elif command == 'guard':
+                        battle.press_guard()
+                    elif command == 'guard_release':
+                        battle.release_guard()
                     elif command == 'attack':
                         battle.press_attack()
                     elif command == 'attack_release':
                         battle.release_attack(controls.attack_tap_ms)
                     elif command == 'focus_lost':
                         battle.cancel_attack_input()
+                        battle.release_guard(cancel_dodge=True)
             if not running:
                 break
+            if pending_stair and not renderer.move_animation.is_active(now_ms):
+                exploration.magic.cancel()
+                if journey.current is not None:
+                    journey_explorations[journey.current] = exploration
+                destination = journey.use_stair()
+                if destination.to_origin:
+                    parent = portal_travel.leave_dungeon()
+                    if parent is not None:
+                        journey, journey_explorations, return_position = parent
+                        floor = journey.floor(journey.current)
+                        dungeon, portals, current_map_id = floor.dungeon, floor.portals or {}, None
+                        dungeon.place(journey.player, *return_position)
+                        encounter = floor.encounter
+                        exploration = journey_explorations[journey.current]
+                    else:
+                        village_map, village_position = portal_travel.previous
+                        dungeon, portals = _load_fixed_area(village_map, world, arrival_position=village_position,
+                                                           collected_items=player_state.collected_items)
+                        current_map_id, encounter, journey = village_map, None, None
+                        journey_explorations.clear()
+                        savedata.save_player_state(player_state, current_map_id, dungeon.player_position)
+                        savedata.leave_dungeon()
+                        exploration = Exploration(dungeon, duration, encounter=None, player_state=player_state,
+                                                  reserved_cells=set(portals))
+                else:
+                    floor = journey.floor(journey.current)
+                    dungeon, portals, current_map_id = destination.dungeon, floor.portals or {}, None
+                    encounter = floor.encounter
+                    exploration = journey_explorations.get(journey.current)
+                    if exploration is None:
+                        exploration = Exploration(dungeon, duration, encounter=encounter,
+                                                  depth=journey.current - 1, player_state=player_state,
+                                                  reserved_cells=set(floor.stairs) | set(portals))
+                        journey_explorations[journey.current] = exploration
+                    savedata.enter_dungeon()
+                battle = exploration.battle
+                armed = encounter is not None
+                controls = BattleReactionOperate(exploration=armed, lock_space=armed, combat=armed)
+                menu.controls = guild_menu.controls = controls
+                renderer = create_renderer(controls)
+                if journey is not None and journey.floor(journey.current).textures is not None:
+                    floor = journey.floor(journey.current)
+                    renderer.set_dungeon_textures(floor.textures, playback=floor.texture_playback)
+                music.bgm(dungeon.bgm)
+                pending_stair = False
+                now_ms = previous_ms = pygame.time.get_ticks()
+                npcs = npc_activity(dungeon, portals, now_ms)
             if pending_portal is not None and not renderer.move_animation.is_active(now_ms):
+                exploration.magic.cancel()
                 destination = pending_portal.get("destination_map")
+                destination_dungeon = pending_portal.get('destination_dungeon')
                 if destination is not None:
                     returning_from_dungeon = current_map_id is None
                     arrival_position = portal_travel.arrival_position(destination)
@@ -334,27 +456,44 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             notification.notify('依頼進捗をセーブできませんでした', now_ms)
                     logger.info1("固定マップへ移動: %s", destination)
                 else:
-                    portal_travel.remember(current_map_id, dungeon.player_position)
-                    dungeon, encounter = _generate_dungeon(world, preview_walk=False)
-                    portals = portal_travel.dungeon_exit(dungeon.player_position)
+                    dungeon_id = destination_dungeon if destination_dungeon is not None else world['definition']
+                    definition = load_settings(f'dungeons/{dungeon_id}.yml')
+                    next_journey = DungeonJourney(dungeon_id, definition.get('fixed_floors', {}),
+                                                  world['player']['name'], world['generation']['seed'])
+                    destination_floor = next_journey.enter()
+                    if journey is not None:
+                        journey_explorations[journey.current] = exploration
+                        portal_travel.enter_dungeon(journey, journey_explorations, pending_portal['return_position'])
+                        dungeon.remove_actor(journey.player)
+                        journey_explorations = {}
+                    else:
+                        portal_travel.remember(current_map_id, pending_portal['return_position'])
+                    journey = next_journey
+                    dungeon, portals = destination_floor.dungeon, {}
+                    encounter = journey.floor(journey.current).encounter
                     current_map_id = None
                 exploration = Exploration(dungeon, duration, encounter=encounter, player_state=player_state,
-                                          reserved_cells=set(portals))
+                                          reserved_cells=(set(journey.floor(journey.current).stairs) | set(portals)) if journey else set(portals))
+                if journey is not None:
+                    journey_explorations[journey.current] = exploration
                 battle = exploration.battle
                 if destination is None:
                     savedata.enter_dungeon()
                     logger.info1("村の入口からダンジョンへ移動: %s", world["entrance_id"])
                 armed = encounter is not None
-                controls = BattleReactionOperate(exploration=armed, lock_space=armed)
+                controls = BattleReactionOperate(exploration=armed, lock_space=armed, combat=armed)
                 menu.controls = controls
                 guild_menu.controls = controls
                 renderer = create_renderer(controls)
+                if journey is not None and journey.floor(journey.current).textures is not None:
+                    floor = journey.floor(journey.current)
+                    renderer.set_dungeon_textures(floor.textures, playback=floor.texture_playback)
                 music.bgm(dungeon.bgm)
                 pending_portal = None
                 now_ms = previous_ms = pygame.time.get_ticks()
                 npcs = npc_activity(dungeon, portals, now_ms)
             direction = controls.held_direction
-            if direction is not None and pending_portal is None:
+            if direction is not None and pending_portal is None and not pending_stair:
                 result = exploration.move(direction, now_ms)
                 if result is not None and not result.moved:
                     renderer.move_animation.face(direction)
@@ -371,6 +510,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                 renderer.move_animation.start(before, after, now_ms, dungeon.floor_height(*before),
                                               dungeon.floor_height(*after), facing=facing)
                 pending_portal = portals.get(after)
+                pending_stair = journey is not None and journey.stair_at(journey.current, after) is not None
                 if result.level_stair is not None:
                     logger.info1("階層移動階段に到達: %s", after)
             if not dialogue.active and not menu.active and not guild_menu.active:
@@ -383,6 +523,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                           step_keys=tuple(pygame.key.name(key) for key in controls.step_keys),
                           player_health=(player_state.hp, player_state.max_hp), player_gold=player_state.gold,
                           menu_key=pygame.key.name(controls.menu_key))
+            magic_ui.draw_exploration(screen, renderer, dungeon, exploration.magic)
             menu.draw(screen)
             guild_menu.draw(screen)
             if inn_transition.active:

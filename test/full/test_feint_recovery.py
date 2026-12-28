@@ -50,7 +50,9 @@ def test_feint_enters_existing_recovery_without_attack_or_new_state():
     assert not battle.events
 
 
-def test_attack_during_feint_uses_normal_recovery_evasion():
+def test_attack_during_feint_uses_normal_recovery_evasion(monkeypatch):
+    # 残心の回避側を検証するため、カウンターの抽選を固定する。
+    monkeypatch.setattr('game.system.gameplay.combat.battle.randrange', lambda _: 0)
     battle, enemy = make()
     enter_recovery(battle, enemy)
     assert battle.attack(battle.player, 'weak')

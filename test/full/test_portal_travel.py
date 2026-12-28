@@ -25,3 +25,13 @@ def test_generated_dungeon_exit_uses_remembered_map_and_returns_to_entry():
         (10, 11): {'destination_map': 'village', 'return_position': [10, 11]}
     }
     assert travel.arrival_position('village') == (4, 5)
+
+
+def test_nested_dungeon_returns_to_the_used_entry_in_order():
+    travel = PortalTravel()
+    first, second = object(), object()
+    travel.enter_dungeon(first, {'floor': 5}, (3, 4))
+    travel.enter_dungeon(second, {}, (7, 8))
+    assert travel.leave_dungeon() == (second, {}, (7, 8))
+    assert travel.leave_dungeon() == (first, {'floor': 5}, (3, 4))
+    assert travel.leave_dungeon() is None

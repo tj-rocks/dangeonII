@@ -20,6 +20,13 @@ def test_enter_dungeon_preserves_future_fields(tmp_path):
     assert SaveData(path).load() == {"dungeon": True, "floor": 3}
 
 
+def test_leave_dungeon_preserves_other_fields(tmp_path):
+    path = tmp_path / 'savedata.yml'
+    path.write_text('dungeon: true\nother: 42\n', encoding='utf-8')
+    SaveData(path).leave_dungeon()
+    assert SaveData(path).load() == {'dungeon': False, 'other': 42}
+
+
 def test_failed_save_keeps_existing_file_and_removes_temporary(tmp_path):
     path = tmp_path / "savedata.yml"
     original = "dungeon: false\n"

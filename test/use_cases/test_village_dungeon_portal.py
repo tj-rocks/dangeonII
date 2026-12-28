@@ -20,9 +20,9 @@ def test_village_dungeon_entrance_and_return(village_item_and_entrance):
     dungeon, encounter = _generate_dungeon(settings, preview_walk=False)
     items = [(x, y, item) for y, row in enumerate(dungeon.items)
              for x, item in enumerate(row) if item is not None]
-    assert len(items) == 10
-    assert all(item.name == 'heal_portion' and dungeon.stair_blocks[y][x] is None
-               for x, y, item in items)
+    assert sum(item.name == 'heal_portion' for _, _, item in items) == 10
+    assert sum(item.name == 'magic_recovery' for _, _, item in items) == 3
+    assert all(dungeon.stair_blocks[y][x] is None for x, y, _ in items)
     exit_point = dungeon.player_position
     x, y = exit_point
     step = next((dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))

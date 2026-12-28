@@ -111,9 +111,10 @@ class BuildingFoundation:
 
 @dataclass(frozen=True)
 class LevelStair:
-    """階層移動用の下り階段。標高用のStairBlockとは別の地形情報。"""
+    """階層移動用の階段。標高用のStairBlockとは別の地形情報。"""
     direction: tuple[int, int]
     visible_treads: int
+    kind: str = 'down'
 
 
 @trace_class(info_methods=("__init__", "set_tile", "place", "move_player", "move_actor", "remove_actor"))
@@ -201,7 +202,8 @@ class Dungeon:
             raise ValueError('オブジェクトの範囲は正の整数で指定してください')
         cells = [(cx, cy) for cy in range(y, y + height) for cx in range(x, x + width)]
         for cx, cy in cells:
-            if not self.in_bounds(cx, cy) or self._terrain[cy][cx] != Tile.FLOOR or self._stair_blocks[cy][cx] is not None:
+            if (not self.in_bounds(cx, cy) or self._terrain[cy][cx] != Tile.FLOOR
+                    or self._stair_blocks[cy][cx] is not None or self._level_stairs[cy][cx] is not None):
                 raise ValueError('オブジェクトはマップ範囲内の階段がない床に配置してください')
             if (cx, cy) in self._object_cells or (cx, cy) in self._building_cells:
                 raise ValueError('オブジェクトは別のオブジェクトや建物と重ねられません')
@@ -350,12 +352,14 @@ class Dungeon:
         self._floor_textures.pop((x, y), None)
         self._stair_blocks[y][x] = StairBlock(base_height, up_direction, texture)
 
-    def set_level_stair(self, x: int, y: int, direction: tuple[int, int], visible_treads: int) -> None:
+    def set_level_stair(self, x: int, y: int, direction: tuple[int, int], visible_treads: int, *, kind: str = 'down') -> None:
         """階層移動階段の開口部を床へ設定する。"""
         if direction not in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             raise ValueError("階層階段の方向は上下左右で指定してください")
         if type(visible_treads) is not int or visible_treads <= 0:
             raise ValueError("階層階段の踏み段数は正の整数にしてください")
+        if kind not in ('up', 'down'):
+            raise ValueError('階層階段の種類はupまたはdownにしてください')
         self._check_bounds(x, y)
         if self._terrain[y][x] != Tile.FLOOR:
             raise ValueError("階層階段は床に設定してください")
@@ -363,7 +367,7 @@ class Dungeon:
             raise ValueError("標高用階段と階層階段は同じマスに置けません")
         if self._actors[y][x] is not None or self._items[y][x] is not None:
             raise ValueError("配置物のあるマスには階層階段を置けません")
-        self._level_stairs[y][x] = LevelStair(direction, visible_treads)
+        self._level_stairs[y][x] = LevelStair(direction, visible_treads, kind)
 
     def edge_height(self, x: int, y: int, dx: int, dy: int) -> float | None:
         """マスの出入口の標高。階段の横面には出入口がない。"""

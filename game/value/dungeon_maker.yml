@@ -4,9 +4,29 @@ window: [1320, 820]
 fps: 30
 directory: dungeons  # game/value/ からの相対ディレクトリ
 texture_root: assets/texture  # game/ からの相対パス。*.sprite.png を一覧にする（asperite/は除外）
-texture_kinds: [floor, corridor, wall_upper, wall_lower, stairs]
+texture_kinds: [floor, corridor, wall_upper, wall_lower, stairs, pillar]
 max_floor_limit: 99  # 階層番号は1〜max_floor_limit
 new_dungeon_max_floor: 10  # 新規ダンジョンの最大階層
+defaults:
+  spawn:
+    initial_count: 1  # 初期配置数
+    max_alive: 5  # 同時に存在できる上限
+    extra_per_depth: 1  # 深さに応じた上限増分
+    respawn: true
+    interval_ms: 2500
+    defeat_cooldown_ms: 3000
+    default_weight: 1
+    weights: {}  # 敵IDごとの重み。0は出現しない
+  bgm: null
+  enemies: [fuguu]
+spawn_steps:  # Spawn画面で1回クリックしたときの増減
+  initial_count: 1
+  max_alive: 1
+  extra_per_depth: 1
+  interval_ms: 100
+  defeat_cooldown_ms: 100
+  default_weight: 1
+  weight: 1
 preview:
   size: [720, 400]  # 3Dプレビュー（実ゲームの DungeonRenderer）
   zoom: 0.8

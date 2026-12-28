@@ -1,3 +1,5 @@
+from game.system.gameplay.dungeon.spawn import build_encounter
+from game.system.gameplay.enemy.catalog import resolve_enemies
 from copy import deepcopy
 
 import pygame
@@ -102,7 +104,7 @@ def test_hunt_accept_drop_collect_and_report(tmp_path):
     world = Dungeon(5, 5)
     world.place(Player(), 1, 2)
     world.place(Enemy('フグー', 'fuguu'), 2, 2)
-    encounter = deepcopy(load_settings('enemies.yml')['encounter'])
+    encounter = deepcopy(configured_encounter())
     del encounter['respawn']
     exploration = Exploration(world, 90, encounter=encounter, player_state=player)
     enemy = exploration.battle.enemies[0]
@@ -148,7 +150,7 @@ def test_proof_waits_when_all_floor_item_slots_are_occupied():
     world.place(Enemy('フグー', 'fuguu'), 1, 0)
     for x in range(3):
         world.place(Item('heal_portion'), x, 0)
-    encounter = deepcopy(load_settings('enemies.yml')['encounter'])
+    encounter = deepcopy(configured_encounter())
     del encounter['respawn']
     battle = Exploration(world, 90, encounter=encounter).battle
     battle.enemies[0].hp = 0
@@ -241,3 +243,9 @@ def test_guild_menu_accept_and_report_with_existing_menu_controls(monkeypatch):
     assert '依頼達成' in menu.message
     menu.draw(pygame.display.get_surface())
     pygame.quit()
+
+
+def configured_encounter():
+    defaults = load_settings('dungeons/tutorial_dungeon.yml')['defaults']
+    catalog = resolve_enemies(load_settings('enemies.yml'))
+    return build_encounter(load_settings('enemy_common.yml'), defaults['spawn'], defaults['enemies'], catalog)

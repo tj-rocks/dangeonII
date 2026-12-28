@@ -1,5 +1,5 @@
 initial_gold: 100  # 宿泊の動作確認用
-initial_equipment: {weapon: training_sword, shield: null}
+initial_equipment: {weapon: training_sword, shield: null, staff: null}
 inventory_slots: 20  # アイテム1個につき1枠
 base_stats:
   attack_power: 10
@@ -23,7 +23,7 @@ combat_movement:
 walk:
   duration_ms: 140  # 1マスの移動時間。短いほど速い
   breathing:
-    frame_duration_ms: {dungeon: 80, battle: 80}
+    frame_duration_ms: {dungeon: 120, battle: 120}  # 歩行アニメの1コマの長さ
     offsets_y:  # 原寸のドット数。正の値で上半身が下がる
       front: {'03': 5, '04': 5}
       back: {'03': 5, '04': 5}
@@ -35,11 +35,11 @@ idle:
 
 attack:
   prepare:
-    crouch_pixels: 5
+    crouch_pixels: 6
   charge:
-    crouch_pixels: 5
+    crouch_pixels: 13
   strike:
     # 足元を支点に回転。残心でも同じ角度を使う
     tilt_degrees: {SE: 15, SW: -15, NW: -15, NE: 15}
   recovery:
-    crouch_pixels: 0
+    crouch_pixels: 13

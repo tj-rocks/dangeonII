@@ -6,6 +6,13 @@ heal_portion:
   recovery_amount: 30
   effect: null
   price: 20  # 基準価格。買い取り・販売時はNPCごとの倍率を掛ける
+magic_recovery:
+  name: 魔力回復薬
+  photo: null
+  description: すべての魔法の使用回数を1回復する。
+  event: use_magic_recovery
+  effect: null
+  price: 30
 fuguu_proof:
   name: フグー討伐の証
   photo: null

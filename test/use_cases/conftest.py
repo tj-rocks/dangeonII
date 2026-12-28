@@ -1,3 +1,4 @@
+from game.system.gameplay.dungeon.spawn import build_encounter
 import pygame
 import pytest
 
@@ -23,8 +24,8 @@ def generate_floor():
         catalog = resolve_enemies(enemies)
         generator.populate(world, settings['player']['name'],
                            [item['name'] for item in settings['items']],
-                           [Enemy(catalog[entry['id']]['name'], entry['id']) for entry in enemies['initial']],
-                           enemy_distance=enemy_distance or enemy_spawn_range(enemies['encounter']))
+                           [Enemy(catalog[enemy_id]['name'], enemy_id) for enemy_id in load_settings('dungeons/tutorial_dungeon.yml')['defaults']['enemies']],
+                           enemy_distance=enemy_distance or enemy_spawn_range(load_settings('enemy_common.yml')))
         return world, settings
     return generate
 
@@ -34,7 +35,7 @@ def encounter():
     world = Dungeon(9, 9)
     world.place(Player(), 3, 3)
     world.place(Enemy(), 4, 3)
-    settings = load_settings('enemies.yml')['encounter']
+    settings = configured_encounter()
     del settings['respawn']
     exploration = Exploration(world, 90, encounter=settings)
     exploration.battle.enemies[0].profile['feint']['probability'] = 0
@@ -69,3 +70,9 @@ def village_item_and_entrance(tmp_path, monkeypatch):
     save_fixed_map(data, path)
     monkeypatch.setattr(game_main, 'VILLAGE_PATH', path)
     return path
+
+
+def configured_encounter():
+    defaults = load_settings('dungeons/tutorial_dungeon.yml')['defaults']
+    catalog = resolve_enemies(load_settings('enemies.yml'))
+    return build_encounter(load_settings('enemy_common.yml'), defaults['spawn'], defaults['enemies'], catalog)

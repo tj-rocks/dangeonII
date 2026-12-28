@@ -4,6 +4,7 @@ window:
   title: Dungeon
   fps: 60
 start_map: village
+peaceful_maps: [village, guild, inn, item_shop, weapon_shop]  # 村と建物内では武器をしまい、魔法を使えない
 initial_game_progress: 1  # 建物の表示コマは1から数える
 village_editor:
   foundation_height: 0  # 地形からの高さの差。1は半マス
@@ -12,10 +13,12 @@ logging:
 battle_input:
   double_tap_ms: 230
 battle_playtest:
+  scene: practice
   speeds: [0.25, 0.5, 0.75, 1.0]
   initial_speed: 0.5
 dungeon:
   entrance_id: dungeon_1
+  definition: tutorial_dungeon  # 入口から入るダンジョン定義
   zoom: 1.25
   pattern: islands_and_bridges  # 一覧・解説はdungeon_patterns.yml。入場時にこのパターンを生成
   width: 100
@@ -26,6 +29,8 @@ dungeon:
   items:
   - name: heal_portion
     count: 10
+  - name: magic_recovery
+    count: 3
   generation:
     section_count: 12
     section_sizes:

@@ -109,3 +109,38 @@ def test_shield_uses_own_directional_anchors():
     moved = pygame.Surface((200, 200), pygame.SRCALPHA)
     action._draw_shield(moved, (50, 50), 'SE', 255, sink=4)
     assert moved.get_bounding_rect().top == right.get_bounding_rect().top + 4
+
+
+def test_staff_is_separate_from_weapon_and_persists(tmp_path):
+    player = PlayerState.create()
+    weapon, attack = player.weapon_id, player.attack_power
+    player.equip('staff', 'training_staff')
+    assert (player.weapon_id, player.attack_power) == (weapon, attack)
+    save = SaveData(tmp_path / 'save.yml')
+    save.save_equipment(player)
+    equipment = save.load_equipment()
+    assert equipment['staff'] == 'training_staff'
+    restored = PlayerState.create()
+    for slot, item_id in equipment.items():
+        restored.equip(slot, item_id)
+    assert restored.staff_id == 'training_staff'
+    restored.equip('staff', None)
+    assert restored.weapon_id == weapon
+    with pytest.raises(ValueError):
+        restored.equip('weapon', 'training_staff')
+
+
+def test_legacy_staff_equipment_is_migrated_when_read(tmp_path):
+    save = SaveData(tmp_path / 'save.yml')
+    original = 'player_equipment:\n  weapon: training_staff\n  shield: null\n'
+    save.path.write_text(original)
+    assert save.load_equipment() == {'weapon': None, 'shield': None, 'staff': 'training_staff'}
+    assert save.path.read_text() == original
+
+
+def test_staff_is_listed_only_in_staff_slot():
+    player = PlayerState.create()
+    menu = Menu(player, BattleReactionOperate(exploration=False, lock_space=False))
+    choices = menu._equipment_choices()
+    assert ('staff', 'training_staff') in choices
+    assert ('weapon', 'training_staff') not in choices

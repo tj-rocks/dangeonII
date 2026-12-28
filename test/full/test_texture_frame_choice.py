@@ -4,6 +4,7 @@ import pygame
 import pytest
 
 from game.system.gameplay.dungeon.fixed_map import build_fixed_map, parse_texture_ref, side_texture_ref
+from game.system.configuration import load_settings
 from game.system.renderer import DungeonRenderer, TexturePalette
 from tool.village_editor import VillageEditor
 
@@ -45,6 +46,51 @@ def test_saved_frames_stay_fixed_but_overlay_keeps_animating():
     assert target.get_at((1, 1))[:3] == (0, 0, 255)
     with pytest.raises(ValueError, match='範囲外'):
         palette.draw(target, 'fixed_wall', 'frame=2:stone.png', points)
+
+
+@pytest.mark.parametrize('kind', ['floor', 'corridor', 'wall_upper', 'wall_lower', 'stairs'])
+@pytest.mark.parametrize('mode', ['first', 'animate'])
+def test_generated_terrain_playback_mode(kind, mode):
+    playback = {name: 'first' for name in TexturePalette.KINDS}
+    playback[kind] = mode
+    palette = TexturePalette({name: [] for name in TexturePalette.KINDS}, '.', 20, 100, playback=playback)
+    frames = tuple(pygame.Surface((2, 2)) for _ in range(2))
+    frames[0].fill('red')
+    frames[1].fill('blue')
+    palette.images[kind] = [frames]
+    points = [(0, 0), (3, 0), (3, 3), (0, 3)]
+    target = pygame.Surface((4, 4))
+    for now in (0, 100, 200):
+        palette.now_ms = now
+        for index in (0, 1):
+            palette.draw(target, kind, index, points)
+            expected = (0, 0, 255) if mode == 'animate' and now == 100 else (255, 0, 0)
+            assert target.get_at((1, 1))[:3] == expected
+
+
+def test_generated_terrain_invalid_playback_is_rejected():
+    playback = {name: 'first' for name in TexturePalette.KINDS}
+    playback['floor'] = 'invalid'
+    with pytest.raises(ValueError, match='texture_playback'):
+        TexturePalette({name: [] for name in TexturePalette.KINDS}, '.', 20, 100, playback=playback)
+
+
+@pytest.mark.parametrize(('mode', 'expected'), [('first', (255, 0, 0)), ('animate', (0, 0, 255))])
+def test_generated_pillar_playback_mode(mode, expected):
+    renderer = DungeonRenderer.__new__(DungeonRenderer)
+    renderer.config = load_settings('renderer.yml')
+    textures = {kind: [] for kind in TexturePalette.KINDS}
+    textures['pillar'] = ['assets/texture/common/stone/stone_wall1.sprite.png']
+    renderer.set_dungeon_textures(textures, playback={'pillar': mode})
+    frames = tuple(pygame.Surface((2, 2)) for _ in range(2))
+    frames[0].fill('red')
+    frames[1].fill('blue')
+    renderer.textures.fixed_images['common/stone/stone_wall1.sprite.png'] = frames
+    renderer.textures.now_ms = renderer.textures.frame_duration_ms
+    target = pygame.Surface((4, 4))
+    renderer.textures.draw(target, 'fixed_pillar', renderer.config['wall_corner_post']['texture'],
+                           [(0, 0), (3, 0), (3, 3), (0, 3)])
+    assert target.get_at((1, 1))[:3] == expected
 
 
 def test_frame_weights_require_valid_configuration():
@@ -157,3 +203,22 @@ def test_reload_button_uses_selection_without_dismissing_it(brush):
     reroll.assert_called_once_with((1, 2, 3, 4))
     assert editor.area_selection == ((3, 4), (1, 2))
     assert 'selection' in editor.status
+
+
+def test_wall_texture_repeat_uses_each_image_more_than_once():
+    palette = TexturePalette({kind: [] for kind in TexturePalette.KINDS}, '.', 20, 100)
+    image = pygame.Surface((2, 2))
+    image.set_at((0, 0), 'red')
+    image.set_at((1, 0), 'green')
+    image.set_at((0, 1), 'blue')
+    image.set_at((1, 1), 'white')
+    palette.fixed_images['repeat.png'] = (image,)
+    target = pygame.Surface((9, 9))
+    points = [(0, 0), (8, 0), (8, 8), (0, 8)]
+    palette.draw(target, 'fixed_wall', 'repeat.png', points, repeat=(2, 2))
+    assert target.get_at((1, 1)) == target.get_at((5, 1)) == target.get_at((1, 5))
+    assert target.get_at((1, 1)) != target.get_at((3, 1))
+    palette.draw(target, 'fixed_wall', 'repeat.png', points, repeat=(1, 1))
+    assert target.get_at((1, 1)) != target.get_at((5, 1))
+    with pytest.raises(ValueError, match='繰り返し回数'):
+        palette.draw(target, 'fixed_wall', 'repeat.png', points, repeat=(0, 1))

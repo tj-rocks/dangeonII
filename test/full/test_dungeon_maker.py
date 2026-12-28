@@ -74,6 +74,36 @@ def test_structure_errors_are_rejected_without_defaults(document):
         DungeonDocument('Bad-ID', document.to_data(), ui=document.ui)
 
 
+def test_tutorial_fixed_floor_and_shared_settings_survive_editor_roundtrip():
+    document = DungeonDocument.load('tutorial_dungeon')
+    assert not document.modified  # コメント・書式が違うだけでは未保存扱いにしない
+    data = document.to_data()
+    assert data['fixed_floors'] == {5: 'tutorial_gateway'}
+    assert data['defaults']['enemies'] == ['fuguu']
+    assert data['ranges'][0]['textures']['pillar']
+    data['ranges'][0]['bgm'] = 'Guild Work Song.mp3'
+    data['ranges'][0]['texture_playback'] = {'wall_upper': 'animate'}
+    entry = DungeonDocument('tutorial_dungeon', data).to_data()['ranges'][0]
+    assert entry['bgm'] == 'Guild Work Song.mp3'
+    assert entry['texture_playback'] == {'wall_upper': 'animate'}
+
+
+def test_floor_overrides_keep_other_dungeon_defaults():
+    document = DungeonDocument.load('dungeon_1')
+    data = document.to_data()
+    assert data['ranges'][0] == {'floors': [1, 3]}
+    data['ranges'] = [{'floors': [1, 2]}, {'floors': [3, 3],
+                    'terrain': {'section_count': 3},
+                    'textures': {'corridor': ['assets/texture/common/stone/stone4.sprite.png']}}]
+    edited = DungeonDocument('dungeon_1', data)
+    assert edited.ranges[1]['terrain']['section_count'] == 3
+    assert edited.ranges[1]['terrain']['width'] == data['defaults']['terrain']['width']
+    assert edited.ranges[1]['textures']['floor'] == data['defaults']['textures']['floor']
+    saved = edited.to_data()['ranges'][1]
+    assert saved['terrain'] == {'section_count': 3}
+    assert set(saved['textures']) == {'corridor'}
+
+
 def test_terrain_edits_clamp_to_limits_and_keep_corridor_odd(document):
     document.adjust(0, 'corridor_width', 1, 10)
     assert document.ranges[0]['terrain']['corridor_width'] == 9
@@ -231,7 +261,7 @@ def test_maker_texture_selection_changes_preview_and_clear_restores_colors(maker
         click(maker, 'Clear')
     maker.catalog = [p for p in maker.catalog if 'stone' in p][:1]
     maker.catalog_scroll = 0
-    for slot in ('Floor', 'Corridor', 'Wall up', 'Wall low', 'Stairs'):
+    for slot in ('Floor', 'Corridor', 'Wall up', 'Wall low', 'Stairs', 'Pillar'):
         click(maker, slot)
         maker.controls()  # 描画で使う一覧を生成できる
         row = [c for c in maker.controls() if c.get('hover')][0]  # 範囲行ではなく画像一覧の行
@@ -240,7 +270,7 @@ def test_maker_texture_selection_changes_preview_and_clear_restores_colors(maker
     maker.regenerate()
     assert pygame.image.tobytes(maker.preview, 'RGB') != plain
     maker.draw()
-    for slot in ('Floor', 'Corridor', 'Wall up', 'Wall low', 'Stairs'):
+    for slot in ('Floor', 'Corridor', 'Wall up', 'Wall low', 'Stairs', 'Pillar'):
         click(maker, slot)
         click(maker, 'Clear')
     maker.regenerate()
@@ -253,6 +283,128 @@ def test_maker_reports_invalid_terrain_and_blocks_save(maker, tmp_path):
     assert maker.preview_error and 'Generation failed' in maker.status
     click(maker, 'Save')
     assert maker.status.startswith('Save failed') and list(tmp_path.iterdir()) == []
+
+
+def test_shared_and_range_content_settings_remain_independent(maker):
+    doc = maker.document
+    assert doc.split(0) == 1
+    click(maker, 'BGM/Enemy')
+    click(maker, 'Selected floors')
+    maker.index = 1
+    maker._set_bgm('silent')
+    click(maker, 'Shared defaults')
+    maker._set_bgm('Guild Work Song.mp3')
+    assert doc.effective(0, 'bgm') == ('Guild Work Song.mp3', True)
+    assert doc.effective(1, 'bgm') == (None, False)
+    click(maker, 'Selected floors')
+    maker._set_bgm('inherit')
+    assert doc.effective(1, 'bgm') == ('Guild Work Song.mp3', True)
+    doc.set_playback(1, 'wall_upper', 'animate')
+    doc.set_default_playback('floor', 'animate')
+    assert doc.effective_playback(0)['floor'] == 'animate'
+    assert doc.effective_playback(1)['wall_upper'] == 'animate'
+    data = doc.to_data()
+    assert data['defaults']['bgm'] == 'Guild Work Song.mp3'
+    assert data['ranges'][1]['texture_playback'] == {'wall_upper': 'animate'}
+    assert DungeonDocument(doc.dungeon_id, data).effective_playback(1)['floor'] == 'animate'
+
+
+def test_explicit_range_settings_survive_later_default_changes(document):
+    assert document.split(0) == 1
+    document.set_default_playback('wall_upper', 'first')
+    document.set_playback(1, 'wall_upper', 'first')
+    document.set_bgm(1, None)  # 共通BGMも無音だが、この階層は明示的に無音
+    document.set_default_playback('wall_upper', 'animate')
+    document.set_default_content('bgm', 'Guild Work Song.mp3')
+    assert document.effective_playback(0)['wall_upper'] == 'animate'
+    assert document.effective_playback(1)['wall_upper'] == 'first'
+    assert document.effective(1, 'bgm') == (None, False)
+    restored = DungeonDocument(document.dungeon_id, document.to_data())
+    assert restored.effective_playback(1)['wall_upper'] == 'first'
+    assert restored.effective(1, 'bgm') == (None, False)
+
+
+def test_enemy_selection_and_inheritance(document, monkeypatch):
+    monkeypatch.setattr('tool.dungeon_maker.resolve_enemies', lambda _: {'fuguu': {}, 'slime': {}})
+    assert document.split(0) == 1
+    assert document.toggle_enemy(1, 'slime')
+    assert document.effective(1, 'enemies') == (['fuguu', 'slime'], False)
+    assert document.toggle_enemy(1, 'fuguu')
+    assert not document.toggle_enemy(1, 'slime')  # 最後の1体は消さない
+    document.set_default_content('enemies', ['fuguu', 'slime'])
+    assert document.effective(0, 'enemies') == (['fuguu', 'slime'], True)
+    assert document.effective(1, 'enemies') == (['slime'], False)
+    document.inherit(1, 'enemies')
+    assert document.effective(1, 'enemies') == (['fuguu', 'slime'], True)
+
+
+def test_spawn_settings_inherit_and_validate_each_floor(document, monkeypatch):
+    monkeypatch.setattr('tool.dungeon_maker.resolve_enemies', lambda _: {'fuguu': {}, 'slime': {}})
+    assert document.split(0) == 1
+    document.ranges[1]['enemies'] = ['fuguu', 'slime']
+    document.set_spawn(1, 'initial_count', 3)
+    document.set_spawn_weight(1, 'fuguu', 0)
+    document.set_spawn_weight(1, 'slime', 4)
+    document.set_spawn(None, 'interval_ms', 4000)
+    assert document.spawn_state(1, 'interval_ms') == ('inherit', 4000)
+    assert document.weight_state(1, 'fuguu') == ('own', 0)
+    assert document.merged_spawn(document.ranges[1])['weights'] == {'fuguu': 0, 'slime': 4}
+    with pytest.raises(ValueError, match='initial_count'):
+        document.set_spawn(1, 'max_alive', 2)
+    assert document.spawn_state(1, 'max_alive') == ('inherit', 5)
+    data = document.to_data()
+    restored = DungeonDocument(document.dungeon_id, data)
+    assert restored.spawn_state(1, 'initial_count') == ('own', 3)
+    assert restored.spawn_state(1, 'interval_ms') == ('inherit', 4000)
+    assert restored.merged_spawn(restored.ranges[1])['weights'] == {'fuguu': 0, 'slime': 4}
+
+
+def test_spawn_tab_edits_shared_and_selected_range(maker):
+    doc = maker.document
+    assert doc.split(0) == 1
+    click(maker, 'Spawn')
+    click(maker, 'Shared defaults')
+    maker._spawn_step('interval_ms', 1)
+    assert doc.spawn_state(None, 'interval_ms') == ('own', 2600)
+    click(maker, 'Selected floors')
+    maker.index = 1
+    maker._spawn_step('initial_count', 1)
+    assert doc.spawn_state(1, 'initial_count') == ('own', 2)
+    assert doc.spawn_state(0, 'initial_count') == ('inherit', 1)
+    maker._spawn_clear('initial_count')
+    assert doc.spawn_state(1, 'initial_count') == ('inherit', 1)
+    maker.draw()
+
+
+def test_fixed_floor_preview_uses_actual_map_and_portals(maker):
+    maker.document.set_fixed_map('tutorial_gateway')
+    maker.preview_fixed = True
+    maker.regenerate()
+    assert maker.preview_error is None and maker.fixed_view
+    assert maker.dungeon.level_stairs[12][8].kind == 'up'
+    assert len(maker.preview_portals) == 4
+    assert maker.dungeon.bgm == "The Dungeon's Quiet Call.mp3"
+    maker.draw()
+
+
+def test_fixed_floor_rejects_map_without_return_stair(maker):
+    maker.document.set_fixed_map('tutorial_gateway')
+    with pytest.raises(ValueError, match='上り階段'):
+        maker.document.set_fixed_map('guild')
+    assert maker.document.fixed_map == 'tutorial_gateway'
+
+
+def test_playback_preview_advances_animation_without_recreating_renderer(maker, monkeypatch):
+    clock = {'now': 0}
+    monkeypatch.setattr(pygame.time, 'get_ticks', lambda: clock['now'])
+    maker.document.ranges[0]['textures']['wall_upper'] = ['assets/texture/common/brick/renga2.sprite.png']
+    maker.document.set_playback(0, 'wall_upper', 'animate')
+    maker.regenerate()
+    renderer = maker.preview_renderer
+    assert renderer.textures.now_ms == 0
+    clock['now'] = renderer.textures.frame_duration_ms
+    maker.draw()
+    assert maker.preview_renderer is renderer and renderer.textures.now_ms == clock['now']
 
 
 def test_maker_discard_guard_id_edit_and_file_switch(maker, tmp_path):
@@ -290,3 +442,27 @@ def test_maker_does_not_touch_game_settings(maker):
     click(maker, 'Save')
     assert (SETTINGS_DIR / 'setting.yml').read_bytes() == before
     assert dungeon_directory(maker.ui) != maker.directory
+
+
+def test_load_picker_lists_files_and_preserves_unsaved_changes_until_confirmed(maker, tmp_path, monkeypatch):
+    original = maker.document
+    first = DungeonDocument.new('alpha', ui=maker.ui)
+    first.save(tmp_path)
+    second = DungeonDocument.new('beta', ui=maker.ui)
+    second.save(tmp_path)
+    monkeypatch.setattr(maker, 'regenerate', lambda *args: None)
+
+    click(maker, 'Load')
+    assert maker.file_picker_open
+    assert [item['label'] for item in maker.file_picker_controls() if item.get('kind') == 'row'] == ['alpha', 'beta']
+    row = next(item for item in maker.file_picker_controls() if item['label'] == 'beta')
+    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=row['rect'].center)
+    maker.handle_event(event)
+    assert maker.document is original and maker.file_picker_open
+    assert 'Unsaved changes' in maker.status
+    maker.handle_event(event)
+    assert maker.document.dungeon_id == 'beta' and not maker.document.modified
+    assert not maker.file_picker_open
+    maker.show_file_picker()
+    maker.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode=''))
+    assert not maker.file_picker_open

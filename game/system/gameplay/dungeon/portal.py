@@ -6,6 +6,15 @@ class PortalTravel:
 
     def __init__(self):
         self.previous = None
+        self.dungeon_returns = []
+
+    def enter_dungeon(self, journey, explorations, position):
+        """階層内の入口から別のダンジョンへ入るとき、戻り先を保持する。"""
+        self.dungeon_returns.append((journey, explorations, tuple(position)))
+
+    def leave_dungeon(self):
+        """直前のダンジョン内の入口へ戻る。なければNone。"""
+        return self.dungeon_returns.pop() if self.dungeon_returns else None
 
     def arrival_position(self, destination):
         """直前のマップに戻る場合は、そこから入った位置を返す。"""

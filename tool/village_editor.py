@@ -11,7 +11,7 @@ import pygame
 import yaml
 
 from game.save import SaveData
-from game.system.configuration import load_settings
+from game.system.configuration import SETTINGS_DIR, load_settings
 from game.system.gameplay.dungeon import Tile
 from game.system.gameplay.dungeon.dungeon import OVERLAY_SHAPES
 from game.system.gameplay.dungeon.fixed_map import (
@@ -793,7 +793,10 @@ class VillageEditor:
 
     def _portal_destinations(self) -> list[str | None]:
         maps = [path.stem for path in self._map_paths() if path.stem != self.path.stem]
-        return [None, *maps] if self.path.stem in self.dungeon_entrance_maps else maps
+        dungeons = [f'dungeon:{path.stem}' for path in sorted((SETTINGS_DIR / 'dungeons').glob('*.yml'))]
+        stairs = ['level_stair:up', 'level_stair:down']
+        return ([None, *stairs, *maps, *dungeons] if self.path.stem in self.dungeon_entrance_maps
+                else [*stairs, *maps, *dungeons])
 
     def _portal_choices(self):
         destinations = self._portal_destinations()
@@ -814,6 +817,18 @@ class VillageEditor:
         del portals[portal_id]
         self.status = f'Removed {portal_id}. Undo to restore it.'
 
+    def _erase_portal_at(self, point: tuple[int, int]) -> None:
+        portal_id = self._portal_at(point)
+        if portal_id is not None:
+            self._erase_portal(portal_id)
+            return
+        stairs = self.data.get('level_stairs', [])
+        if any(tuple(entry['position']) == point for entry in stairs):
+            self.history.append(deepcopy(self.data))
+            self.data['level_stairs'] = [entry for entry in stairs if tuple(entry['position']) != point]
+            self.quarter_surface = None
+            self.status = 'Removed level stair. Undo to restore it.'
+
     def _erase_npc(self, point: tuple[int, int]) -> None:
         npc_id = next((key for key, npc in self.data['npcs'].items()
                        if tuple(npc['position']) == point), None)
@@ -830,6 +845,18 @@ class VillageEditor:
         if destination not in self._portal_destinations():
             self.status = 'Choose a destination map first.'
             return
+        if isinstance(destination, str) and destination.startswith('level_stair:'):
+            candidate = deepcopy(self.data)
+            stairs = [entry for entry in candidate.get('level_stairs', []) if tuple(entry['position']) != point]
+            config = load_settings('setting.yml')['dungeon']['generation']['level_stair']
+            stairs.append({'position': list(point), 'direction': config['direction'][0].upper(),
+                           'visible_treads': config['visible_treads'],
+                           'kind': destination.removeprefix('level_stair:')})
+            candidate['level_stairs'] = stairs
+            if self._apply_candidate(candidate, 'Level stair not applied: '):
+                self.quarter_surface = None
+                self.status = f'Level stair at {point}.'
+            return
         portals = self.data['portals']
         previous_id = self._portal_at(point)
         if destination is None:
@@ -843,7 +870,8 @@ class VillageEditor:
             portal_id = f'portal_{number}'
         previous = portals.get(previous_id, {})
         arrival = previous.get('destination_portal') if destination == previous.get('destination_map') else None
-        if destination is not None and arrival is None:
+        is_dungeon = isinstance(destination, str) and destination.startswith('dungeon:')
+        if destination is not None and not is_dungeon and arrival is None:
             try:
                 target = load_fixed_map(self.path.with_name(f'{destination}.yml'))
             except (OSError, ValueError, yaml.YAMLError) as error:
@@ -859,7 +887,9 @@ class VillageEditor:
             del updated[previous_id]
         x, y = point
         portal = {'position': [x, y], 'return_position': [x, y]}
-        if destination is not None:
+        if is_dungeon:
+            portal['destination_dungeon'] = destination.removeprefix('dungeon:')
+        elif destination is not None:
             portal['destination_map'] = destination
         if arrival is not None:
             portal['destination_portal'] = arrival
@@ -1090,7 +1120,7 @@ class VillageEditor:
             return
         if brush == 'Portal':
             if self.erasing_portal:
-                self._erase_portal(self._portal_at(point))
+                self._erase_portal_at(point)
             else:
                 self._place_portal(point)
             return
@@ -1164,6 +1194,10 @@ class VillageEditor:
                     heights[y][x] = 0
         data['stairs'] = [stair for stair in data['stairs']
                           if not (left <= stair['position'][0] <= right and top <= stair['position'][1] <= bottom)]
+        if tile != Tile.FLOOR and 'level_stairs' in data:
+            data['level_stairs'] = [stair for stair in data['level_stairs']
+                                    if not (left <= stair['position'][0] <= right
+                                            and top <= stair['position'][1] <= bottom)]
         if tile == Tile.WALL and 'surface_overlays' in data:
             data['surface_overlays'] = [
                 entry for entry in data['surface_overlays']
@@ -1175,6 +1209,7 @@ class VillageEditor:
         frames = self.overlay_frames
         overlays = {tuple(entry['position']): entry for entry in data.get('surface_overlays', ())}
         stairs = {tuple(entry['position']) for entry in data['stairs']}
+        stairs.update(tuple(entry['position']) for entry in data.get('level_stairs', ()))
         for y in range(top, bottom + 1):
             for x in range(left, right + 1):
                 if data['terrain'][y][x] == Tile.WALL or (x, y) in stairs:
@@ -1206,7 +1241,7 @@ class VillageEditor:
                 data['terrain'][y][x] = int(Tile.FLOOR)
                 data['elevations'][y][x] = 0
                 data['textures'][y][x] = None
-        for key in ('stairs', 'surface_overlays', 'elevation_textures', 'building_foundations'):
+        for key in ('stairs', 'level_stairs', 'surface_overlays', 'elevation_textures', 'building_foundations'):
             if key in data:
                 data[key] = [entry for entry in data[key] if not inside(entry['position'])]
         if 'objects' in data:
@@ -1291,7 +1326,7 @@ class VillageEditor:
             for sy in range(top, bottom + 1):
                 for sx in range(left, right + 1):
                     candidate[name][sy + dy][sx + dx] = original[name][sy][sx]
-        for name in ('stairs', 'surface_overlays', 'elevation_textures', 'building_foundations', 'objects'):
+        for name in ('stairs', 'level_stairs', 'surface_overlays', 'elevation_textures', 'building_foundations', 'objects'):
             for entry in original.get(name, ()):
                 if inside(entry['position'], source):
                     moved = deepcopy(entry)
@@ -1505,7 +1540,8 @@ class VillageEditor:
     def _save(self) -> None:
         try:
             for portal_id, portal in self.data['portals'].items():
-                if portal_id != self.dungeon_entrance_id and 'destination_map' not in portal:
+                if (portal_id != self.dungeon_entrance_id and 'destination_map' not in portal
+                        and 'destination_dungeon' not in portal):
                     raise ValueError(f'Select a destination map for {portal_id}.')
             save_fixed_map(self.data, self.path)
         except (OSError, ValueError, yaml.YAMLError) as error:
@@ -1801,7 +1837,7 @@ class VillageEditor:
                 elif self.brush == 'NPC':
                     self._erase_npc(point)
                 else:
-                    self._erase_portal(self._portal_at(point))
+                    self._erase_portal_at(point)
                 self.quarter_surface = None
         elif event.type == pygame.KEYUP and event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
             self.area_key_anchor = None
@@ -2088,7 +2124,9 @@ class VillageEditor:
         if self.brush == 'Portal':
             self._text('Choose destination', (773, 354), color=self.MUTED)
             for destination, rect in self._portal_choices():
-                self._button(destination or 'Generated dungeon', rect,
+                label = {'level_stair:up': 'Level stair: Up',
+                         'level_stair:down': 'Level stair: Down'}.get(destination, destination or 'Generated dungeon')
+                self._button(label, rect,
                              destination == self.portal_destination and not self.erasing_portal)
             self._button('Erase portal', self.erase_portal_button, active=self.erasing_portal)
         overlays = {tuple(entry['position']): entry for entry in self.data.get('surface_overlays', ())}
@@ -2168,6 +2206,8 @@ class VillageEditor:
             pygame.draw.rect(self.screen, '#c99a5b', bounds.inflate(-8, -8), width=2)
         markers = [(self.data['player_start'], 'P', '#a0dcfa')]
         markers += [(row['position'], row['up'], '#f4d188') for row in self.data['stairs']]
+        markers += [(row['position'], 'U' if row['kind'] == 'up' else 'D', '#f4d188')
+                    for row in self.data.get('level_stairs', ())]
         markers += [(row['position'], 'N', '#efa8cc') for row in self.data['npcs'].values()]
         for row in self.data['portals'].values():
             markers.append((row['position'], 'D', '#afafff'))

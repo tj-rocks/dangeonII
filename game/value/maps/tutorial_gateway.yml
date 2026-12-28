@@ -1,0 +1,204 @@
+bgm: The Dungeon's Quiet Call.mp3
+show_floor_grid: false
+terrain:
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+elevations:
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+textures:
+- [common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone4.sprite.png, common/stone/stone5.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone5.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone4.sprite.png, common/stone/stone5.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone5.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone4.sprite.png, common/stone/stone4.sprite.png, common/stone/stone4.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone1.sprite.png, common/stone/stone1.sprite.png, common/stone/stone1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+- [common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png, common/stone/stone_wall1.sprite.png,
+  common/stone/stone_wall1.sprite.png]
+stairs: []
+player_start:
+- 9
+- 14
+npcs: {}
+portals:
+  dungeon_1:
+    position:
+    - 5
+    - 4
+    return_position:
+    - 5
+    - 5
+    destination_dungeon: dungeon_1
+  dungeon_2:
+    position:
+    - 13
+    - 4
+    return_position:
+    - 13
+    - 5
+    destination_dungeon: dungeon_2
+  dungeon_3:
+    position:
+    - 5
+    - 10
+    return_position:
+    - 5
+    - 11
+    destination_dungeon: dungeon_3
+  dungeon_4:
+    position:
+    - 13
+    - 10
+    return_position:
+    - 13
+    - 11
+    destination_dungeon: dungeon_4
+objects: []
+level_stairs:
+- position:
+  - 8
+  - 12
+  direction: S
+  visible_treads: 4
+  kind: up

@@ -205,6 +205,19 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
         world.set_stair_block(x, y, stair['base_height'], STAIR_DIRECTIONS[stair['up']], texture=texture)
         occupied.add((x, y))
 
+    level_stairs = data.get('level_stairs', [])
+    if not isinstance(level_stairs, list):
+        raise ValueError('Level stairs need a list of placements.')
+    for entry in level_stairs:
+        if not isinstance(entry, dict) or not {'position', 'direction', 'visible_treads', 'kind'} <= entry.keys():
+            raise ValueError('A level stair needs position, direction, visible_treads and kind.')
+        point = _floor_point(entry['position'], terrain, 'Level stair')
+        direction = entry['direction']
+        if point in occupied or not isinstance(direction, str) or direction not in STAIR_DIRECTIONS:
+            raise ValueError('Overlapping level stair or invalid direction.')
+        world.set_level_stair(*point, STAIR_DIRECTIONS[direction], entry['visible_treads'], kind=entry['kind'])
+        occupied.add(point)
+
     overlays = data.get('surface_overlays', [])
     if not isinstance(overlays, list):
         raise ValueError('Surface overlays need a list of placements.')
@@ -371,11 +384,16 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             if key == 'npcs':
                 world.place(Npc(record_id), *point)
             else:
-                for field in ('destination_map', 'destination_portal'):
+                for field in ('destination_map', 'destination_portal', 'destination_dungeon'):
                     if field in record and (not isinstance(record[field], str) or not record[field].isidentifier()):
                         raise ValueError(f'{record_id}.{field} needs a map or portal ID.')
                 if 'destination_portal' in record and 'destination_map' not in record:
                     raise ValueError(f'{record_id}.destination_portal requires destination_map.')
+                if 'destination_map' in record and 'destination_dungeon' in record:
+                    raise ValueError(f'{record_id} cannot target both a map and a dungeon.')
+                if ('destination_dungeon' in record
+                        and not (SETTINGS_DIR / 'dungeons' / f"{record['destination_dungeon']}.yml").is_file()):
+                    raise ValueError(f'{record_id}.destination_dungeon does not exist.')
                 world.open_building_entrance(point)
                 returns.append((record_id, _floor_point(record.get('return_position'), terrain, 'Return point')))
     for portal_id, point in returns:

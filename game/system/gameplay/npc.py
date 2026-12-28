@@ -105,7 +105,9 @@ class NpcActivity:
             for dx, dy in directions:
                 nx, ny = x + dx, y + dy
                 if (abs(nx - home_x) + abs(ny - home_y) > self.radius
-                        or (nx, ny) in self.reserved_cells):
+                        or (nx, ny) in self.reserved_cells
+                        or (getattr(self.dungeon, 'magic', None) is not None
+                            and self.dungeon.magic.blocks(nx, ny))):
                     continue
                 if self.dungeon.move_actor(actor, dx, dy).moved:
                     yield actor.npc_id, (x, y), (nx, ny)

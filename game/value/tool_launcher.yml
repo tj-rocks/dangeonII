@@ -13,4 +13,4 @@ tools:
   - {id: building_builder, name: 建築ツール, description: 建物・屋根・テクスチャを制作, module: tool.building_builder, function: main}
   - {id: character_maker, name: キャラクターメーカー, description: 主人公やNPCの外見を編集, module: tool.character_maker, function: run_character_maker}
   - {id: equipment_tuner, name: 装備調整, description: 武器・盾の位置やレイヤーを調整, module: tool.equipment_tuner, function: run_equipment_tuner}
-  - {id: sword_tuner, name: 剣アクション調整, description: 攻撃時の腕や剣の角度を調整, module: tool.sword_tuner, function: run_sword_tuner}
+  - {id: sword_tuner, name: アクション調整, description: 攻撃・剣跡・回避を調整, module: tool.sword_tuner, function: run_sword_tuner}

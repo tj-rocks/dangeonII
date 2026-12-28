@@ -56,3 +56,13 @@ def test_hold_shows_charge_after_tap_window(preview):
     battle.time_ms += sprite.config['player_sprite']['charge_blink']['interval_ms']
     sprite.draw(sprite.surface, (200, 200), battle)
     assert frames[-1][:2] == (1, sprite.config['player_sprite']['charge_blink']['dim_alpha'])
+
+
+def test_weak_recovery_uses_idle_pose_without_changing_combat_phase(preview):
+    sprite, battle, frames = preview
+    assert battle.attack(battle.player, 'weak')
+    action = battle.player.action
+    battle.time_ms = action.recovery_at
+    sprite.draw(sprite.surface, (200, 200), battle)
+    assert battle.phase(battle.player) == 3
+    assert frames[-1] == (-1, 255, True)

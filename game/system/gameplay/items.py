@@ -12,7 +12,8 @@ class ItemEvent:
         self.capacity = load_settings('player.yml')['inventory_slots']
         if type(self.capacity) is not int or self.capacity < 0:
             raise ValueError('inventory_slotsは0以上の整数にしてください')
-        self.events = {'use_heal_portion': self.use_heal_portion}
+        self.events = {'use_heal_portion': self.use_heal_portion,
+                       'use_magic_recovery': self.use_magic_recovery}
 
     def acquire(self, item_id):
         item = self.definitions[item_id]
@@ -31,7 +32,7 @@ class ItemEvent:
         if event not in self.events:
             raise ValueError(f'未知のアイテムイベント: {event}')
         if not self.events[event](item):
-            return 'HPは満タンです'
+            return '魔法の使用回数は満タンです' if event == 'use_magic_recovery' else 'HPは満タンです'
         self.player.inventory[item_id] -= 1
         if self.player.inventory[item_id] == 0:
             del self.player.inventory[item_id]
@@ -39,3 +40,6 @@ class ItemEvent:
 
     def use_heal_portion(self, item):
         return self.buff.heal(self.player, item['recovery_amount'])
+
+    def use_magic_recovery(self, item):
+        return self.player.restore_magic_uses(load_settings('magic.yml')['item_restore_amount'])

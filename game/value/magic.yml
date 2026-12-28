@@ -1,0 +1,9 @@
+order: [knockback, barrier, heal, light, fire]
+item_restore_amount: 1
+phases_ms: {prepare: 100, charge: 200, attack: 120, recovery: 250}  # 構え・ため・攻撃・残心の仮時間（ms）
+effects:
+  knockback: {name: 吹き飛ばし, max_uses: 3, range_tiles: 3, distance_tiles: 2}
+  barrier: {name: 障壁, max_uses: 3, duration_ms: 5000}
+  heal: {name: 回復, max_uses: 3, amount: 20}
+  light: {name: レミーラ, max_uses: 3, duration_ms: 15000}
+  fire: {name: 火炎, max_uses: 3, range_tiles: 3, width_tiles: 3, damage_percent: 100}

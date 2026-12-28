@@ -1,0 +1,484 @@
+# 武器種ごとに通常攻撃と魔法の動作を指定する。
+# 角度は度、沈みはピクセル、時間はミリ秒。魔法の姿勢と通常攻撃の振りは独立。
+sword:
+  magic:
+    tip_glow_enabled: false
+    phases_ms:
+      prepare: 100
+      charge: 200
+      attack: 120
+      recovery: 250
+    poses:
+      prepare:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      charge:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      attack:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      recovery:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+  attack:
+    swing_selection: shuffle
+    swing_variants:
+    - name: diagonal
+      effect: slash
+      motion: rotate
+      sword_offsets_degrees:
+      - -101
+      - 0
+      - -147
+      arm_offsets_degrees:
+      - -176
+      - 0
+      - -130
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+    - name: upward
+      effect: slash
+      motion: rotate
+      sword_offsets_degrees:
+      - 148
+      - 22
+      - 104
+      arm_offsets_degrees:
+      - 81
+      - 8
+      - 150
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+    - name: sweeping
+      effect: thrust
+      motion: fixed
+      sword_offsets_degrees:
+      - 21
+      - 25
+      - -28
+      arm_offsets_degrees:
+      - -36
+      - 20
+      - -39
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+spear:
+  magic:
+    tip_glow_enabled: false
+    phases_ms:
+      prepare: 100
+      charge: 200
+      attack: 120
+      recovery: 250
+    poses:
+      prepare:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      charge:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      attack:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      recovery:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+  attack:
+    swing_selection: shuffle
+    swing_variants:
+    - name: sweeping
+      effect: thrust
+      motion: fixed
+      sword_offsets_degrees:
+      - 26
+      - 25
+      - -28
+      arm_offsets_degrees:
+      - -47
+      - 20
+      - -39
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+dagger:
+  magic:
+    tip_glow_enabled: false
+    phases_ms:
+      prepare: 100
+      charge: 200
+      attack: 120
+      recovery: 250
+    poses:
+      prepare:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      charge:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      attack:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      recovery:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+  attack:
+    swing_selection: shuffle
+    swing_variants:
+    - name: diagonal
+      effect: slash
+      motion: rotate
+      sword_offsets_degrees:
+      - -101
+      - 0
+      - -147
+      arm_offsets_degrees:
+      - -176
+      - 0
+      - -130
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+    - name: upward
+      effect: slash
+      motion: rotate
+      sword_offsets_degrees:
+      - 148
+      - 5
+      - 90
+      arm_offsets_degrees:
+      - 81
+      - 46
+      - 146
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+    - name: sweeping
+      effect: thrust
+      motion: fixed
+      sword_offsets_degrees:
+      - 31
+      - 25
+      - -28
+      arm_offsets_degrees:
+      - -79
+      - 20
+      - -39
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+mace:
+  magic:
+    tip_glow_enabled: false
+    phases_ms:
+      prepare: 100
+      charge: 200
+      attack: 120
+      recovery: 250
+    poses:
+      prepare:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      charge:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      attack:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      recovery:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+  attack:
+    swing_selection: "sequence"
+    swing_variants:
+    - name: diagonal
+      effect: slash
+      motion: rotate
+      sword_offsets_degrees:
+      - -101
+      - 0
+      - -147
+      arm_offsets_degrees:
+      - -176
+      - 0
+      - -130
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+axe:
+  magic:
+    tip_glow_enabled: false
+    phases_ms:
+      prepare: 100
+      charge: 200
+      attack: 120
+      recovery: 250
+    poses:
+      prepare:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      charge:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      attack:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      recovery:
+        sword_offset_degrees: 0
+        arm_offset_degrees: 0
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+  attack:
+    swing_selection: shuffle
+    swing_variants:
+    - name: diagonal
+      effect: slash
+      motion: rotate
+      sword_offsets_degrees:
+      - -101
+      - 0
+      - -147
+      arm_offsets_degrees:
+      - -176
+      - 0
+      - -130
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+staff:
+  magic:
+    tip_glow_enabled: true
+    phases_ms:
+      prepare: 100
+      charge: 200
+      attack: 120
+      recovery: 250
+    poses:
+      prepare:
+        sword_offset_degrees: -25
+        arm_offset_degrees: -12
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      charge:
+        sword_offset_degrees: -45
+        arm_offset_degrees: -18
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      attack:
+        sword_offset_degrees: 30
+        arm_offset_degrees: 15
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+      recovery:
+        sword_offset_degrees: -10
+        arm_offset_degrees: -5
+        crouch_offset_pixels: 0
+        tilt_offset_degrees: 0
+  attack:
+    swing_selection: shuffle
+    swing_variants:
+    - name: diagonal
+      effect: "glow"
+      motion: "rotate"
+      sword_offsets_degrees:
+      - -75
+      - 0
+      - 152
+      arm_offsets_degrees:
+      - -160
+      - 0
+      - -170
+      sword_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: auto
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto
+      arm_rotation:
+        N: auto
+        NE: auto
+        E: auto
+        SE: clockwise
+        S: auto
+        SW: auto
+        W: auto
+        NW: auto

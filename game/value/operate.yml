@@ -7,6 +7,7 @@ bindings:
 battle:
   menu: m
   reaction: space
+  magic_next: c
   step_modifiers: [left shift, right shift]
   exploration_attack: x
   slower: f5

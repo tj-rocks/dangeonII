@@ -5,6 +5,21 @@ battle:
   initial_scene: duo
   minimum_damage: 1
   counter_damage_multiplier: 1.5
+  charge_damage_reduction_percent: 20  # 敵の溜め中に与えるダメージを追加で軽減
+  guard:
+    damage_reduction_percent: 50  # 正面の被ダメージを軽減する割合
+    dodge_input_interval_ms: 150  # Shift押下ごとのドッジ判定間隔。0で無効
+    dodge_peak_delay_ms: 180  # 回避の頂点と無敵時間
+    dodge_return_ms: 143  # 頂点から通常行動に戻れるまで
+    dodge_attack_followthrough_ms: 100  # 回避の頂点に敵の攻撃を合わせた後の振り抜き
+  charge_split:
+    short_charge_ms: 200
+    short_late_percent: 100
+    long_charge_ms: 1000
+    long_late_percent: 100
+  enemy_reactions:
+    prepare_evade_percent: 20
+    recovery_evade_percent: 80
   player:
     name: 主人公
     hp: 100

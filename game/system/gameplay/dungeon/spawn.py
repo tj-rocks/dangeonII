@@ -8,6 +8,58 @@ from .dungeon import Dungeon, Enemy, Item, Player, Tile
 GridPoint = tuple[int, int]
 
 
+def validate_spawn_settings(settings: dict, enemy_ids: list[str]) -> list[int]:
+    """階層の出現設定を検証し、敵リストに対応する抽選の重みを返す。"""
+    required = {'initial_count', 'max_alive', 'extra_per_depth', 'respawn', 'interval_ms',
+                'defeat_cooldown_ms', 'default_weight'}
+    if (not isinstance(settings, dict) or not required <= settings.keys()
+            or set(settings) - required - {'weights'}):
+        raise ValueError('spawnには出現数・上限・増援・時間・重みの全項目が必要です')
+    for key in ('initial_count', 'extra_per_depth', 'defeat_cooldown_ms'):
+        if type(settings[key]) is not int or settings[key] < 0:
+            raise ValueError(f'spawn.{key}は0以上の整数にしてください')
+    for key in ('max_alive', 'interval_ms', 'default_weight'):
+        if type(settings[key]) is not int or settings[key] < 1:
+            raise ValueError(f'spawn.{key}は1以上の整数にしてください')
+    if settings['initial_count'] > settings['max_alive']:
+        raise ValueError('spawn.initial_countはmax_alive以下にしてください')
+    if type(settings['respawn']) is not bool:
+        raise ValueError('spawn.respawnは真偽値にしてください')
+    weights = settings.get('weights', {})
+    if (not isinstance(weights, dict) or any(not isinstance(key, str) or type(value) is not int or value < 0
+                                            for key, value in weights.items())):
+        raise ValueError('spawn.weightsは敵IDと0以上の整数のマッピングにしてください')
+    selected = [weights.get(enemy_id, settings['default_weight']) for enemy_id in enemy_ids]
+    if not selected or not any(selected):
+        raise ValueError('出現対象の敵は重みが1以上のものを含めてください')
+    return selected
+
+
+def build_encounter(common: dict, settings: dict, enemy_ids: list[str], catalog: dict) -> dict:
+    """共通距離と階層の出現設定を、探索中に使う設定へまとめる。"""
+    if (not isinstance(enemy_ids, list) or not enemy_ids
+            or any(not isinstance(enemy_id, str) or enemy_id not in catalog for enemy_id in enemy_ids)):
+        raise ValueError('階層のenemiesは存在する敵IDの空でない配列にしてください')
+    weights = validate_spawn_settings(settings, enemy_ids)
+    if set(settings.get('weights', {})) - set(catalog):
+        raise ValueError('spawn.weightsに存在しない敵IDがあります')
+    enemy_spawn_range(common)
+    distance = common['despawn_distance_tiles']
+    if type(distance) is not int or distance < common['spawn_radius_tiles']:
+        raise ValueError('despawn_distance_tilesはspawn_radius_tiles以上にしてください')
+    encounter = {**common, 'enemy_id': enemy_ids[0],
+                 'activate_radius_tiles': max(1, *(catalog[enemy_id]['detection_range_tiles']
+                                                   for enemy_id in enemy_ids)),
+                 'respawn': None}
+    if settings['respawn']:
+        encounter['respawn'] = {
+            'enemy_ids': list(enemy_ids), 'enemy_weights': weights,
+            'base_max_alive': settings['max_alive'], 'extra_per_depth': settings['extra_per_depth'],
+            'delay_ms': settings['interval_ms'], 'defeat_cooldown_ms': settings['defeat_cooldown_ms'],
+        }
+    return encounter
+
+
 def enemy_spawn_limit(settings: dict, depth: int) -> int:
     """入口を深さ0として、現在の階層の生存敵数の上限を返す。"""
     base, extra = settings['base_max_alive'], settings['extra_per_depth']

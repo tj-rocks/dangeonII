@@ -2,6 +2,7 @@ dungeon: true
 player_equipment:
   weapon: training_sword
   shield: training_shield
+  staff: training_staff
 character:
   equipment: adventure_cloth
   face: standard
@@ -32,16 +33,34 @@ player_growth:
   attack_power: 0
   damage_reduction_percent: 0
 player_state:
-  hp: 100
+  hp: 92
   gold: 0
   inventory:
-    heal_portion: 3
-  map: guild
+    magic_recovery: 1
+    heal_portion: 4
+    fuguu_proof: 13
+  map: village
   position:
-  - 15
-  - 3
-  active_quest: null
+  - 20
+  - 2
+  active_quest:
+    type: hunt
+    target: fuguu
+    item: fuguu_proof
+    quantity: 5
+    reward: 150
+    name: フグー
+    template: normal
+    label: 通常
   equipment:
-    weapon: training_sword
+    weapon: training_staff
     shield: training_shield
   collected_items: []
+magic:
+  selected: knockback
+  uses:
+    knockback: 0
+    barrier: 3
+    heal: 2
+    light: 3
+    fire: 0
