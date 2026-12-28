@@ -856,3 +856,8 @@ NPCの会話距離: `NpcActivity.__init__`は`npcs.yml`の`movement.interaction_
 先端光: `TipGlowEffect.draw` は武器先端に発光を描き、`renderer.yml` の `tip_glow` で色・半径・表示時間を管理する。`OneHandedSwordAction.draw` は通常攻撃の振りの `effect` が `glow` のときに描く。魔法は `MagicSystem.cast_effect_elapsed_ms` で発動成功からの経過時間を取得し、`BattlePlayerSprite.draw` が武器種の `magic.tip_glow_enabled` に従い攻撃・残心中に同じ描画を使う。`SwordTuner` は軌跡タブで剣跡・突き・先端光を選び共通設定を編集し、魔法タブで武器種別に先端光を切り替える。
 
 杖の独立装備: `PlayerState.equip` は武器・盾と独立した `staff_id` を管理し、`Menu` は装備画面の杖枠に杖だけを表示する。`SaveData.load_equipment` は旧セーブで武器枠に入っている杖を読み込み時に杖枠へ移し、`save_equipment` と `save_player_state` は3枠を保存する。`DungeonRenderer.set_equipment` と `BattleRenderer` は通常武器と杖を `BattlePlayerSprite` に渡し、魔法中だけ杖の `OneHandedSwordAction` を表示する。杖がない場合も魔法は使え、魔法中は素手で表示する。
+
+武器パーツの下書き: `tool/weapon_parts_sketch.py`は刀身・鍔・柄を各10パターン、基準画像（34×17px）上で`PartCanvas`に描き、4倍に拡大して`game/assets/equipment/aseprite/sword.aseprite`へ書き出す。刀身・鍔・柄を別レイヤー（柄が最前面）、1パターンを1フレームとし、フレームごとのタグに3つのパターン名を付け、持ち手と刀身の中心線を示す`Guide (hide before export)`レイヤーを持つ。`render_part`は種別ごとの画像を返し、`export_parts`はAseprite CLIのLuaスクリプトで書き出す。`contact_sheet`は組み合わせの確認用に3枚を重ねる。色・パターン数・寸法は`game/value/weapon_parts.yml`に置く。下書きは手直し前提で、ゲームの描画には使わない。
+
+`tool/weapon_parts_preview.py`は`sword.aseprite`の刀身・鍔・柄の各10パターンを切り替えて確認するツール。`PartsLibrary.load`がAsepriteのCLIでレイヤー別・フレーム別にPNGを書き出して読み込み（タグ名「NN 刀身・鍔・柄」からパターン名を取得）、`changed`でファイルの更新時刻を比べる。`WeaponPartsPreview`は列のクリック・キーでパターンを選び、`composite`で重ねた画像を拡大・実寸表示する。`poll`が保存を検知して自動で`reload`し、「読み込み」ボタン（R）でも再読み込みできる。設定は`weapon_parts.yml`の`preview`。
+`WeaponPartsPreview`は選択中の組み合わせをPNGにして`OneHandedSwordAction`へ持たせ（`rebuild_action`、刃長は`blade_length_4x`で4倍絵から算出）、`draw_hand`で向き・姿勢（待機〜振り）別に実ゲームと同じ描画を表示する。

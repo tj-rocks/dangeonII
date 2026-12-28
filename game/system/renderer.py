@@ -3133,9 +3133,9 @@ class OneHandedSwordAction:
         self._direction_tuning = {
             direction: directional.get(direction, config) for direction in parts['direction_map']
         }
-        if any(tuning['sword_layer'] not in ('auto', 'top', 'bottom')
+        if any(tuning['sword_layer'] not in ('auto', 'top', 'bottom', 'under_arm')
                for tuning in self._direction_tuning.values()):
-            raise ValueError('sword_layerはauto・top・bottomのいずれかを指定してください')
+            raise ValueError('sword_layerはauto・top・bottom・under_armのいずれかを指定してください')
         self._manual_arm_behind_body: dict[str, bool] = {}
         weapon = config.get('equipment_weapon', 'legacy')
         scale = weapon_blade_scale(weapon)
@@ -3279,12 +3279,17 @@ class OneHandedSwordAction:
             self._draw_shield(destination, origin, direction, opacity, sink=sink)
         if sword_layer == 'bottom':
             self._draw_sword(destination, grip, direction, angle, opacity)
+        # under_arm: 体より前、腕（手）の画像より後ろ。手が柄に重なって握って見える。
+        if sword_layer == 'under_arm' and arm_behind_body:
+            self._draw_sword(destination, grip, direction, angle, opacity)
         if arm is not None and arm_behind_body:
             destination.blit(arm, arm.get_rect(center=shoulder))
         if sword_layer == 'auto' and sword_behind_body:
             self._draw_sword(destination, grip, direction, angle, opacity)
         padding = (image.get_width() - self._size[0]) // 2
         destination.blit(image, (origin[0] - padding, origin[1]))
+        if sword_layer == 'under_arm' and not arm_behind_body:
+            self._draw_sword(destination, grip, direction, angle, opacity)
         if arm is not None and not arm_behind_body:
             destination.blit(arm, arm.get_rect(center=shoulder))
         if sword_layer == 'top' or (sword_layer == 'auto' and not sword_behind_body):
@@ -3440,7 +3445,8 @@ class OneHandedSwordAction:
             raise ValueError('image_blade_lengthは正の整数にしてください')
         scale = length / source_length
         size = tuple(max(1, round(v * scale)) for v in image.get_size())
-        image = pygame.transform.scale(image, size)
+        # 高解像度で描いた画像は、縮小時に平均して滑らかにする。拡大はドットのまま。
+        image = pygame.transform.smoothscale(image, size) if scale < 1 else pygame.transform.scale(image, size)
         grip = tuple(round(v * scale) for v in item['grip'])
         radius = max(grip[0], grip[1], size[0] - grip[0], size[1] - grip[1]) + 1
         result = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)

@@ -128,9 +128,15 @@ def test_magic_tab_switch_rebuilds_weapon_in_ui_loop(monkeypatch):
         built.append(weapon.config['equipment_weapon']['weapon_type'])
         return weapon
     monkeypatch.setattr(SwordTuner, '_weapon', record_weapon)
-    def click(x, y):
-        return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(x, y))
-    batches = iter([[click(920, 45)], [click(919, 197)], [click(490, 197)], [pygame.event.Event(pygame.QUIT)]])
+    def click(point):
+        return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=point)
+    # ボタンの位置はレイアウトから求める（座標を直書きしない）
+    pygame.init()
+    probe = SwordTuner(pygame.display.set_mode((970, 600)))
+    probe.tab = 'Magic'
+    centers = {label: rect.center for label, rect, _ in probe._buttons()}
+    batches = iter([[click(centers['Magic'])], [click(centers['Type Next'])], [click(centers['Type Prev'])],
+                    [pygame.event.Event(pygame.QUIT)]])
     monkeypatch.setattr(pygame.event, 'get', lambda: next(batches, [pygame.event.Event(pygame.QUIT)]))
     run_sword_tuner()
     assert built[:4] == ['staff', 'staff', 'sword', 'staff']

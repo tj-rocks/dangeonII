@@ -14,3 +14,4 @@ tools:
   - {id: character_maker, name: キャラクターメーカー, description: 主人公やNPCの外見を編集, module: tool.character_maker, function: run_character_maker}
   - {id: equipment_tuner, name: 装備調整, description: 武器・盾の位置やレイヤーを調整, module: tool.equipment_tuner, function: run_equipment_tuner}
   - {id: sword_tuner, name: アクション調整, description: 攻撃・剣跡・回避を調整, module: tool.sword_tuner, function: run_sword_tuner}
+  - {id: weapon_parts_preview, name: 武器パーツ確認, description: 刀身・鍔・柄の10パターンを切り替えて確認, module: tool.weapon_parts_preview, function: run_weapon_parts_preview}

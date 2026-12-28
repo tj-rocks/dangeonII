@@ -1,0 +1,45 @@
+# 武器パーツ（刀身・鍔・柄）の下書きを、1つのAseprite（パーツ別レイヤー）へ書き出す設定。
+# 基準画像は実際の表示サイズ（34×17px）。書き出し時にscale倍（4倍）へ拡大する。
+base_size: [34, 17]
+scale: 4
+count: 10  # パーツ種別ごとのパターン数（Asepriteのフレーム数）
+output_dir: game/assets/equipment/aseprite  # Aseprite原稿の置き場
+sprite_name: sword.aseprite
+axis_row: 8  # 刀身の中心線の行（基準画像上）
+grip: [6, 8]  # 持ち手（基準画像上）。weapons.ymlのgripの1/scale
+blade_start_x: 11  # 刀身の根元
+guard_x: 9  # 鍔の左端
+# 刀身の長さ（持ち手から先端まで）の範囲。この範囲に収まる長さを各パターンへ割り当てる
+blade_length_range: [14, 26]
+palette:
+  blade: {light: [231, 245, 251], body: [166, 196, 216], shade: [120, 150, 176]}
+  guard: {light: [240, 205, 110], body: [190, 142, 64], shade: [140, 100, 46]}
+  hilt: {light: [128, 82, 54], body: [77, 48, 36], shade: [50, 30, 22]}
+guide:
+  layer_name: Guide (hide before export)
+  grip_color: [255, 70, 70, 255]
+  axis_color: [255, 230, 90, 140]
+# プレビューツール（tool/weapon_parts_preview.py）
+preview:
+  window: [1160, 700]
+  fps: 30
+  poll_interval_ms: 400  # Asepriteファイルの更新を確認する間隔
+  zoom: 3  # 画像（4倍絵）の表示倍率
+  font_size: 20
+  title_size: 26
+  row_height: 40
+  column_width: 170
+  background: '#192331'
+  panel: '#263548'
+  selected: '#2c8c78'
+  text: '#edf3f7'
+  muted: '#adc1d1'
+  preview_background: '#33445a'
+  grip_marker: [255, 70, 70]
+  initial_direction: SW
+  shield: training_shield  # 持たせる盾（shields.ymlのID）
+  reference_blade_pixels: 22  # renderer.ymlの剣の基準刃長。刀身が4倍絵の1/4で表示される倍率を求める
+  hand_preview_size: 150  # 持たせた表示の描画領域（実ゲームの描画px）
+  hand_zoom: 2
+  hand_foot: [75, 125]
+  hand_cycle_ms: 800

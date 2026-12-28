@@ -102,12 +102,12 @@ class EquipmentTuner:
                 yield label, pygame.Rect(635 + i * (width + 5), y, width, 32), label == selected
         if self.target == 'Weapon':
             layer = self.sword['direction_tuning'][self.direction]['sword_layer']
-            labels = ('Auto', 'Top', 'Bottom')
+            labels = ('Auto', 'Top', 'Bottom', 'Under arm')
         else:
             layer = 'top' if self.direction in self.sword['shield_top_directions'] else 'bottom'
             labels = ('Top', 'Bottom')
         for i, label in enumerate(labels):
-            yield label, pygame.Rect(635 + 115 * i, 555, 110, 32), layer == label.lower()
+            yield label, pygame.Rect(635 + 115 * i, 555, 110, 32), layer == label.lower().replace(' ', '_')
         for i, label in enumerate(('Save', 'Reset', 'Item')):
             yield label, pygame.Rect(635 + 150 * i, 625, 140, 36), label == 'Save'
 
@@ -144,9 +144,10 @@ class EquipmentTuner:
             self.playing = label == 'Play'
         elif label in ('Weak', 'Charged'):
             self.weak = label == 'Weak'
-        elif label in ('Auto', 'Top', 'Bottom'):
+        elif label in ('Auto', 'Top', 'Bottom', 'Under arm'):
             if self.target == 'Weapon':
-                self.change('renderer', ('direction_tuning', self.direction, 'sword_layer'), label.lower())
+                self.change('renderer', ('direction_tuning', self.direction, 'sword_layer'),
+                            label.lower().replace(' ', '_'))
             else:
                 top = self.sword['shield_top_directions'][:]
                 if self.direction in top:

@@ -89,6 +89,46 @@ def _is_int(value) -> bool:
     return type(value) is int
 
 
+class PanelLayout:
+    """右パネルを上から順に積むレイアウト。ボタン・スライダー・見出しの座標をここで一元管理する。"""
+
+    LEFT, WIDTH, TOP = 458, 482, 100
+    LABEL_WIDTH, GAP = 88, 6
+    ROW_HEIGHT, SLIDER_HEIGHT, BUTTON_HEIGHT = 36, 24, 28
+    SLIDER_BAR_X, SLIDER_BAR_WIDTH = 130, 288
+
+    def __init__(self) -> None:
+        self.y = self.TOP
+        self.buttons: list[tuple[str, pygame.Rect, bool]] = []
+        self.texts: list[tuple[str, tuple[int, int], str]] = []
+        self.bars: list[pygame.Rect] = []
+
+    def row(self, label: str, items: list[tuple[str, bool]], *, max_width: int = 120) -> None:
+        """左に項目名、右に等幅のボタンを並べる。items は (識別子, 選択中か)。"""
+        if label:
+            self.texts.append((label, (self.LEFT, self.y + 7), 'muted'))
+        left = self.LEFT + (self.LABEL_WIDTH if label else 0)
+        available = self.LEFT + self.WIDTH - left
+        width = min(max_width, (available - self.GAP * (len(items) - 1)) // len(items))
+        for index, (identifier, active) in enumerate(items):
+            rect = pygame.Rect(left + index * (width + self.GAP), self.y, width, self.BUTTON_HEIGHT)
+            self.buttons.append((identifier, rect, active))
+        self.y += self.ROW_HEIGHT
+
+    def text(self, text: str, kind: str = 'muted') -> None:
+        self.texts.append((text, (self.LEFT, self.y), kind))
+        self.y += 24
+
+    def gap(self, pixels: int = 6) -> None:
+        self.y += pixels
+
+    def sliders(self, count: int) -> None:
+        for _ in range(count):
+            self.bars.append(pygame.Rect(self.LEFT + self.SLIDER_BAR_X, self.y + 9, self.SLIDER_BAR_WIDTH, 8))
+            self.y += self.SLIDER_HEIGHT
+        self.y += 4
+
+
 class SwordTuner:
     """通常の戦闘と同じ描画クラスで、方向・所作ごとの武器と回避を確認する。"""
 
@@ -352,86 +392,112 @@ class SwordTuner:
             fields.append(('Arm angle', (*direction, *suffix, 'drawn_arm_angles_degrees', index - 3), -180, 180, 1))
         return fields
 
-    def _compact(self) -> bool:
-        """ラベルを左、値を右に置く省スペース配置か。"""
-        return self.tab in ('Action', 'Swing', 'Slash', 'Evade', 'Magic')
+    WEAPON_NAMES = {'sword': '剣', 'spear': '槍', 'dagger': '短剣', 'mace': 'メイス', 'axe': '斧', 'staff': '杖'}
+    VARIANT_NAMES = {'diagonal': '斜め斬り', 'upward': '斬り上げ', 'sweeping': 'なぎ払い'}
+    SLIDER_LABELS = {
+        'Blade length': '刃の長さ', 'Sword angle': '剣の角度', 'Arm angle': '腕の角度', 'Arm offset': '腕の補正',
+        'Prepare sink': '構えの沈み', 'Charge sink': '溜めの沈み', 'Recovery sink': '残心の沈み',
+        'Body tilt': '体の傾き', 'Waist sink': '腰の沈み', 'Guard sink': '防御の沈み',
+        'Retreat tiles': '後退距離', 'Duration ms': '時間 (ms)', 'Retreat peak': '後退の頂点',
+        'Spread px': '広がり (px)', 'Stroke width': '線の太さ',
+        'Color R': '色 R', 'Color G': '色 G', 'Color B': '色 B',
+    }
+
+    def _layout(self) -> PanelLayout:
+        """現在のタブの画面構成。ボタン・スライダー・見出しの位置はここだけで決める。"""
+        layout = PanelLayout()
+        tab = self.tab
+        directions = [(name, name == self.direction) for name in DIRECTIONS]
+        if tab == 'Sword':
+            directions += [('Linked', self.linked), ('Individual', not self.linked)]
+        layout.row('向き', directions, max_width=66)
+        weak = [('Weak', self.weak), ('Charged', not self.weak)]
+        weapon_row = ('武器: ' + self.WEAPON_NAMES[self.action_type],
+                      [('Type Prev', False), ('Type Next', False)])
+        variants = self.config['swing_variants']
+        variant = variants[self.variant] if not self.variant_error else None
+        if tab == 'Action':
+            layout.row('攻撃', weak)
+            layout.text(f"振りパターン: {self.VARIANT_NAMES.get(variant['name'], variant['name'])} "
+                        f"({self.variant + 1}/{len(variants)})", 'info')
+            layout.row('パターン', [('Prev', False), ('Selection', False),
+                                    ('Random On' if self.preview_random else 'Random Off', self.preview_random),
+                                    ('Next', False)])
+            layout.row(*weapon_row)
+            elapsed = (pygame.time.get_ticks() if self.playing else self.paused_ms) - self.started_ms
+            phase = {'Prepare': '構え', 'Charge': '溜め', 'Strike': '斬り', 'Recovery': '残心', 'Idle': '待機'}
+            layout.text('フェーズ: ' + phase[self._action_frame(elapsed)[2]])
+        elif tab == 'Sword':
+            layout.row('ポーズ', [(pose, pose == self.pose) for pose in POSES], max_width=64)
+            layout.row('攻撃', weak)
+            hand = self.config['direction_tuning'][self.direction]['weapon_hand']
+            layout.row('持つ手', [(name, name.lower() == hand) for name in ('Auto', 'Left', 'Right')])
+            layer = self.config['direction_tuning'][self.direction]['sword_layer']
+            layout.row('描画順', [(name, name.removeprefix('Layer ').lower().replace(' ', '_') == layer)
+                                  for name in ('Layer Auto', 'Top', 'Bottom', 'Under arm')])
+        elif tab == 'Swing':
+            if self.variant_error:
+                layout.text(self.variant_error, 'error')
+            else:
+                layout.text(f"振りパターン: {self.VARIANT_NAMES.get(variant['name'], variant['name'])} "
+                            f"({self.variant + 1}/{len(variants)})", 'info')
+            layout.row('パターン', [('Prev', False), ('Selection', False), ('Next', False)])
+            stages = ('Start', 'Middle', 'End')
+            layout.row('段階', [(name, index == self.swing_stage and not self.swing_playing)
+                                 for index, name in enumerate(stages)] + [('Preview swing', self.swing_playing)],
+                       max_width=96)
+            if variant is not None and variant['motion'] == 'rotate':
+                for key, label in (('sword_rotation', '剣の回転'), ('arm_rotation', '腕の回転')):
+                    layout.row(label, [(f'{key}:{mode}', variant[key][self.direction] == mode)
+                                       for mode in ROTATION_MODES])
+            layout.row(*weapon_row)
+        elif tab == 'Slash':
+            layout.text(f"振りパターン: {self.VARIANT_NAMES.get(variant['name'], variant['name'])} "
+                        f"({self.variant + 1}/{len(variants)})", 'info')
+            layout.row('パターン', [('Prev', False), ('Effect', False), ('Next', False)])
+            layout.row('攻撃', weak)
+            effect_key = 'tip_glow' if variant['effect'] == 'glow' else variant['effect'] + '_effect'
+            enabled = self.config[effect_key]['enabled']
+            layout.row('表示', [('Slash On', enabled), ('Slash Off', not enabled)])
+            layout.row(*weapon_row)
+        elif tab == 'Evade':
+            layout.row('モード', [(name, name == self.evade_mode) for name in EVADE_MODES])
+            layout.row('見た目', [(name, name == self._style_label())
+                                  for name in ('Lines', 'Afterimage', 'Clones', 'None')], max_width=96)
+        else:  # Magic
+            layout.row(*weapon_row)
+            stages = {'prepare': 'MPrepare', 'charge': 'MCharge', 'attack': 'MAttack', 'recovery': 'MRecovery'}
+            layout.row('段階', [(name, key == self.magic_stage) for key, name in stages.items()])
+        layout.gap(2)
+        layout.sliders(len(self._controls()))
+        if tab == 'Action':
+            layout.row('コマ送り', [('Step -', False), ('Step +', False)])
+        elif tab == 'Swing':
+            layout.row('', [('Next: Slash', False), ('Motion', False)], max_width=150)
+        elif tab == 'Magic':
+            layout.row('', [('Magic Play', self.magic_playing),
+                            ('Glow Toggle', self.weapon_actions[self.action_type]['magic']['tip_glow_enabled'])],
+                       max_width=150)
+        return layout
+
+    def _buttons(self):
+        width = (PanelLayout.WIDTH - PanelLayout.GAP * (len(TABS) - 1)) // len(TABS)
+        for index, label in enumerate(TABS):
+            yield label, pygame.Rect(PanelLayout.LEFT + index * (width + PanelLayout.GAP), 56, width, 30), label == self.tab
+        yield from self._layout().buttons
+        yield from self._row(('Pause' if self.playing else 'Play', 'Save'), 528, 126, '')
 
     def _row(self, labels, y: int, width: int, selected: str, left: int = 458):
         for index, label in enumerate(labels):
             yield label, pygame.Rect(left + index * (width + 7), y, width, 32), label == selected
-
-    def _buttons(self):
-        for index, label in enumerate(TABS):
-            yield label, pygame.Rect(565 + index * 65, 30, 60, 30), label == self.tab
-        yield from self._row(DIRECTIONS, 121, 65, self.direction)
-        if self.tab in ('Action', 'Swing', 'Slash'):
-            yield 'Type Prev', pygame.Rect(796, 465, 70, 30), False
-            yield 'Type Next', pygame.Rect(884, 465, 70, 30), False
-        if self.tab == 'Magic':
-            yield 'Type Prev', pygame.Rect(458, 182, 70, 30), False
-            yield 'Type Next', pygame.Rect(884, 182, 70, 30), False
-            yield 'Magic Play', pygame.Rect(458, 485, 150, 30), self.magic_playing
-            yield 'Glow Toggle', pygame.Rect(640, 485, 160, 30), self.weapon_actions[self.action_type]['magic']['tip_glow_enabled']
-            yield from self._row(('MPrepare', 'MCharge', 'MAttack', 'MRecovery'), 243, 105,
-                                 {'prepare':'MPrepare', 'charge':'MCharge', 'attack':'MAttack', 'recovery':'MRecovery'}[self.magic_stage])
-        elif self.tab == 'Action':
-            yield from self._row(('Weak', 'Charged'), 182, 126, 'Weak' if self.weak else 'Charged')
-            yield 'Prev', pygame.Rect(458, 222, 70, 30), False
-            yield 'Next', pygame.Rect(884, 222, 70, 30), False
-            yield ('Random On' if self.preview_random else 'Random Off'), pygame.Rect(757, 222, 115, 30), self.preview_random
-            yield 'Selection', pygame.Rect(750, 182, 165, 32), False
-            yield from self._row(('Step -', 'Step +'), 465, 110, '')
-        elif self.tab == 'Sword':
-            yield from self._row(POSES, 182, 73, self.pose)
-            yield from self._row(('Weak', 'Charged'), 243, 126, 'Weak' if self.weak else 'Charged')
-            yield from self._row(('Linked', 'Individual'), 121, 98, 'Linked' if self.linked else 'Individual', 748)
-            hand = self.config['direction_tuning'][self.direction]['weapon_hand']
-            for index, label in enumerate(('Auto', 'Left', 'Right')):
-                yield label, pygame.Rect(554 + index * 86, 283, 79, 28), label.lower() == hand
-            layer = self.config['direction_tuning'][self.direction]['sword_layer']
-            for index, label in enumerate(('Layer Auto', 'Top', 'Bottom')):
-                button_layer = label.removeprefix('Layer ').lower()
-                yield label, pygame.Rect(554 + index * 86, 317, 79, 28), button_layer == layer
-        elif self.tab == 'Swing':
-            yield 'Prev', pygame.Rect(458, 182, 80, 32), False
-            yield 'Next', pygame.Rect(874, 182, 80, 32), False
-            yield 'Selection', pygame.Rect(710, 182, 150, 32), False
-            stages = ('Start', 'Middle', 'End')
-            yield from self._row(stages, 243, 93, stages[self.swing_stage] if not self.swing_playing else '')
-            yield 'Preview swing', pygame.Rect(766, 243, 160, 32), self.swing_playing
-            variant = self.config['swing_variants'][self.variant]
-            if variant['motion'] == 'rotate':
-                for key, y in (('sword_rotation', 340), ('arm_rotation', 410)):
-                    for index, mode in enumerate(ROTATION_MODES):
-                        yield f'{key}:{mode}', pygame.Rect(564 + index * 98, y, 91, 28), variant[key][self.direction] == mode
-            yield 'Next: Slash', pygame.Rect(458, 465, 160, 32), False
-            yield 'Motion', pygame.Rect(636, 465, 150, 32), False
-        elif self.tab == 'Slash':
-            yield 'Prev', pygame.Rect(458, 182, 70, 30), False
-            yield 'Next', pygame.Rect(884, 182, 70, 30), False
-            yield 'Effect', pygame.Rect(715, 182, 150, 30), False
-            yield from self._row(('Weak', 'Charged'), 243, 126, 'Weak' if self.weak else 'Charged')
-            effect_kind = self.config['swing_variants'][self.variant]['effect']
-            effect_key = 'tip_glow' if effect_kind == 'glow' else effect_kind + '_effect'
-            enabled = self.config[effect_key]['enabled']
-            yield from self._row(('Slash On', 'Slash Off'), 243, 88,
-                                 'Slash On' if enabled else 'Slash Off', 748)
-        else:
-            yield from self._row(EVADE_MODES, 182, 90, self.evade_mode)
-            yield from self._row(('Lines', 'Afterimage', 'Clones', 'None'), 243, 95, self._style_label())
-        yield from self._row(('Pause' if self.playing else 'Play', 'Save'), 520, 126, '')
 
     def _style_label(self) -> str:
         style = self._get((EVADE_ROOT, 'style'))
         return style.capitalize()
 
     def _sliders(self):
-        top, gap = {'Action': (300, 38), 'Sword': (382, 44), 'Swing': (315, 70), 'Slash': (292, 24), 'Evade': (285, 23), 'Magic': (300, 36)}[self.tab]
-        for index, (label, field, minimum, maximum, step) in enumerate(self._controls()):
-            if self._compact():
-                bar = pygame.Rect(640, top + index * gap, 215, 8)
-            else:
-                bar = pygame.Rect(458, top + index * gap, 405, 8)
+        bars = self._layout().bars
+        for (label, field, minimum, maximum, step), bar in zip(self._controls(), bars):
             yield label, field, minimum, maximum, step, bar
 
     def _quantize(self, minimum, maximum, step, fraction: float) -> int | float:
@@ -589,8 +655,8 @@ class SwordTuner:
         elif label in ('Auto', 'Left', 'Right'):
             self._change_value(('direction_tuning', self.direction, 'weapon_hand'), label.lower())
             self._mark()
-        elif label in ('Layer Auto', 'Top', 'Bottom'):
-            layer = label.removeprefix('Layer ').lower()
+        elif label in ('Layer Auto', 'Top', 'Bottom', 'Under arm'):
+            layer = label.removeprefix('Layer ').lower().replace(' ', '_')
             self._change_value(('direction_tuning', self.direction, 'sword_layer'), layer)
             self._mark()
         elif label in ('Step -', 'Step +'):
@@ -716,11 +782,8 @@ class SwordTuner:
     def _draw_slider(self, label: str, field: NumberPath, minimum, maximum, step, bar: pygame.Rect) -> None:
         value = self._display_value(field)
         shown = f'{value:.2f}' if type(step) is float else str(value)
-        if self._compact():
-            self._text(label, (458, bar.y - 6))
-            self._text(shown, (bar.right + 14, bar.y - 6))
-        else:
-            self._text(f'{label}   {shown}', (bar.x, bar.y - 24))
+        self._text(self.SLIDER_LABELS.get(label, label), (PanelLayout.LEFT, bar.y - 6))
+        self._text(shown, (bar.right + 14, bar.y - 6))
         pygame.draw.rect(self.screen, (58, 70, 88), bar, border_radius=4)
         fraction = max(0, min(1, (value - minimum) / (maximum - minimum))) if maximum != minimum else 0
         pygame.draw.circle(self.screen, (111, 226, 186), (bar.x + round(bar.width * fraction), bar.centery), 7)
@@ -806,8 +869,10 @@ class SwordTuner:
                               strike_duration_ms=strike_duration)
         self.screen.blit(pygame.transform.scale_by(self.preview, 2.6), (31, 105))
         self._text('プレビュー', (37, 40), title=True)
-        self._text('動作調整', (458, 40), title=True)
-        self._draw_labels()
+        self._text('動作調整', (PanelLayout.LEFT, 24), title=True)
+        colors = {'muted': (163, 177, 198), 'info': (225, 230, 240), 'error': (230, 150, 130)}
+        for text, position, kind in self._layout().texts:
+            self._text(text, position, colors[kind])
         for label, rect, selected in self._buttons():
             color = (38, 116, 99) if selected or label == 'Save' else (43, 52, 67)
             pygame.draw.rect(self.screen, color, rect, border_radius=6)
@@ -815,7 +880,7 @@ class SwordTuner:
                      'Prev': '前', 'Next': '次', 'Start': '開始', 'Middle': '中間', 'End': '終点',
                      'Preview swing': '振りを再生', 'Next: Slash': '次へ：軌跡',
                      'Pause': '停止', 'Play': '再生', 'Save': '保存',
-                     'Selection': '出順：ランダム' if self.config['swing_selection'] == 'shuffle' else '出順：順番',
+                     'Selection': 'ランダム順' if self.config['swing_selection'] == 'shuffle' else '順番',
                      'Motion': '回転：なし' if self.config['swing_variants'][self.variant]['motion'] == 'fixed' else '回転：あり',
                      'Effect': {'thrust': '効果：突き', 'slash': '効果：剣跡', 'glow': '効果：先端光'}[self.config['swing_variants'][self.variant]['effect']],
                      'Glow Toggle': '先端光：あり' if self.weapon_actions[self.action_type]['magic']['tip_glow_enabled'] else '先端光：なし',
@@ -823,7 +888,12 @@ class SwordTuner:
                      'Magic': '魔法', 'Type Prev': '武器前', 'Type Next': '武器次',
                      'Magic Play': '動きを再生',
                      'MPrepare': '構え', 'MCharge': 'ため', 'MAttack': '発動', 'MRecovery': '残心',
-                     'Weak': '通常', 'Charged': '溜め', 'Slash On': '軌跡あり', 'Slash Off': '軌跡なし'}
+                     'Weak': '通常', 'Charged': '溜め', 'Slash On': '軌跡あり', 'Slash Off': '軌跡なし',
+                     'Idle': '待機', 'Walk': '歩行', 'Prepare': '構え', 'Charge': '溜め', 'Strike': '斬り',
+                     'Recovery': '残心', 'Linked': '連動', 'Individual': '個別',
+                     'Auto': '自動', 'Left': '左', 'Right': '右', 'Layer Auto': '自動', 'Top': '前面', 'Bottom': '背面', 'Under arm': '手の下',
+                     'Dodge': 'ドッジ', 'Guard': '防御', 'Lines': '輪', 'Afterimage': '残像', 'Clones': '分身',
+                     'None': 'なし', 'Step -': '-25ms', 'Step +': '+25ms'}
             if label.startswith(('sword_rotation:', 'arm_rotation:')):
                 mode = label.split(':', 1)[1]
                 caption = {'auto': '自動', 'clockwise': '時計回り', 'counterclockwise': '反時計'}[mode]
@@ -838,49 +908,6 @@ class SwordTuner:
         self._text(self.status, (458, 565), (163, 177, 198))
         pygame.display.flip()
 
-    def _draw_labels(self) -> None:
-        muted = (163, 177, 198)
-        self._text('向き', (458, 102), muted)
-        if self.tab in ('Action', 'Swing', 'Slash'):
-            names = {'sword': '剣', 'spear': '槍', 'dagger': '短剣', 'mace': 'メイス', 'axe': '斧', 'staff': '杖'}
-            self._text('武器: ' + names[self.action_type], (800, 205), muted)
-        if self.tab == 'Magic':
-            names = {'sword': '剣', 'spear': '槍', 'dagger': '短剣', 'mace': 'メイス', 'axe': '斧', 'staff': '杖'}
-            self._text('武器種: ' + names[self.action_type], (550, 190), muted)
-        elif self.tab == 'Action':
-            elapsed = (pygame.time.get_ticks() if self.playing else self.paused_ms) - self.started_ms
-            self._text('Attack', (458, 163), muted)
-            self._text('Phase: ' + self._action_frame(elapsed)[2], (458, 282), muted)
-            variant = self.config['swing_variants'][self.variant]
-            self._text(f"Variant: {variant['name']} ({self.variant + 1}/{len(self.config['swing_variants'])})", (555, 230), muted)
-            self._text('Space: play/pause   Arrow keys: step 25ms', (458, 258), muted)
-        elif self.tab == 'Sword':
-            for label, y in (('Pose', 163), ('Attack', 224), ('Screen hand', 290), ('Sword layer', 324)):
-                self._text(label, (458, y), muted)
-        elif self.tab in ('Swing', 'Slash'):
-            if self.tab == 'Slash':
-                self._text('2. 剣跡', (458, 205), muted)
-                variant = self.config['swing_variants'][self.variant]
-                names = {'diagonal': '斜め斬り', 'upward': '斬り上げ', 'sweeping': 'なぎ払い'}
-                self._text(names.get(variant['name'], variant['name']), (550, 190), muted)
-            if self.tab == 'Swing':
-                self._text('1. 振りパターン', (458, 163), muted)
-                if self.config['swing_variants'][self.variant]['motion'] == 'rotate':
-                    self._text('剣の回転', (458, 345), muted)
-                    self._text('腕の回転', (458, 415), muted)
-                if self.variant_error:
-                    self._text(self.variant_error, (550, 190), (230, 150, 130))
-                else:
-                    variants = self.config['swing_variants']
-                    names = {'diagonal': '斜め斬り', 'upward': '斬り上げ', 'sweeping': 'なぎ払い'}
-                    variant_name = variants[self.variant]['name']
-                    name = f'{names.get(variant_name, variant_name)}  ({self.variant + 1}/{len(variants)})'
-                    rendered = self.font.render(name, True, (225, 230, 240))
-                    self.screen.blit(rendered, rendered.get_rect(center=(625, 198)))
-        else:
-            self._text('Mode', (458, 163), muted)
-            self._text('Style', (458, 224), muted)
-
     def _notes(self) -> list[str]:
         notes = []
         if self.tab == 'Swing':
@@ -891,7 +918,7 @@ class SwordTuner:
                 notes.append('自動＝近い回り方（向き別に保存）')
                 notes.append('角度の補正はすべての向きに反映')
             if not self.config['animate_swing']:
-                notes.append('Swing animation is disabled in renderer.yml')
+                notes.append('振りの動きは renderer.yml で無効です')
         elif self.tab == 'Slash':
             notes.append('ゆっくり再生中（実速は「動作」）')
         if self.tab == 'Slash':
@@ -900,9 +927,9 @@ class SwordTuner:
             if not self.config[key]['enabled']:
                 notes.append('エフェクトは表示オフです')
         if self.tab == 'Evade':
-            notes.append('Visual only; dodge timing: combat.yml')
+            notes.append('見た目のみ。回避の時間は combat.yml')
         if self.tab == 'Action' and self.weak:
-            notes.append('Weak: strike shown; recovery still applies')
+            notes.append('通常: 斬りを表示。残心の硬直は残ります')
         return notes
 
 
