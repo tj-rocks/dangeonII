@@ -64,3 +64,20 @@ def test_hand_preview_follows_selection_and_buttons(app):
         tool.click(rect.center)
         tool.draw(screen, 50)
     assert (tool.direction, tool.pose) == ('SE', 'Recovery')
+
+
+def test_color_presets_recolor_each_part_and_keep_shape(app):
+    tool, screen = app
+    config = tool.library.config
+    assert all(len(config['colors'][kind]) == 5 for kind in preview.PARTS)
+    for kind in preview.PARTS:  # 標準色は下書きのpaletteと同じ
+        assert {t: config['colors'][kind][0][t] for t in preview.TONES} == {t: config['palette'][kind][t] for t in preview.TONES}
+    before = tool.recolor('blade')
+    tool.click([r for k, i, r in tool.color_rectangles() if k == 'blade' and i == 3][0].center)
+    after = tool.recolor('blade')
+    assert tool.color['blade'] == 3 and tool.color['guard'] == 0
+    assert after.tobytes() != before.tobytes()
+    assert after.getchannel('A').tobytes() == before.getchannel('A').tobytes()  # 形は変わらない
+    colors = {p[:3] for p in after.getdata() if p[3]}
+    assert colors <= {tuple(config['colors']['blade'][3][t]) for t in preview.TONES}
+    tool.draw(screen, 0)

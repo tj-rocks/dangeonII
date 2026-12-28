@@ -16,6 +16,7 @@ from game.system.renderer import OneHandedSwordAction, PlayerSprites, battle_spr
 from tool.weapon_parts_sketch import MAC_ASEPRITE, PART_NAMES
 
 PARTS = ('blade', 'guard', 'hilt')  # 下から順に重ねる（柄が最前面）
+TONES = ('light', 'body', 'shade')
 DIRECTIONS = ('NW', 'NE', 'SW', 'SE')
 POSES = ('Idle', 'Prepare', 'Charge', 'Strike', 'Recovery')  # Idleはphase=-1、他は2つ戻した番号
 
@@ -86,6 +87,7 @@ class WeaponPartsPreview:
         self.library = library
         self.settings = settings
         self.selection = {kind: 0 for kind in PARTS}
+        self.color = {kind: 0 for kind in PARTS}
         self.status = ''
         self.next_poll = 0
         self.font = pygame.font.Font(font_path, settings['font_size'])
@@ -163,11 +165,38 @@ class WeaponPartsPreview:
     def step(self, kind: str, delta: int):
         self.select(kind, (self.selection[kind] + delta) % self.library.count(kind))
 
+    def recolor(self, kind: str) -> Image.Image:
+        """下書きの3階調のうち最も近いものを、選択中のプリセットの階調へ置き換える。"""
+        config = self.library.config
+        source = [tuple(config['palette'][kind][tone]) for tone in TONES]
+        target = [tuple(config['colors'][kind][self.color[kind]][tone]) for tone in TONES]
+        image = self.library.images[kind][self.selection[kind]].copy()
+        cache = {}
+        pixels = image.load()
+        for y in range(image.height):
+            for x in range(image.width):
+                red, green, blue, alpha = pixels[x, y]
+                if alpha == 0:
+                    continue
+                key = (red, green, blue)
+                if key not in cache:
+                    nearest = min(range(3), key=lambda i: sum((a - b) ** 2 for a, b in zip(key, source[i])))
+                    cache[key] = target[nearest]
+                pixels[x, y] = (*cache[key], alpha)
+        return image
+
     def composite(self) -> Image.Image:
         base = Image.new('RGBA', self.library.images[PARTS[0]][0].size, (0, 0, 0, 0))
         for kind in PARTS:
-            base = Image.alpha_composite(base, self.library.images[kind][self.selection[kind]])
+            base = Image.alpha_composite(base, self.recolor(kind))
         return base
+
+    def color_rectangles(self):
+        """(kind, index, rect) 色見本。パーツ列の下に並べる。"""
+        s = self.settings
+        size = (s['column_width'] - 10) // 5 - 2
+        return [(kind, i, pygame.Rect(20 + c * s['column_width'] + i * (size + 2), 520, size, 28))
+                for c, kind in enumerate(PARTS) for i in range(len(self.library.config['colors'][kind]))]
 
     def part_rectangles(self):
         """(kind, index, rect) の一覧。クリック判定と描画で共通に使う。"""
@@ -187,6 +216,10 @@ class WeaponPartsPreview:
         if self.load_button().collidepoint(position):
             self.reload()
             return
+        for kind, index, rect in self.color_rectangles():
+            if rect.collidepoint(position):
+                self.color[kind] = index
+                self.hand_dirty = True
         for label, rect, _ in self.hand_buttons():
             if rect.collidepoint(position):
                 if label in DIRECTIONS:
@@ -221,6 +254,11 @@ class WeaponPartsPreview:
             pygame.draw.rect(screen, s['selected'] if chosen else s['panel'], rect, border_radius=5)
             text = f'{index + 1:02d} {self.library.names[kind][index]}'
             screen.blit(self.font.render(text, True, s['text']), (rect.x + 8, rect.y + 6))
+        for kind, index, rect in self.color_rectangles():
+            tones = self.library.config['colors'][kind][index]
+            pygame.draw.rect(screen, tones['body'], rect, border_radius=4)
+            if self.color[kind] == index:
+                pygame.draw.rect(screen, s['text'], rect.inflate(4, 4), 2, border_radius=5)
         self.draw_preview(screen, dt)
         screen.blit(self.font.render(self.status, True, s['muted']), (20, s['window'][1] - 34))
 
@@ -251,10 +289,10 @@ class WeaponPartsPreview:
         grip = self.library.config['grip']
         scale = self.library.config['scale']
         pygame.draw.circle(screen, s['grip_marker'], (area.x + 20 + grip[0] * scale * zoom, area.y + 20 + grip[1] * scale * zoom), 4, 1)
-        names = ' / '.join(self.library.names[k][self.selection[k]] for k in PARTS)
-        screen.blit(self.font.render(names, True, s['text']), (20, 540))
+        names = ' / '.join(f"{self.library.names[k][self.selection[k]]}（{self.library.config['colors'][k][self.color[k]]['name']}）" for k in PARTS)
+        screen.blit(self.font.render(names, True, s['text']), (20, 580))
         screen.blit(self.font.render('キー: ←→ 刀身 / ↑↓ 鍔 / A・D 柄 / R 読み込み', True, s['muted']),
-                    (20, 576))
+                    (20, 616))
         self.draw_hand(screen, dt)
 
     def draw_hand(self, screen, dt):

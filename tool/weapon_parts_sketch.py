@@ -54,7 +54,7 @@ def _blade(canvas, x0, tip, axis, half, *, bend=0.0, wave=0, notch=False, groove
         canvas.column(x, top, bottom)
         if groove and h >= 2 and x < tip - 3 and x > x0 + 1:
             canvas.put(x, center, 'shade')
-    if bend == 0 and not wave:
+    if bend == 0 and not wave and taper:
         canvas.put(tip, axis, 'light')
 
 
@@ -71,7 +71,7 @@ def blade_patterns(config):
         ('反り',       lambda c, t: _blade(c, start, grip_x + 21, axis, 2, bend=1.0)),
         ('樋入り',     lambda c, t: _blade(c, start, grip_x + 23, axis, 3, groove=True)),
         ('鋸刃',       lambda c, t: _blade(c, start, grip_x + 19, axis, 3, notch=True)),
-        ('短刀',       lambda c, t: _blade(c, start, grip_x + low, axis, 2, taper=3)),
+        ('平頭',       lambda c, t: _blade(c, start, grip_x + 20, axis, 3, taper=0)),
         ('楔形',       lambda c, t: _blade(c, start, grip_x + high - 1, axis, lambda t: round(3 * (1 - t)) + 0, taper=1)),
         ('波刃',       lambda c, t: _blade(c, start, grip_x + 22, axis, 2, wave=2)),
     ]
