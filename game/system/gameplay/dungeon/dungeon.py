@@ -115,6 +115,14 @@ class LevelStair:
     direction: tuple[int, int]
     visible_treads: int
     kind: str = 'down'
+    size: int = 1  # 1辺のマス数。size×sizeの全マスが同じインスタンスを指す
+    origin: tuple[int, int] = (0, 0)  # 占有範囲の左上（x・yが最小）のマス。描画は1回だけここで行う
+
+    @property
+    def cells(self) -> tuple[tuple[int, int], ...]:
+        """占有する全マス。左上を先頭に並べる。"""
+        ox, oy = self.origin
+        return tuple((ox + dx, oy + dy) for dy in range(self.size) for dx in range(self.size))
 
 
 @trace_class(info_methods=("__init__", "set_tile", "place", "move_player", "move_actor", "remove_actor"))
@@ -150,6 +158,7 @@ class Dungeon:
         self.void_wall_texture: str | None = None
         self.floor_brightness_by_elevation: dict[int, float] = {}
         self.show_floor_grid = True
+        self.dark = False  # 暗闇（視界の制限）を描くか。生成ダンジョンのパターンで決まる
         self.bgm: str | None = None
         self.allow_half_tile_steps = False
         self.conversation_pass_through: frozenset[tuple[int, int]] = frozenset()
@@ -352,22 +361,34 @@ class Dungeon:
         self._floor_textures.pop((x, y), None)
         self._stair_blocks[y][x] = StairBlock(base_height, up_direction, texture)
 
-    def set_level_stair(self, x: int, y: int, direction: tuple[int, int], visible_treads: int, *, kind: str = 'down') -> None:
-        """階層移動階段の開口部を床へ設定する。"""
+    def set_level_stair(self, x: int, y: int, direction: tuple[int, int], visible_treads: int, *,
+                        kind: str = 'down', size: int = 1) -> None:
+        """階層移動階段を(x, y)を左上とするsize×sizeの床へ設定する。全マスが同じLevelStairを指す。"""
         if direction not in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             raise ValueError("階層階段の方向は上下左右で指定してください")
         if type(visible_treads) is not int or visible_treads <= 0:
             raise ValueError("階層階段の踏み段数は正の整数にしてください")
         if kind not in ('up', 'down'):
             raise ValueError('階層階段の種類はupまたはdownにしてください')
-        self._check_bounds(x, y)
-        if self._terrain[y][x] != Tile.FLOOR:
-            raise ValueError("階層階段は床に設定してください")
-        if self._stair_blocks[y][x] is not None:
-            raise ValueError("標高用階段と階層階段は同じマスに置けません")
-        if self._actors[y][x] is not None or self._items[y][x] is not None:
-            raise ValueError("配置物のあるマスには階層階段を置けません")
-        self._level_stairs[y][x] = LevelStair(direction, visible_treads, kind)
+        if type(size) is not int or size < 1:
+            raise ValueError('階層階段の大きさは正の整数にしてください')
+        stair = LevelStair(direction, visible_treads, kind, size, (x, y))
+        for cx, cy in stair.cells:
+            self._check_bounds(cx, cy)
+            if self._terrain[cy][cx] != Tile.FLOOR:
+                raise ValueError("階層階段は床に設定してください")
+            if self._stair_blocks[cy][cx] is not None:
+                raise ValueError("標高用階段と階層階段は同じマスに置けません")
+            if self._level_stairs[cy][cx] is not None:
+                raise ValueError("階層階段同士は重ねられません")
+            if self._actors[cy][cx] is not None or self._items[cy][cx] is not None:
+                raise ValueError("配置物のあるマスには階層階段を置けません")
+            if (cx, cy) in self._object_cells or (cx, cy) in self._building_cells:
+                raise ValueError("オブジェクトや建物のあるマスには階層階段を置けません")
+        if len({self._elevations[cy][cx] for cx, cy in stair.cells}) != 1:
+            raise ValueError("階層階段は同じ標高の床に置いてください")
+        for cx, cy in stair.cells:
+            self._level_stairs[cy][cx] = stair
 
     def edge_height(self, x: int, y: int, dx: int, dy: int) -> float | None:
         """マスの出入口の標高。階段の横面には出入口がない。"""
@@ -458,7 +479,9 @@ class Dungeon:
             self._floor_textures.pop((x, y), None)
             self._elevation_textures.pop((x, y), None)
             self._elevations[y][x], self._stair_blocks[y][x] = 0, None
-            self._level_stairs[y][x] = None
+            if (stair := self._level_stairs[y][x]) is not None:
+                for cx, cy in stair.cells:  # 一部のマスが床でなくなったら階段全体を外す
+                    self._level_stairs[cy][cx] = None
             self._support_depths[y][x] = 0
 
     def place(self, entity: Player | Enemy | Npc | Item, x: int, y: int) -> None:

@@ -4,7 +4,7 @@ sword:
   prepare_multiplier: 1.0
   recovery_multiplier: 1.0
   reach: {weak: 2, charged: 2}
-  distance_damage_percent: [50, 100]
+  distance_damage_percent: [100, 100]
 spear:
   prepare_multiplier: 1.5
   recovery_multiplier: 1.0
@@ -18,13 +18,13 @@ dagger:
 mace:
   prepare_multiplier: 1.8
   recovery_multiplier: 1.8
-  reach: {weak: 1, charged: 1}
-  distance_damage_percent: [100]
+  reach: {weak: 2, charged: 2}
+  distance_damage_percent: [150, 50]  # 1マス目は攻撃力ボーナス、2マス目は半減
 axe:
   prepare_multiplier: 1.8
   recovery_multiplier: 1.8
-  reach: {weak: 1, charged: 1}
-  distance_damage_percent: [100]
+  reach: {weak: 2, charged: 2}
+  distance_damage_percent: [150, 50]  # 1マス目は攻撃力ボーナス、2マス目は半減
 staff:
   prepare_multiplier: 1.0
   recovery_multiplier: 1.0

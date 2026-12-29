@@ -116,13 +116,13 @@ def test_apply_all_wall_textures_keeps_floor_and_supports_undo(tmp_path):
     path = tmp_path / 'map.yml'
     data = {'terrain': [[1, 1, 1], [1, 0, 1], [1, 1, 1]],
             'elevations': [[0] * 3 for _ in range(3)],
-            'textures': [[None] * 3, [None, 'common/wood/wood2.sprite.png', None], [None] * 3],
+            'textures': [[None] * 3, [None, 'village/common/wood/wood2.sprite.png', None], [None] * 3],
             'stairs': [], 'player_start': [1, 1], 'npcs': {}, 'portals': {}}
     save_fixed_map(data, path)
     editor = VillageEditor(pygame.display.set_mode((1088, 708)), path)
     editor.brush = 'Wall'
     editor._reload_textures()
-    name = 'common/wood/wood3.sprite.png'
+    name = 'village/common/wood/wood3.sprite.png'
     editor._select_texture(editor.texture_ids.index(name))
     editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=editor.all_wall_texture_button.center))
     assert all(editor.data['textures'][y][x] == name for y, row in enumerate(data['terrain'])

@@ -78,8 +78,8 @@ def test_equipped_sword_range_and_distance_damage(monkeypatch, distance):
     monkeypatch.setattr('game.system.gameplay.combat.battle.randrange', lambda _: 0)
     attack = session.player.action.spec
     expected = session.damage_calculator.calculate(session.player, enemy, attack)
-    if distance == 1:
-        expected = max(session.damage_calculator.minimum_damage, expected // 2)
+    percent = load_settings('weapon_types.yml')['sword']['distance_damage_percent'][distance - 1]
+    expected = max(session.damage_calculator.minimum_damage, expected * percent // 100)  # 剣は1・2マス目とも100%
     assert session.position(enemy) in session.attack_cells(session.player)
     hits = session._build_hit_results([(session.player, enemy)])
     assert len(hits) == 1 and hits[0][2] == expected
@@ -244,10 +244,10 @@ def test_charged_hit_interrupts_enemy_charge_without_counting_as_counter():
     assert session.phase(enemy) == 3
     assert session.counter_count == 0
     assert enemy.action.interrupted
-    assert enemy.hp == enemy.max_hp - 3
+    assert enemy.hp == enemy.max_hp - 6  # 剣の1マス目は100%
 
 
-@pytest.mark.parametrize('direction,expected', [((0, -1), 5), ((-1, 0), 4), ((1, 0), 4)])
+@pytest.mark.parametrize('direction,expected', [((0, -1), 10), ((-1, 0), 8), ((1, 0), 8)])
 def test_side_damage_bonus_and_rear_stays_normal(direction, expected):
     session = make()
     enemy = session.enemies[0]
@@ -444,7 +444,7 @@ def test_attack_phase_has_a_pre_impact_counter_window_and_exact_hit_time():
     assert session.evade_count == 0
     assert session.counter_count == 1
     assert enemy.action.interrupted
-    assert enemy.hp == enemy.max_hp - 6
+    assert enemy.hp == enemy.max_hp - 12
     other = make()
     other.player.damage_reduction_percent = 20
     attacker = other.enemies[0]
@@ -480,7 +480,7 @@ def test_space_hold_fires_once_at_configured_time_without_releasing():
     assert session.phase(session.player) == 1
     session.step(1)
     assert session.phase(session.player) == 2
-    assert enemy.hp == enemy.max_hp - 4
+    assert enemy.hp == enemy.max_hp - 8
     session.step(sum(session.player.attacks['charged'].phases_ms[2:]))
     assert not session.press_attack()  # 押しっぱなしでは再発動しない
     assert len(session.events) == 1
@@ -513,7 +513,7 @@ def test_release_during_charge_after_tap_window_starts_weak_attack():
     assert session.player.action.spec is weak
     assert session.held_attack_cycle is None
     session.step(sum(weak.phases_ms[:2]))
-    assert enemy.hp == enemy.max_hp - 4
+    assert enemy.hp == enemy.max_hp - 8
     assert len(session.events) == 1
 
 
@@ -910,3 +910,13 @@ def test_dodge_interval_config_rejects_negative_values():
     settings['guard']['dodge_input_interval_ms'] = -1
     with pytest.raises(ValueError, match='dodge_input_interval_ms'):
         BattleSession('practice', settings=settings)
+
+
+def test_weapon_type_damage_by_distance_keeps_the_agreed_shape():
+    types = load_settings('weapon_types.yml')
+    assert types['sword']['distance_damage_percent'] == [100, 100]  # 剣は1・2マス目で攻撃力が変わらない
+    for name in ('mace', 'axe'):
+        weapon = types[name]
+        assert weapon['reach'] == {'weak': 2, 'charged': 2}
+        first, second = weapon['distance_damage_percent']
+        assert first > 100 and second == 50  # 1マス目はボーナス、2マス目は半減

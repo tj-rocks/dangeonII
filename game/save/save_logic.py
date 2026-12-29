@@ -119,6 +119,10 @@ class SaveData:
                 or not isinstance(state.get('position'), list) or len(state['position']) != 2
                 or any(type(value) is not int for value in state['position'])):
             raise ValueError(f'{self.path}: player_stateのHP・所持金・位置が不正です')
+        # ギルドのランク・GPは旧セーブにないため、無い場合は呼び出し側が初期値のまま使う。
+        if (('guild_rank' in state and state['guild_rank'] not in load_settings('guild.yml')['ranks'])
+                or ('guild_points' in state and (type(state['guild_points']) is not int or state['guild_points'] < 0))):
+            raise ValueError(f'{self.path}: ギルドランク・GPが不正です')
         inventory = state.get('inventory', {})
         collected = state.get('collected_items', [])
         equipment = state.get('equipment')
@@ -135,6 +139,7 @@ class SaveData:
                                 'map': map_id, 'position': list(position),
                                 'inventory': dict(player.inventory),
                                 'active_quest': player.active_quest,
+                                'guild_rank': player.guild_rank, 'guild_points': player.guild_points,
                                 'equipment': {'weapon': player.weapon_id, 'shield': player.shield_id, 'staff': player.staff_id},
                                 'collected_items': sorted(player.collected_items)}
         self._save(data)

@@ -6,7 +6,7 @@ from collections.abc import Collection
 from functools import cache
 from pathlib import Path
 from random import Random
-from math import ceil, cos, floor, gcd, hypot, isfinite, pi, radians, sin
+from math import ceil, cos, floor, gcd, hypot, isfinite, pi, radians, sin, sqrt
 from typing import Any, Protocol, TypeAlias
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -15,7 +15,7 @@ from game.system.gameplay.dungeon.dungeon import OVERLAY_SHAPES, Building, Npc
 from game.system.gameplay.dungeon.fixed_map import (
     BUILDING_ROOT, OBJECT_ROOT, TEXTURE_ROOT, parse_texture_ref, side_texture_ref, split_texture_ref,
 )
-from game.system.texture_sprite import building_footprint, load_building_grid, load_texture_sprite
+from game.system.texture_sprite import building_footprint, load_building_grid, load_texture_sprite, validate_frame_choice
 from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.logs.tracing import trace_class
 from game.system.configuration import load_settings
@@ -231,12 +231,27 @@ class PlayerSprites:
         return self.images[self.direction].get_rect(topleft=(cx-self.anchor[0],cy-self.anchor[1]))
 
 
+# 生成地形の素材が複数コマを持つときの使い方。
+# first=1コマ目を固定 / animate=時間で順に切り替え / random=マスごとにランダムに固定 / alternate=マスごとに交互に固定
+TEXTURE_PLAYBACK_MODES = ('first', 'animate', 'random', 'alternate')
+PILLAR_PLAYBACK_MODES = ('first', 'animate')  # 柱は共通の1本の素材なので、マスごとの選択はない
+
+
+class TextureCell(int):
+    """マス座標を持つテクスチャ番号。値は従来どおり x+y（素材の選択に使う）で、座標はコマの選択に使う。"""
+
+    def __new__(cls, x, y):
+        value = super().__new__(cls, x + y)
+        value.cell = (x, y)
+        return value
+
+
 class TexturePalette:
     """画像配列の選択・面への投影・投影結果の再利用。"""
 
-    KINDS = ("wall_upper", "wall_lower", "floor", "corridor", "stairs")
+    KINDS = ("wall_upper", "wall_lower", "wall_base", "floor", "corridor", "stairs")
 
-    def __init__(self, settings, root, cache_size, frame_duration_ms, *, playback=None):
+    def __init__(self, settings, root, cache_size, frame_duration_ms, *, playback=None, frame_weights=None):
         if type(cache_size) is not int or cache_size < 1:
             raise ValueError("texture_cache_sizeは正の整数にしてください")
         self.cache_size = cache_size
@@ -247,9 +262,10 @@ class TexturePalette:
             defaults = load_settings('renderer.yml')['texture_playback']
             playback = {kind: defaults[kind] for kind in self.KINDS}
         if (not isinstance(playback, dict) or set(playback) != set(self.KINDS)
-                or any(mode not in ('first', 'animate') for mode in playback.values())):
-            raise ValueError('texture_playbackは各地形にfirstまたはanimateを指定してください')
+                or any(mode not in TEXTURE_PLAYBACK_MODES for mode in playback.values())):
+            raise ValueError(f'texture_playbackは各地形に{"・".join(TEXTURE_PLAYBACK_MODES)}のいずれかを指定してください')
         self.playback = dict(playback)
+        self.frame_weights = {} if frame_weights is None else frame_weights  # コマ数ごとの重み。無ければ均等
         self.now_ms = 0
         self.images = {}
         self.fixed_images = {}
@@ -294,8 +310,17 @@ class TexturePalette:
                 return
             variant = index % len(images)
             frames = images[variant]
-            if self.playback[kind] == 'first':
+            mode = self.playback[kind]
+            if mode == 'first':
                 selected_frame = 0
+            elif mode == 'alternate':
+                # 素材が複数あるときは素材の選択（index % 素材数）と組が偏らないよう、素材を一巡するごとに送る
+                selected_frame = (index // len(images)) % len(frames)
+            elif mode == 'random':
+                x, y = getattr(index, 'cell', (index, 0))
+                # 村の配置と同じ重み（renderer.ymlのtexture_frame_choice）で、マスごとに決まった値を選ぶ
+                selected_frame = Random(x * 100003 + y).choices(
+                    range(len(frames)), weights=self.frame_weights.get(len(frames)), k=1)[0]
         frame = (int(self.now_ms // self.frame_duration_ms) % len(frames)
                  if selected_frame is None else selected_frame)
         if frame >= len(frames):
@@ -844,6 +869,116 @@ class FireExplosionEffect:
                                 (round(cx - w), round(base - w * .25), max(1, round(w * 2)),
                                  max(1, round(w * .5))))
         target.blit(layer, (round(position[0] - cx), round(position[1] - base)))
+
+
+class DarknessOverlay:
+    """主人公の周りだけ明るくし、遠くを暗くする。光の形の明るさはLightFieldが決める。"""
+
+    def __init__(self):
+        self._mask_key = None
+        self._mask = None
+        self._overlay = None
+
+    def _build_mask(self, field, unit):
+        """中心が明るく、外側ほど暗い楕円のアルファ画像を作る（中心の暗さ=0）。"""
+        settings = field.settings
+        outer = field.dim_radius + field.blend
+        radius_x = ceil(outer * unit) + 2
+        radius_y = ceil(outer * unit * field.vertical_ratio) + 2
+        mask = pygame.Surface((radius_x * 2 + 1, radius_y * 2 + 1), pygame.SRCALPHA)
+        mask.fill((*settings.color, round(255 * (1 - settings.dark_brightness))))  # 楕円の外（四隅）も暗闇にする
+        step = 2  # px。外側から内側へ楕円を塗り重ねる
+        for r in range(radius_x, 0, -step):
+            distance = min(r / unit, outer)
+            alpha = round(255 * (1 - field.brightness(distance)))
+            ry = max(1, round(r * field.vertical_ratio))
+            pygame.draw.ellipse(mask, (*settings.color, alpha), (radius_x - r, radius_y - ry, r * 2, ry * 2))
+        return mask
+
+    def draw(self, screen, center, field):
+        unit = field.tile_width / sqrt(2)  # 1マス分の横方向のpx
+        if self._mask_key != field.key:
+            self._mask, self._mask_key = self._build_mask(field, unit), field.key
+        if self._overlay is None or self._overlay.get_size() != screen.get_size():
+            self._overlay = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        settings = field.settings
+        dark_alpha = round(255 * (1 - settings.dark_brightness))
+        self._overlay.fill((*settings.color, dark_alpha))
+        self._overlay.blit(self._mask, self._mask.get_rect(center=center), special_flags=pygame.BLEND_RGBA_MIN)
+        screen.blit(self._overlay, (0, 0))
+
+
+class MiniMapView:
+    """発見済みの地形・敵・アイテムと現在位置を、画面右上の小さな地図に描く。"""
+
+    def __init__(self, config):
+        keys = {'enabled', 'margin', 'size_cells', 'cell_pixels', 'marker_pixels', 'player_pixels',
+                'background', 'border', 'colors'}
+        if not isinstance(config, dict) or set(config) != keys:
+            raise ValueError(f'minimap.yml: {", ".join(sorted(keys))}を持つマッピングにしてください')
+        for key in ('cell_pixels', 'marker_pixels', 'player_pixels'):
+            positive(config[key], f'minimap.{key}')
+        if (not isinstance(config['size_cells'], list) or len(config['size_cells']) != 2
+                or any(type(v) is not int or v <= 0 for v in config['size_cells'])):
+            raise ValueError('minimap.yml: size_cellsは正の整数2つにしてください')
+        if (not isinstance(config['margin'], list) or len(config['margin']) != 2
+                or any(type(v) is not int or v < 0 for v in config['margin'])):
+            raise ValueError('minimap.yml: marginは0以上の整数2つにしてください')
+        required = {'floor', 'wall', 'stair', 'stair_up', 'stair_down', 'player', 'enemy', 'item'}
+        if not isinstance(config['colors'], dict) or set(config['colors']) != required:
+            raise ValueError(f'minimap.yml: colorsは{", ".join(sorted(required))}を持ってください')
+        self.config = config
+        self.enabled = config['enabled']
+        cols, rows = config['size_cells']
+        cell = config['cell_pixels']
+        self.size = (cols * cell, rows * cell)
+        self._surface = pygame.Surface(self.size, pygame.SRCALPHA)
+
+    def draw(self, screen, memory, dungeon):
+        """主人公を中心に切り出して描く。memoryはExploredMemory。"""
+        if not self.enabled or dungeon.player_position is None:
+            return
+        config, colors = self.config, self.config['colors']
+        cell, marker = config['cell_pixels'], config['marker_pixels']
+        cols, rows = config['size_cells']
+        px, py = dungeon.player_position
+        left, top = px - cols // 2, py - rows // 2
+        surface = self._surface
+        surface.fill(config['background'])
+        terrain, stairs, level_stairs = dungeon.terrain, dungeon.stair_blocks, dungeon.level_stairs
+        for row in range(rows):
+            y = top + row
+            if not 0 <= y < dungeon.height:
+                continue
+            for column in range(cols):
+                x = left + column
+                if not 0 <= x < dungeon.width or (x, y) not in memory.seen:
+                    continue
+                level = level_stairs[y][x]
+                if level is not None:
+                    color = colors['stair_up' if level.kind == 'up' else 'stair_down']
+                elif terrain[y][x] == Tile.WALL:
+                    color = colors['wall']
+                elif stairs[y][x] is not None:
+                    color = colors['stair']
+                else:
+                    color = colors['floor']
+                surface.fill(color, (column * cell, row * cell, cell, cell))
+
+        def mark(cell_xy, color, size):
+            column, row = cell_xy[0] - left, cell_xy[1] - top
+            if 0 <= column < cols and 0 <= row < rows:
+                cx, cy = column * cell + cell // 2, row * cell + cell // 2
+                surface.fill(color, (cx - size // 2, cy - size // 2, size, size))
+
+        for item in memory.items:
+            mark(item, colors['item'], marker)
+        for enemy_cell in memory.enemies.values():
+            mark(enemy_cell, colors['enemy'], marker)
+        mark((px, py), colors['player'], config['player_pixels'])
+        rect = surface.get_rect(topright=(screen.get_width() - config['margin'][0], config['margin'][1]))
+        screen.blit(surface, rect)
+        pygame.draw.rect(screen, config['border'], rect.inflate(2, 2), 1)
 
 
 class MagicUI:
@@ -1440,18 +1575,20 @@ class DungeonRenderer:
             self._scale_scene_pixels()
         player = load_settings("player.yml")
         self.textures = TexturePalette(self.config["textures"],Path(__file__).resolve().parent.parent,
-                                       self.config["texture_cache_size"], self.config["texture_frame_duration_ms"])
-        self._level_stair_images = {
-            kind: pygame.transform.scale(pygame.image.load(Path(__file__).resolve().parent.parent / path),
-                                         (self.config['tile_width'], self.config['tile_height']))
+                                       self.config["texture_cache_size"], self.config["texture_frame_duration_ms"],
+                                       frame_weights=validate_frame_choice(self.config["texture_frame_choice"]))
+        self._level_stair_source_images = {
+            kind: pygame.image.load(Path(__file__).resolve().parent.parent / path)
             for kind, path in self.config['level_stairs']['images'].items()
         }
+        self._level_stair_images = {}  # (種類, 1辺のマス数) -> 拡大済み画像
         self._building_images = {}
         self._building_grids = {}
         self._item_definitions = load_settings('items.yml')
         self._item_images = {}
         self._building_sprites = OrderedDict()
         self._object_sprites = OrderedDict()
+        self._darkness = DarknessOverlay()
         self.contact_shadows = ContactShadowCache(self.config['contact_shadow'], self.config['tile_width'],
                                                    self.config['tile_height'], zoom, self.config['texture_cache_size'])
         self.map_shadows = MapShadowCache(self.config['cast_shadow'], self.config['tile_width'],
@@ -1521,18 +1658,22 @@ class DungeonRenderer:
         if playback is not None and not isinstance(playback, dict):
             raise ValueError('texture_playbackは地形別のマッピングにしてください')
         surfaces = {kind: list(paths) for kind, paths in textures.items() if kind != 'pillar'}
+        surfaces.setdefault('wall_base', [])  # 壁の土台は任意の指定。空なら従来どおり壁色の単色
         pillars = textures['pillar']
         modes = {**self.config['texture_playback'], **(playback or {})}
         if (set(modes) != set(TexturePalette.KINDS) | {'pillar'}
-                or any(mode not in ('first', 'animate') for mode in modes.values())):
-            raise ValueError('texture_playbackは各地形にfirstまたはanimateを指定してください')
+                or any(mode not in TEXTURE_PLAYBACK_MODES for kind, mode in modes.items() if kind != 'pillar')
+                or modes['pillar'] not in PILLAR_PLAYBACK_MODES):
+            raise ValueError(f'texture_playbackは各地形に{"・".join(TEXTURE_PLAYBACK_MODES)}のいずれかを指定してください'
+                             f'（柱は{"・".join(PILLAR_PLAYBACK_MODES)}のみ）')
         self.config['textures'] = surfaces
         pillar = pillars[0].removeprefix('assets/texture/') if pillars else None
         self.config['wall_corner_post']['texture'] = (
             f'frame=0:{pillar}' if pillar and modes['pillar'] == 'first' else pillar)
         self.textures = TexturePalette(surfaces, Path(__file__).resolve().parent.parent,
                                        self.config['texture_cache_size'], self.config['texture_frame_duration_ms'],
-                                       playback={kind: modes[kind] for kind in TexturePalette.KINDS})
+                                       playback={kind: modes[kind] for kind in TexturePalette.KINDS},
+                                       frame_weights=validate_frame_choice(self.config['texture_frame_choice']))
 
     def _scale_scene_pixels(self):
         """タイルの共有頂点と線を画面解像度で描けるよう、描画寸法を調整する。"""
@@ -1872,6 +2013,11 @@ class DungeonRenderer:
             if texture_support and isinstance(texture_index, str):
                 self._draw_texture(target, 'fixed_wall', texture_index, support,
                                    repeat=self.config['wall_texture_repeat'])
+            elif not isinstance(texture_index, str):
+                rows = max(1, ceil(max(support_depths)))  # 1マスの深さごとに素材を1回繰り返す
+                self._draw_texture(target, 'wall_base', texture_index, support,
+                                   repeat=(self.config['wall_texture_repeat'][0],
+                                           self.config['wall_texture_repeat'][1] * rows))
         for layer_index,layer in enumerate(self.config["wall_layers"]):
             height = round(layer["height_tiles"] * self.tile_height)
             base = [(a[0], a[1] - offset), (b[0], b[1] - offset)]
@@ -2209,7 +2355,7 @@ class DungeonRenderer:
         if type(count) is not int or count <= 0:
             raise ValueError("treads_per_blockは正の整数にしてください")
         dx, dy = block.up_direction
-        texture = ("fixed_stair", block.texture) if block.texture is not None else ("stairs", x + y)
+        texture = ("fixed_stair", block.texture) if block.texture is not None else ("stairs", TextureCell(x, y))
         treads = []
         for index in range(count):
             low, high = index / count, (index + 1) / count
@@ -2236,10 +2382,27 @@ class DungeonRenderer:
             pygame.draw.polygon(self.screen, self.colors["grid"], top,
                                 self.config["grid_line_width"])
 
+    @staticmethod
+    def _level_stair_depth(stair):
+        """階段の絵を描く奥行き。範囲の最も手前のマスの床より後に描く。"""
+        return sum(stair.origin) + 2 * (stair.size - 1) + 0.1
+
+    def _level_stair_image(self, stair):
+        key = (stair.kind, stair.size)
+        if key not in self._level_stair_images:  # 1枚絵をsize×sizeの範囲へ拡大して使う
+            self._level_stair_images[key] = pygame.transform.scale(
+                self._level_stair_source_images[stair.kind],
+                (self.config['tile_width'] * stair.size, self.config['tile_height'] * stair.size))
+        return self._level_stair_images[key]
+
+    def _level_stair_rect(self, cx, cy, stair):
+        """左上マスの画面座標(cx, cy)から見た、階段画像の画面上の範囲。"""
+        center = (cx, cy + (stair.size - 1) * self.config['tile_height'] // 2)  # 左上マスから範囲の中心へ
+        return self._level_stair_image(stair).get_rect(center=center)
+
     def _draw_level_stair(self, cx, cy, stair):
-        """階層移動用の上り・下り画像を床に描く。"""
-        image = self._level_stair_images[stair.kind]
-        self.screen.blit(image, image.get_rect(center=(cx, cy)))
+        """階層移動用の上り・下り画像を、左上マスの座標(cx, cy)から範囲全体に1枚だけ描く。"""
+        self.screen.blit(self._level_stair_image(stair), self._level_stair_rect(cx, cy, stair))
 
     def _support_faces(self, terrain, elevations, depths, x, y):
         """基準地面より下の土台で、隣の土台に隠れない南・東面を返す。"""
@@ -2322,7 +2485,7 @@ class DungeonRenderer:
             self._battle_player_sprite = BattlePlayerSprite(
                 self.config, self._player_settings, parts, sword,
                 self._hit_flash, self._evade_effect,
-                swing_selector=self._swing_selector,
+                swing_selector=self._swing_selector, zoom=self._zoom,
             )
             self._swing_selector = self._battle_player_sprite._swing_selector
         sprite = self._battle_player_sprite
@@ -2339,13 +2502,8 @@ class DungeonRenderer:
             image = self._hit_flash.tint(image)
         bounds = image.get_bounding_rect()
         center_x, center_y = image.get_rect().center
-        pose = image.subsurface(bounds)
-        if self._zoom != 1 and bounds:
-            size = (max(1, round(bounds.width * self._zoom)), max(1, round(bounds.height * self._zoom)))
-            pose = pygame.transform.scale(pose, size)
-        x = cx + round((bounds.x - center_x) * self._zoom)
-        y = cy + round((bounds.y - center_y) * self._zoom)
-        return pose, pose.get_rect(topleft=(x, y))
+        pose = image.subsurface(bounds)  # すでに画面に出す大きさで組み立てているので、引き伸ばさない
+        return pose, pose.get_rect(topleft=(cx + bounds.x - center_x, cy + bounds.y - center_y))
 
     def _draw_village_portal(self, cx: int, cy: int) -> None:
         """四角い台座と光る石で入口のマスを示す。"""
@@ -2604,7 +2762,8 @@ class DungeonRenderer:
              portals: Collection[tuple[int, int]] = (),
              view_center: tuple[float, float] | None = None,
              player_health: tuple[int, int] | None = None, player_gold: int | None = None,
-             menu_key: str | None = None) -> None:
+             menu_key: str | None = None, light=None) -> None:
+        """lightにLightFieldを渡すと、主人公の周りを残して暗闇を重ねる（HUDには重ねない）。"""
         now_ms = pygame.time.get_ticks() if now_ms is None else now_ms
         self.textures.now_ms = now_ms
         magic = getattr(dungeon, 'magic', None)
@@ -2716,6 +2875,14 @@ class DungeonRenderer:
                 if visible.collidepoint(sx, sy):
                     commands.append((x + y + 0.02, 'map_shadow',
                                      (shadow, (sx - self.tile_width // 2, sy - self.tile_height // 2), sx, sy, z)))
+        # 階段の絵は左上マスが探索範囲外でも、画像が画面に掛かれば1回だけ描く。
+        for y, row in enumerate(level_stairs):
+            for x, level_stair in enumerate(row):
+                if level_stair is None or level_stair.origin != (x, y) or terrain[y][x] != Tile.FLOOR:
+                    continue
+                cx, cy = self.map_to_screen(x, y, dungeon, elevations[y][x] / 2)
+                if self._level_stair_rect(cx, cy, level_stair).colliderect(self.screen.get_rect()):
+                    commands.append((self._level_stair_depth(level_stair), "level_stair", (cx, cy, level_stair)))
         for x, y in cells:
             z = elevations[y][x] / 2
             cx, cy = self.map_to_screen(x, y, dungeon, z)
@@ -2726,7 +2893,7 @@ class DungeonRenderer:
                     continue
                 edges = self._cliff_edges(terrain, elevations, stairs, x, y, outline_free)
                 texture = floor_textures.get((x, y))
-                kind, index = ("fixed_floor", texture) if texture is not None else (floor_kinds[y][x], x + y)
+                kind, index = ("fixed_floor", texture) if texture is not None else (floor_kinds[y][x], TextureCell(x, y))
                 if (side_texture := elevation_textures.get((x, y))) is not None:
                     riser_texture = (("fixed_elevation", side_texture),)
                 else:
@@ -2737,9 +2904,6 @@ class DungeonRenderer:
                     commands.append((x + y, "surface_overlay", (cx, cy, overlay)))
                 if (x, y) in portals and (x, y) not in building_anchors:
                     commands.append((x + y, "portal", (cx, cy)))
-                level_stair = level_stairs[y][x]
-                if level_stair is not None:
-                    commands.append((x + y + 0.1, "level_stair", (cx, cy, level_stair)))
                 self._queue_risers(commands, dungeon, stairs, x, y, cx, cy, z, riser_texture)
                 for name, top, bottom in self._support_faces(terrain, elevations, support_depths, x, y):
                     sx, sy = self.map_to_screen(x, y, dungeon, top)
@@ -2775,7 +2939,7 @@ class DungeonRenderer:
                                   wall_textures.get((x + dx, y + dy),
                                       boundary_texture if (not dungeon.in_bounds(x + dx, y + dy)
                                       or terrain[y + dy][x + dx] == Tile.VOID)
-                                      and boundary_texture is not None else x + y),
+                                      and boundary_texture is not None else TextureCell(x, y)),
                                   self._wall_raised_end_cache[x,y,name], texture_support)))
             for vertex,first,second in self.wall_corners(terrain,x,y):
                 # 各面の共有頂点の標高。階段の斜面でも同じ端点を使う。
@@ -2813,7 +2977,12 @@ class DungeonRenderer:
                     position = self._evade_effect.position(position, enemy.last_evade_direction, progress)
                     position = self._hit_flash.position(position, enemy.last_hit_direction, battle_ms,
                                                         enemy.last_hit_at)
-                commands.append((sum(position), "actor", (actor, *self.map_to_screen(*position, dungeon, z), z, position)))
+                depth = sum(position)
+                cell_x, cell_y = round(position[0]), round(position[1])
+                standing = level_stairs[cell_y][cell_x] if dungeon.in_bounds(cell_x, cell_y) else None
+                if standing is not None:  # 階段の上の人物は階段の絵より手前に描く
+                    depth = self._level_stair_depth(standing) + 0.1
+                commands.append((depth, "actor", (actor, *self.map_to_screen(*position, dungeon, z), z, position)))
         if battle is not None:
             for enemy in battle.enemies:
                 if enemy.actor_id not in battle.defeated_positions:
@@ -2991,6 +3160,8 @@ class DungeonRenderer:
                 floor_snapshots.setdefault(z, []).append(
                     self._marker_visibility_snapshot(cx, cy, include_shadow=True, pose=pose))
         self._draw_occluded_player(player_snapshot)
+        if light is not None:
+            self._darkness.draw(self.screen, self.map_to_screen(*self.camera, dungeon, self.camera_height), light)
         if not show_hud:
             return
         if battle is not None:
@@ -3087,13 +3258,39 @@ def weapon_blade_scale(weapon) -> float:
     return scale
 
 
+# 画面に出す大きさで体を組み立てるとき、ズーム倍率に合わせて拡大するピクセル単位の設定キー。
+PIXEL_SETTING_KEYS = frozenset({
+    'blade_length_pixels', 'position_offset', 'ready_lean_pixels', 'step_lean_pixels', 'radius_pixels',
+    'width_pixels', 'length_pixels', 'crouch_pixels', 'crouch_offset_pixels', 'waist_sink_pixels',
+    'guard_waist_sink_pixels', 'stagger_waist_sink_pixels',
+})
+
+
+def scale_pixels(value, factor, key=None):
+    """設定中のピクセル単位の値（PIXEL_SETTING_KEYS）だけをfactor倍にした写しを返す。角度・時間・キャンバス座標は変えない。"""
+    def scaled(number):
+        result = round(number * factor)
+        return 1 if number > 0 and result < 1 else result
+
+    if isinstance(value, dict):
+        return {name: scale_pixels(item, factor, name) for name, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        if key in PIXEL_SETTING_KEYS and all(type(item) in (int, float) for item in value):
+            return [scaled(item) for item in value]
+        return [scale_pixels(item, factor) for item in value]
+    if key in PIXEL_SETTING_KEYS and type(value) in (int, float):
+        return scaled(value)
+    return value
+
+
 class OneHandedSwordAction:
     """片手剣の構え・振り・残心を、体と腕のパーツから描く。"""
 
     def __init__(self, config: RenderConfig, parts: RenderConfig, canvas: ScreenPoint,
                  size: ScreenPoint, anchor: ScreenPoint, waist_y: int, lowered_sinks: set[int],
-                 *, attack_motion: RenderConfig, walk_offsets: RenderConfig) -> None:
+                 *, attack_motion: RenderConfig, walk_offsets: RenderConfig, pixel_scale: float = 1) -> None:
         self.config = config
+        self._pixel_scale = pixel_scale  # 体を画面に出す大きさで組み立てるときの、基準の大きさに対する倍率
         variants = config['swing_variants']
         if (not isinstance(variants, list) or not variants
                 or any(not isinstance(variant, dict) or not isinstance(variant.get('name'), str)
@@ -3149,6 +3346,10 @@ class OneHandedSwordAction:
         self._shield_image = None
         if shield is not None:
             self._shield_image = self._load_equipment_image(shield)
+            if pixel_scale != 1:  # 盾は基準の大きさで描かれた絵なので、体と同じ倍率で拡大する
+                self._shield_image = pygame.transform.scale(self._shield_image, tuple(
+                    max(1, round(v * pixel_scale)) for v in self._shield_image.get_size()))
+                shield = {**shield, 'grip': [round(v * pixel_scale) for v in shield['grip']]}
             anchors = shield['hand_anchors']
             if (not isinstance(anchors, dict) or set(anchors) != set(parts['direction_map'])
                     or any(not isinstance(point, list) or len(point) != 2
@@ -3173,6 +3374,28 @@ class OneHandedSwordAction:
                         config['tip_glow']['radius_pixels'] * 2))
         self._tilt_surface = pygame.Surface((2 * radius, 2 * radius), pygame.SRCALPHA)
         self._bodies, self._arms = self._load_poses(parts)
+        self._walk_arms = self._load_walk_arms(parts, walk_offsets)
+
+    def _load_walk_arms(self, parts: RenderConfig, offsets: RenderConfig) -> dict[str, list[pygame.Surface]]:
+        """sword_layerがunder_armの向きだけ、歩行コマの武器を持つ腕を単独の画像にする（剣の上へ重ねる）。"""
+        arms = {}
+        for direction, default_source in parts['direction_map'].items():
+            if (self._direction_tuning[direction]['sword_layer'] != 'under_arm'
+                    or self._manual_arm_behind_body.get(direction, False)):
+                continue  # 腕が体の後ろにある向きは、剣を体の後ろへ置く（bottomと同じ）
+            flipped = direction in parts['walk_flip_sources']
+            source = parts['walk_flip_sources'].get(direction, default_source)
+            arm_part = self._manual_arm_part(direction, flipped)
+            if arm_part is None:
+                arm_part = self.config['arm_part_overrides'].get(direction, self.config['arm_part'])
+            frames = []
+            for frame in parts['frames']['walk'][source]:
+                image = PlayerSprites._compose_layered_frame(parts, frame, self._canvas, draw_order=(arm_part,),
+                                                             walk_offsets=offsets)
+                image = pygame.transform.scale(image, self._size)
+                frames.append(pygame.transform.flip(image, True, False) if flipped else image)
+            arms[direction] = frames
+        return arms
 
     def _load_walk_grips(self, parts: RenderConfig, offsets: RenderConfig
                          ) -> dict[str, list[tuple[pygame.Vector2, float]]]:
@@ -3207,9 +3430,15 @@ class OneHandedSwordAction:
         shield_on_top = direction in self.config['shield_top_directions']
         if not shield_on_top:
             self._draw_shield(target, origin, direction, 255)
-        if self._direction_tuning[direction]['sword_layer'] == 'bottom':
+        layer = self._direction_tuning[direction]['sword_layer']
+        under_arm = layer == 'under_arm' and direction in self._walk_arms
+        if layer == 'bottom' or (layer == 'under_arm' and not under_arm):
             self._draw_sword(target, grip, direction, angle, 255)
             target.blit(body, origin)
+        elif under_arm:  # 体 → 剣 → 腕（手）の順。手が柄に重なって握って見える
+            target.blit(body, origin)
+            self._draw_sword(target, grip, direction, angle, 255)
+            target.blit(self._walk_arms[direction][frame_index], origin)
         else:
             target.blit(body, origin)
             self._draw_sword(target, grip, direction, angle, 255)
@@ -3267,7 +3496,7 @@ class OneHandedSwordAction:
                 arm = pygame.transform.rotate(arm, -arm_offset)
                 grip = pygame.Vector2(shoulder) + (grip - pygame.Vector2(shoulder)).rotate(arm_offset)
             angle += sign * magic_pose['sword_offset_degrees']
-            extra_sink = magic_pose['crouch_offset_pixels']
+            extra_sink = round(magic_pose['crouch_offset_pixels'] * self._pixel_scale)
             if extra_sink:
                 image = WaistSinkEffect.apply(image, self._waist_y, self._anchor[1], extra_sink)
                 shoulder = (shoulder[0], shoulder[1] + extra_sink)
@@ -3626,7 +3855,8 @@ class OneHandedSwordAction:
 class BattlePlayerSprite:
     """戦闘デモとダンジョンで同じ主人公の戦闘ポーズを描く。"""
 
-    def __init__(self, settings, player, parts, sword, hit_flash, evade_effect, *, swing_selector=None):
+    def __init__(self, settings, player, parts, sword, hit_flash, evade_effect, *, swing_selector=None, zoom=1):
+        """zoomが1でなければ、体・武器・盾を画面に出す大きさで直接組み立てる（引き伸ばさない）。"""
         self.config = settings['battle']
         self._attack_tap_ms = load_settings('operate.yml')['battle']['attack_tap_ms']
         self._swing_random = Random()  # 描画専用。戦闘の乱数列を変更しない。
@@ -3636,6 +3866,13 @@ class BattlePlayerSprite:
         self._evade_effect = evade_effect
         sprite = settings['player_sprite']
         combat_sprite = self.config['player_sprite']
+        units = gcd(*sprite['display_size'])
+        scaled_units = max(1, round(units * zoom))
+        self.pixel_scale = scaled_units / units  # 実際の体の拡大率（表示サイズは整数に丸めるため、zoomと少し違う）
+        if self.pixel_scale != 1:
+            sprite = {**sprite, 'display_size': [length // units * scaled_units for length in sprite['display_size']]}
+            sword = scale_pixels(sword, self.pixel_scale)
+            player = {**player, 'attack': scale_pixels(player['attack'], self.pixel_scale)}
         self._player_walk = PlayerSprites(
             sprite, parts, self.config['player'], settings['player_occlusion']['alpha'],
             player=player, mode='battle',
@@ -3652,10 +3889,12 @@ class BattlePlayerSprite:
                   + max(sword['thrust_effect']['length_pixels'], sword['thrust_effect']['width_pixels'],
                         sword['tip_glow']['radius_pixels'] * 2))
         self.surface = pygame.Surface((2 * radius, 2 * radius), pygame.SRCALPHA)
-        self._evade_sink = self.config['evade_effect']['waist_sink_pixels']
-        self._guard_sink = self.config['evade_effect']['guard_waist_sink_pixels']
-        lowered_sinks = {self._evade_sink, self._guard_sink, self._hit_flash.waist_sink_pixels,
-                         self._hit_flash.stagger_waist_sink_pixels}
+        scaled_sink = lambda pixels: scale_pixels(pixels, self.pixel_scale, "waist_sink_pixels")
+        self._evade_sink = scaled_sink(self.config['evade_effect']['waist_sink_pixels'])
+        self._guard_sink = scaled_sink(self.config['evade_effect']['guard_waist_sink_pixels'])
+        self._hit_sink = scaled_sink(self._hit_flash.waist_sink_pixels)
+        self._stagger_sink = scaled_sink(self._hit_flash.stagger_waist_sink_pixels)
+        lowered_sinks = {self._evade_sink, self._guard_sink, self._hit_sink, self._stagger_sink}
         waist_y = round(sword['lean_waist_y'] * size[1] / canvas[1])
         self.weapon_action: WeaponAction | None = None
         self._magic_action = None
@@ -3673,6 +3912,7 @@ class BattlePlayerSprite:
             self.weapon_action = OneHandedSwordAction(
                 sword, parts, canvas, size, self.anchor, waist_y, lowered_sinks,
                 attack_motion=player['attack'], walk_offsets=player['walk']['breathing']['offsets_y'],
+                pixel_scale=self.pixel_scale,
             )
             names = tuple(variant['name'] for variant in self.weapon_action.swing_variants)
             mode = self.weapon_action.swing_selection
@@ -3694,6 +3934,7 @@ class BattlePlayerSprite:
             self._magic_weapon_action = OneHandedSwordAction(
                 magic_sword, parts, canvas, size, self.anchor, waist_y, lowered_sinks,
                 attack_motion=player['attack'], walk_offsets=player['walk']['breathing']['offsets_y'],
+                pixel_scale=self.pixel_scale,
             )
         else:
             pose_names = combat_sprite['phase_frames']
@@ -3756,9 +3997,9 @@ class BattlePlayerSprite:
             self._swing_variant = self.weapon_action.swing_variants[index]
         if magic_phase is not None:
             phase = {'prepare': 0, 'charge': 1, 'attack': 2, 'recovery': 3}[magic_phase]
-        lowered_sink = self._hit_flash.waist_sink_pixels if hit else None
+        lowered_sink = self._hit_sink if hit else None
         if staggered:
-            lowered_sink = self._hit_flash.stagger_waist_sink_pixels
+            lowered_sink = self._stagger_sink
         elif (battle is not None and not hit and phase < 0
                 and self._evade_effect.progress(now_ms, battle.last_evade_at,
                                                peak_delay_ms=battle.evade_peak_delay_ms) is not None):

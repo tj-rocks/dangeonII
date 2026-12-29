@@ -11,6 +11,21 @@ import pygame
 FRAME_COUNT_KEY = 'texture_frame_count'
 
 
+def validate_frame_choice(config) -> dict:
+    """コマ数ごとの重みと、未指定時の均等抽選を検証する（村の配置とダンジョンのランダム配置で共用）。"""
+    if not isinstance(config, dict) or config.get('default') != 'uniform':
+        raise ValueError('texture_frame_choice.default must be uniform.')
+    weights = config.get('weights_by_frame_count')
+    if not isinstance(weights, dict):
+        raise ValueError('texture_frame_choice.weights_by_frame_count must be a mapping.')
+    for count, values in weights.items():
+        if (type(count) is not int or count < 2 or not isinstance(values, list) or len(values) != count
+                or any(type(value) not in (int, float) or not isfinite(value) or value < 0 for value in values)
+                or sum(values) <= 0):
+            raise ValueError(f'Invalid texture frame weights for {count!r}.')
+    return weights
+
+
 def building_footprint(grid: dict) -> tuple[int, int]:
     """旧形式の正方形と新形式の幅・奥行きを共通の組にする。"""
     value = grid['footprint_tiles']
@@ -22,16 +37,20 @@ def building_footprint(grid: dict) -> tuple[int, int]:
 
 
 def editor_texture_paths(root: Path, editor: str) -> tuple[Path, ...]:
-    """各エディタが使う素材PNGだけを、原稿フォルダを除いて列挙する。"""
-    groups = {'village': {'common', 'village'}, 'building': {'common', 'building'}}
+    """各エディタが使う素材PNGだけを、原稿フォルダを除いて列挙する。
+
+    rootはテクスチャのルート（game/assets/texture）。村用素材はその下のvillage/にあり、
+    村エディタはcommon・nature・water、建築エディタはcommon・buildingだけを使う。
+    """
+    groups = {'village': {'common', 'nature', 'water'}, 'building': {'common', 'building'}}
     if editor not in groups:
         raise ValueError(f'Unknown texture editor: {editor}')
-    structured = any((root / name).is_dir() for name in ('common', 'village', 'building'))
     paths = []
     for path in root.rglob('*'):
         relative = path.relative_to(root)
         if (not path.is_file() or path.suffix.lower() != '.png' or 'asperite' in relative.parts
-                or (structured and relative.parts[0] not in groups[editor])):
+                or len(relative.parts) < 3 or relative.parts[0] != 'village'
+                or relative.parts[1] not in groups[editor]):
             continue
         if not path.name.endswith('.sprite.png') and path.with_name(path.stem + '.sprite.png').is_file():
             continue

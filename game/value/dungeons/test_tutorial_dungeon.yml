@@ -1,0 +1,39 @@
+# テスト専用の定義（実データのtutorial_dungeonとは別）。テストが内容を前提にするので変更しない。
+name: test_tutorial_dungeon
+max_floor: 5
+fixed_floors: {5: tutorial_gateway}
+defaults:
+  weapon_rank: F
+  spawn:
+    initial_count: 1  # 初期配置数
+    max_alive: 5  # 同時に存在できる上限
+    extra_per_depth: 1  # 深さに応じた上限増分
+    respawn: true
+    interval_ms: 2500
+    defeat_cooldown_ms: 3000
+    default_weight: 1
+    weights: {}  # 敵IDごとの重み。0は出現しない
+  bgm: "The Dungeon's Quiet Call.mp3"
+  enemies: [fuguu]
+ranges:
+  - floors: [1, 5]
+    pattern: flat_maze
+    # texture_playback: {wall_upper: animate}  # この階層だけ点滅。省略時はrenderer.ymlを使う
+    terrain:
+      width: 60
+      height: 60
+      section_count: 8
+      section_sizes: [[6, 6], [8, 8]]
+      adjacent_probability: 0.3
+      corridor_width: 3
+      wall_thickness: 2
+      elevation_candidates: [1]
+      corridor_elevation: 1
+    textures:
+      floor: []
+      corridor: []
+      wall_upper: []
+      wall_lower: []
+      wall_base: []
+      stairs: []
+      pillar: []

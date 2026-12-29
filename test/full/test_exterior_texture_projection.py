@@ -9,7 +9,7 @@ from tool.building_builder import BuildingModel, BuildingPainter
 
 
 def test_exterior_folder_images_use_wall_projection_and_roundtrip(tmp_path, monkeypatch):
-    name = 'building/exterior/awning.png'
+    name = 'village/building/exterior/awning.png'
     path = tmp_path / name
     path.parent.mkdir(parents=True)
     Image.new('RGBA', (8, 8), (240, 20, 30, 255)).save(path)

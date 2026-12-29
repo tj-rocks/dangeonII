@@ -1,0 +1,18 @@
+# ミニマップ（探索中の右上）。発見した地形・敵・アイテムだけを表示する。
+enabled: true
+margin: [12, 12]  # 画面右上からの余白 [右, 上]（px）
+size_cells: [41, 31]  # 表示するマス数 [横, 縦]。主人公を中心に切り出す
+cell_pixels: 4
+marker_pixels: 4  # 敵・アイテム・階段の印の大きさ
+player_pixels: 6
+background: [8, 10, 16, 170]  # RGBA
+border: [200, 210, 230, 220]
+colors:
+  floor: [120, 135, 160]
+  wall: [58, 64, 80]
+  stair: [230, 190, 90]
+  stair_up: [120, 220, 255]
+  stair_down: [255, 150, 90]
+  player: [90, 255, 150]
+  enemy: [255, 80, 80]
+  item: [255, 230, 90]

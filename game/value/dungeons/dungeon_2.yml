@@ -2,6 +2,7 @@
 name: dungeon_2
 max_floor: 3
 defaults:
+  weapon_rank: E  # 武器生成用ランク（guild.ymlのranksから選ぶ）。rangesで階層ごとに上書き可
   spawn:
     initial_count: 1  # 初期配置数
     max_alive: 5  # 同時に存在できる上限
@@ -31,17 +32,13 @@ defaults:
     - 1
     corridor_elevation: 1
   textures:
-    floor:
-    - assets/texture/common/stone/stone1.sprite.png
-    corridor:
-    - assets/texture/common/stone/stone3.sprite.png
-    wall_upper:
-    - assets/texture/common/brick/renga2.sprite.png
-    wall_lower:
-    - assets/texture/common/brick/renga3.sprite.png
+    floor: []
+    corridor: []
+    wall_upper: []
+    wall_lower: []
     stairs: []
-    pillar:
-    - assets/texture/common/stone/stone_wall1.sprite.png
+    wall_base: []
+    pillar: []
 ranges:
 - floors:
   - 1

@@ -33,11 +33,10 @@ player_growth:
   attack_power: 0
   damage_reduction_percent: 0
 player_state:
-  hp: 92
+  hp: 9
   gold: 0
   inventory:
-    magic_recovery: 1
-    heal_portion: 4
+    heal_portion: 6
     fuguu_proof: 13
   map: village
   position:
@@ -53,14 +52,17 @@ player_state:
     template: normal
     label: 通常
   equipment:
-    weapon: training_staff
+    weapon: training_sword
     shield: training_shield
+    staff: training_staff
   collected_items: []
+  guild_rank: F
+  guild_points: 0
 magic:
-  selected: knockback
+  selected: fire
   uses:
-    knockback: 0
-    barrier: 3
-    heal: 2
-    light: 3
+    knockback: 2
+    barrier: 2
+    heal: 3
+    light: 2
     fire: 0

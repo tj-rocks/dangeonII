@@ -8,6 +8,7 @@ from game.system.gameplay.combat.scene import BattleScene, BattleSpawn
 from game.system.gameplay.dungeon import Dungeon, Enemy, MoveResult, Player
 from game.system.gameplay.dungeon.spawn import enemy_spawn_limit, enemy_spawn_range, reinforcement_cell
 from game.system.gameplay.enemy.catalog import resolve_enemies
+from game.system.gameplay.light import ExploredMemory
 from game.system.gameplay.magic import MagicSystem
 from game.system.gameplay.player_state import PlayerState
 from game.system.logs.tracing import logger, trace_class
@@ -17,9 +18,10 @@ from game.system.logs.tracing import logger, trace_class
 class Exploration:
     def __init__(self, dungeon: Dungeon, move_duration_ms: int, *, encounter: dict | None = None,
                  depth: int = 0, player_growth: dict[str, int] | None = None, player_state=None,
-                 reserved_cells=()) -> None:
+                 reserved_cells=(), floor_battles=None) -> None:
         if type(move_duration_ms) is not int or move_duration_ms <= 0:
             raise ValueError("move_duration_msは正の整数にしてください")
+        self.floor_battles = floor_battles  # 同じダンジョンの探索済み階の戦闘を返す関数。討伐の証の数え上げ用
         self.dungeon = dungeon
         self.reserved_cells = set(reserved_cells)
         self.move_duration_ms = move_duration_ms
@@ -56,6 +58,7 @@ class Exploration:
         self.battle = self._start_battle(encounter, player_growth, player_state) if encounter is not None else None
         state = self.battle.player.state if self.battle is not None else player_state or PlayerState.create(player_growth)
         self.magic = MagicSystem(dungeon, state)
+        self.memory = ExploredMemory()  # この階で発見した地形・敵・アイテム（ミニマップ用）
         if self.battle is not None:
             self.battle.magic = self.magic
         self._move_serial = 0
@@ -73,13 +76,15 @@ class Exploration:
             self._enemy_spawn(enemy, settings) for enemy in enemies
         ), positive(encounter['activate_radius_tiles'], 'activate_radius_tiles'))
         battle = BattleSession(settings=settings, scene=scene, player_growth=player_growth, player_state=player_state)
+        battle.floor_battles = self.floor_battles
         logger.info1("探索用の敵を配置: %s体", len(enemies))
         return battle
 
     def _enemy_spawn(self, enemy: Enemy, settings: dict) -> BattleSpawn:
         individual = self._enemies[enemy.enemy_id if enemy.enemy_id is not None else self._enemy_id]
         profile = settings['enemy_profiles'][individual['battle_profile']]
-        return BattleSpawn(enemy, {**profile, **individual, 'name': enemy.name}, (-1, 0))
+        return BattleSpawn(enemy, {**profile, **individual, 'name': enemy.name,
+                                  'enemy_id': enemy.enemy_id if enemy.enemy_id is not None else self._enemy_id}, (-1, 0))
 
     def step(self, delta_ms: int) -> None:
         if self.battle is not None:

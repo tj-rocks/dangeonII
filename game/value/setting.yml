@@ -1,6 +1,6 @@
 window:
-  width: 960
-  height: 600
+  width: 1280
+  height: 800
   title: Dungeon
   fps: 60
 start_map: village
@@ -19,7 +19,7 @@ battle_playtest:
 dungeon:
   entrance_id: dungeon_1
   definition: tutorial_dungeon  # 入口から入るダンジョン定義
-  zoom: 1.25
+  zoom: 1.67
   pattern: islands_and_bridges  # 一覧・解説はdungeon_patterns.yml。入場時にこのパターンを生成
   width: 100
   height: 100
@@ -58,6 +58,7 @@ dungeon:
       enabled: true
       direction: south
       visible_treads: 4
+      size: 2  # 階層移動階段の1辺のマス数（探索階の上り・下りで共通。size×sizeの全マスを踏むと移動）
     stair_attempts: 64
     layout_attempts: 32
     seed: null

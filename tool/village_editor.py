@@ -19,7 +19,8 @@ from game.system.gameplay.dungeon.fixed_map import (
     build_fixed_map, load_fixed_map, parse_texture_ref, save_fixed_map, split_texture_ref,
 )
 from game.system.renderer import DungeonRenderer
-from game.system.texture_sprite import building_footprint, editor_texture_paths, load_building_grid, load_texture_sprite
+from game.system.texture_sprite import (
+    building_footprint, editor_texture_paths, load_building_grid, load_texture_sprite, validate_frame_choice)
 from game.system.texture_export import export_texture_sprites, refresh_map_sprites
 
 
@@ -580,18 +581,8 @@ class VillageEditor:
 
     @staticmethod
     def _validate_texture_frame_choice(config):
-        """コマ数ごとの重みと、未指定時の均等抽選を検証する。"""
-        if not isinstance(config, dict) or config.get('default') != 'uniform':
-            raise ValueError('texture_frame_choice.default must be uniform.')
-        weights = config.get('weights_by_frame_count')
-        if not isinstance(weights, dict):
-            raise ValueError('texture_frame_choice.weights_by_frame_count must be a mapping.')
-        for count, values in weights.items():
-            if (type(count) is not int or count < 2 or not isinstance(values, list) or len(values) != count
-                    or any(type(value) not in (int, float) or not isfinite(value) or value < 0 for value in values)
-                    or sum(values) <= 0):
-                raise ValueError(f'Invalid texture frame weights for {count!r}.')
-        return weights
+        """コマ数ごとの重みと、未指定時の均等抽選を検証する（ダンジョンのランダム配置と共通）。"""
+        return validate_frame_choice(config)
 
     def _oriented_texture(self, name: str | None, *, preview=False) -> str | None:
         if name is None:
@@ -817,15 +808,22 @@ class VillageEditor:
         del portals[portal_id]
         self.status = f'Removed {portal_id}. Undo to restore it.'
 
+    @staticmethod
+    def _level_stair_cells(entry: dict) -> set[tuple[int, int]]:
+        """階層階段が占める全マス。positionが左上で、sizeを省略した階段は1マス。"""
+        x, y = entry['position']
+        size = entry.get('size', 1)
+        return {(x + dx, y + dy) for dy in range(size) for dx in range(size)}
+
     def _erase_portal_at(self, point: tuple[int, int]) -> None:
         portal_id = self._portal_at(point)
         if portal_id is not None:
             self._erase_portal(portal_id)
             return
         stairs = self.data.get('level_stairs', [])
-        if any(tuple(entry['position']) == point for entry in stairs):
+        if any(point in self._level_stair_cells(entry) for entry in stairs):  # 複数マスはどのマスでも全体を消す
             self.history.append(deepcopy(self.data))
-            self.data['level_stairs'] = [entry for entry in stairs if tuple(entry['position']) != point]
+            self.data['level_stairs'] = [entry for entry in stairs if point not in self._level_stair_cells(entry)]
             self.quarter_surface = None
             self.status = 'Removed level stair. Undo to restore it.'
 
@@ -847,7 +845,7 @@ class VillageEditor:
             return
         if isinstance(destination, str) and destination.startswith('level_stair:'):
             candidate = deepcopy(self.data)
-            stairs = [entry for entry in candidate.get('level_stairs', []) if tuple(entry['position']) != point]
+            stairs = [entry for entry in candidate.get('level_stairs', []) if point not in self._level_stair_cells(entry)]
             config = load_settings('setting.yml')['dungeon']['generation']['level_stair']
             stairs.append({'position': list(point), 'direction': config['direction'][0].upper(),
                            'visible_treads': config['visible_treads'],
@@ -1050,7 +1048,7 @@ class VillageEditor:
     def _place_object(self, point: tuple[int, int]) -> None:
         sprite = self._texture_id()
         if sprite is None:
-            self.status = 'Add a PNG to game/assets/texture/exterior.'
+            self.status = 'Add a PNG to game/assets/texture/village/exterior.'
             return
         if len(point) == 2:
             left, top = point
@@ -1196,8 +1194,8 @@ class VillageEditor:
                           if not (left <= stair['position'][0] <= right and top <= stair['position'][1] <= bottom)]
         if tile != Tile.FLOOR and 'level_stairs' in data:
             data['level_stairs'] = [stair for stair in data['level_stairs']
-                                    if not (left <= stair['position'][0] <= right
-                                            and top <= stair['position'][1] <= bottom)]
+                                    if not any(left <= x <= right and top <= y <= bottom
+                                               for x, y in self._level_stair_cells(stair))]
         if tile == Tile.WALL and 'surface_overlays' in data:
             data['surface_overlays'] = [
                 entry for entry in data['surface_overlays']
@@ -1243,7 +1241,9 @@ class VillageEditor:
                 data['textures'][y][x] = None
         for key in ('stairs', 'level_stairs', 'surface_overlays', 'elevation_textures', 'building_foundations'):
             if key in data:
-                data[key] = [entry for entry in data[key] if not inside(entry['position'])]
+                data[key] = [entry for entry in data[key] if not (
+                    any(inside(cell) for cell in self._level_stair_cells(entry)) if key == 'level_stairs'
+                    else inside(entry['position']))]
         if 'objects' in data:
             data['objects'] = [entry for entry in data['objects'] if not self._object_overlap(entry, bounds)[0]]
         for key in ('npcs', 'items', 'portals'):
@@ -2103,7 +2103,7 @@ class VillageEditor:
                     pygame.draw.rect(self.screen, self.ACCENT, rect, width=2)
                     if self.brush == 'Overlay' and self.texture_ids[index] is not None:
                         self._text(str(self.overlay_frames.index(self.texture_ids[index]) + 1), rect.topleft, font=self.small)
-            label = selected or {'Building': 'Add a building PNG', 'Object': 'Add a PNG to texture/exterior'}.get(self.brush, 'Default')
+            label = selected or {'Building': 'Add a building PNG', 'Object': 'Add a PNG to village/exterior'}.get(self.brush, 'Default')
             if self.brush == 'Void' and selected is None:
                 label = self.void_style.title()
             if self.brush == 'Overlay':

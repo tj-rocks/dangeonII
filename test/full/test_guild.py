@@ -145,6 +145,10 @@ def test_delivery_cancel_and_failed_report():
 
 
 def test_proof_waits_when_all_floor_item_slots_are_occupied():
+    player = PlayerState.create()
+    guild = GuildRequests(player, random_count=lambda low, high: low)
+    guild.refresh_offers()
+    guild.accept(0)
     world = Dungeon(3, 1)
     world.place(Player(), 0, 0)
     world.place(Enemy('フグー', 'fuguu'), 1, 0)
@@ -152,7 +156,7 @@ def test_proof_waits_when_all_floor_item_slots_are_occupied():
         world.place(Item('heal_portion'), x, 0)
     encounter = deepcopy(configured_encounter())
     del encounter['respawn']
-    battle = Exploration(world, 90, encounter=encounter).battle
+    battle = Exploration(world, 90, encounter=encounter, player_state=player).battle
     battle.enemies[0].hp = 0
     battle._register_defeats()
     assert len(battle._pending_guild_drops) == 1

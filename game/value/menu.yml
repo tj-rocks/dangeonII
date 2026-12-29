@@ -8,6 +8,34 @@ menus:
   - id: status
     label: ステータス
     content: player_status
+  - id: quests
+    label: 依頼
+    content: quest_status
+  - id: events
+    label: イベント
+    content: event_list
+
+# items.ymlのitem_categoryに使える値。通常アイテム一覧はnormal、イベント一覧はevent
+item_categories:
+  normal: normal
+  event: event
+
+event_list:
+  none: イベントアイテムはありません
+  count: 所持数
+
+quest_status:
+  none: 受注中の依頼はありません
+  name: 依頼名
+  target: 対象
+  progress: 進捗
+  state: 状態
+  in_progress: 進行中
+  done: 達成・受付へ報告
+  kinds:
+    hunt: 討伐
+    delivery: 納品
+    promotion: 昇格試験
 
 display:
   font_path: /System/Library/Fonts/Supplemental/Arial Unicode.ttf

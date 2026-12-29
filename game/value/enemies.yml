@@ -27,5 +27,6 @@ enemies:
     sprite: fuguu
     guild_proof_item: fuguu_proof
     guild_reward_gold: 30
+    guild_points: 2  # 討伐1体あたりのギルドGP基本値。依頼生成時に必要数を掛けて確定する
     hue_shift_deg: null
     charge_range_ms: [800, 1200]  # 基準となる敵として、溜めを見て反応できる時間
