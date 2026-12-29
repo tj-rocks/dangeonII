@@ -1,5 +1,6 @@
 # 武器画像は実際の4倍（136×68px）で描き、描画時に縮小して使う。grip・image_blade_lengthは4倍画像上のpx。
 # weapon_type は weapon_types.yml の戦闘性能と weapon_actions.yml の動作設定に対応。
+# min_rank・max_rank は出現できる階層ランクの範囲（guild.ymlのranks順、両端を含む）。現在の値は暫定。
 training_sword:
   name: 訓練用の剣
   weapon_type: sword
@@ -8,6 +9,8 @@ training_sword:
   grip: [24, 32]  # PNG上の持ち手。刃先は画像の右方向
   image_blade_length: 88
   attack_power: 0
+  min_rank: F
+  max_rank: D
 training_spear:
   name: 訓練用の槍
   weapon_type: spear
@@ -16,6 +19,8 @@ training_spear:
   grip: [24, 32]
   image_blade_length: 108
   attack_power: 2
+  min_rank: F
+  max_rank: D
 training_dagger:
   name: 訓練用の短剣
   weapon_type: dagger
@@ -24,6 +29,8 @@ training_dagger:
   grip: [24, 32]
   image_blade_length: 60
   attack_power: 0
+  min_rank: F
+  max_rank: D
 training_mace:
   name: 訓練用のメイス
   weapon_type: mace
@@ -32,6 +39,8 @@ training_mace:
   grip: [24, 32]
   image_blade_length: 96
   attack_power: 7
+  min_rank: F
+  max_rank: D
 training_axe:
   name: 訓練用の斧
   weapon_type: axe
@@ -40,6 +49,8 @@ training_axe:
   grip: [24, 32]
   image_blade_length: 96
   attack_power: 8
+  min_rank: F
+  max_rank: D
 training_staff:
   name: 見習いの杖
   weapon_type: staff
@@ -48,3 +59,5 @@ training_staff:
   grip: [24, 32]
   image_blade_length: 104
   attack_power: 0
+  min_rank: F
+  max_rank: D

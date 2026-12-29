@@ -1,16 +1,51 @@
-# 仮データ。共通値はdefaults、階層ごとの差分はrangesに設定。
+# ダンジョンメーカー(tool/dungeon_maker.py)で作成。手編集も可（保存時にコメントは再生成される）。
 name: dungeon_1
-max_floor: 3
+max_floor: 5
+ranges:
+- floors:
+  - 1
+  - 3
+  terrain:
+    width: 50
+    height: 50
+    section_count: 5
+    section_sizes:
+    - - 6
+      - 6
+    - - 8
+      - 8
+    - - 8
+      - 8
+    adjacent_probability: 0.2
+  textures:
+    floor:
+    - assets/texture/dungeon/common/stone_floor1.sprite.png
+    corridor:
+    - assets/texture/dungeon/common/stone_floor1.sprite.png
+    wall_upper:
+    - assets/texture/dungeon/common/brix_wall1.sprite.png
+    wall_lower:
+    - assets/texture/dungeon/common/brix_wall1.sprite.png
+    stairs:
+    - assets/texture/dungeon/common/stone_floor1.sprite.png
+    wall_base:
+    - assets/texture/dungeon/common/brix_wall1.sprite.png
+    pillar:
+    - assets/texture/dungeon/common/stone_wall1.sprite.png
+- floors:
+  - 4
+  - 5
 defaults:
+  weapon_rank: F
   spawn:
-    initial_count: 1  # 初期配置数
-    max_alive: 5  # 同時に存在できる上限
-    extra_per_depth: 1  # 深さに応じた上限増分
+    initial_count: 1
+    max_alive: 5
+    extra_per_depth: 1
     respawn: true
     interval_ms: 2500
     defeat_cooldown_ms: 3000
     default_weight: 1
-    weights: {}  # 敵IDごとの重み。0は出現しない
+    weights: {}
   bgm: The Dungeon's Quiet Call.mp3
   enemies:
   - fuguu
@@ -31,18 +66,10 @@ defaults:
     - 1
     corridor_elevation: 1
   textures:
-    floor:
-    - assets/texture/common/stone/stone1.sprite.png
-    corridor:
-    - assets/texture/common/stone/stone3.sprite.png
-    wall_upper:
-    - assets/texture/common/brick/renga2.sprite.png
-    wall_lower:
-    - assets/texture/common/brick/renga3.sprite.png
+    floor: []
+    corridor: []
+    wall_upper: []
+    wall_lower: []
     stairs: []
-    pillar:
-    - assets/texture/common/stone/stone_wall1.sprite.png
-ranges:
-- floors:
-  - 1
-  - 3
+    wall_base: []
+    pillar: []

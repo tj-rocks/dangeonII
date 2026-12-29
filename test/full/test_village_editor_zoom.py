@@ -68,7 +68,7 @@ def test_void_boundary_wall_texture_is_saved_from_wall_palette():
     editor = VillageEditor(pygame.display.set_mode((1088, 708)))
     editor.brush = 'Wall'
     editor._reload_textures()
-    name = 'common/wood/wood3.sprite.png'
+    name = 'village/common/wood/wood3.sprite.png'
     editor._select_texture(editor.texture_ids.index(name))
     editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
                                     pos=editor.void_wall_texture_button.center))

@@ -1,4 +1,8 @@
+# min_rank・max_rank は出現できる階層ランクの範囲（guild.ymlのranks順、両端を含む）。現在の値は暫定。
+# random_spawn は通常のランダム配置・通常ドロップ候補に含めるか（true/false必須）。討伐報酬・固定マップの明示配置には影響しない。
+# item_category は一覧の分類（menu.ymlのitem_categoriesのどれか、全アイテムに必須）。normalは通常アイテム一覧、eventはイベント一覧に表示し、eventは使用・消費の操作を出さない。保存データには影響しない。
 heal_portion:
+  item_category: normal
   name: 回復ポーション
   photo: assets/items/healPosion.sprite.png
   description: HPを30回復する。
@@ -6,17 +10,31 @@ heal_portion:
   recovery_amount: 30
   effect: null
   price: 20  # 基準価格。買い取り・販売時はNPCごとの倍率を掛ける
+  guild_points: 1  # 納品1個あたりのギルドGP基本値。依頼生成時に必要数を掛けて確定する
+  random_spawn: true
+  min_rank: F
+  max_rank: S
 magic_recovery:
+  item_category: normal
   name: 魔力回復薬
   photo: null
   description: すべての魔法の使用回数を1回復する。
   event: use_magic_recovery
   effect: null
   price: 30
+  guild_points: 1
+  random_spawn: true
+  min_rank: F
+  max_rank: S
 fuguu_proof:
+  item_category: event
   name: フグー討伐の証
   photo: null
   description: フグーを倒した証。ギルドへ報告するときに渡す。
   event: null
   effect: null
   price: 0  # 討伐の証は売買せず、討伐依頼の報酬は敵側で設定する
+  guild_points: 0  # 討伐の証は納品対象にしない。討伐GPは敵側で設定する
+  random_spawn: false  # 討伐報酬専用。通常のランダム配置には出さない
+  min_rank: F
+  max_rank: S

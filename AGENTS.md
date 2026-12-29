@@ -40,7 +40,12 @@
 - 高い床の上・左（north・west側）には、低い平床が直接接する段差を生成しない。部屋同士・通路との接触・踊り場を生成計画で制限する。許可する段差側は`cliff_sides`（現在east・south）で指定する。階段の接続側は`stair_sides`（現在east・south）で指定する。横向き階段は上り方向ではなく、踊り場が接続する高い床の側で判定する。通路は許可側に入口を取り、部屋を横断しない経路で結ぶ。接続できない配置は再生成し、部屋の高さは平坦化しない。
 - 移動は隣り合うマスの出入口標高が一致する場合のみ許可する。階段の横入りや崖の上り下りは禁止。描画中の高さは階段の傾斜に沿って連続的に計算する。
 - 床区画同士は離した配置と隣接配置を混ぜ、`adjacent_probability`で調整する。同標高の隣接面はそのまま接続し、異標高の接続には許可側だけ階段を置く。生成後は段差・階段の実移動ルールで全床への到達を検証し、孤立した地形を返さない。階段の設置が成立しない地形は`layout_attempts`の上限まで区画配置から再生成する。敵・アイテムは階段上に初期配置しない。
+- 生成ダンジョンの素材が複数コマのときの使い方は`texture_playback`で地形ごとに指定する（`first`=1コマ目、`animate`=時間で切替、`random`=マスごとに抽選、`alternate`=マスごとに交互）。`random`の重みは村と共通の`renderer.yml`の`texture_frame_choice`を使う。柱は`first`・`animate`のみ。素材は`asperite/`のAseprite原稿から`.sprite.png`へ書き出して使い、ダンジョンメーカーが起動時・再読込時に書き出す。
+- 壁の下から地面へ伸びる土台の面は、素材の種類`wall_base`で壁・崖とは別に指定する（任意。空なら壁色の単色。崖の面は床・通路の素材）。生成ダンジョンの床の区切り線は`game/value/dungeon_patterns.yml`の`show_floor_grid`で消し、タイルの見た目は素材側で作る。
+- 生成ダンジョンは暗闇で視界を制限する。完全に見える範囲・薄暗い範囲・境目の幅・明るさ・光源（カンテラなど）の補正は`game/value/light.yml`、ミニマップは`game/value/minimap.yml`で管理する。暗闇の有無はパターンの`dark`で決め、村・固定マップとダンジョンメーカーのプレビューは暗くしない。階ごとの発見の記録は`ExploredMemory`で持ち、レミーラはその階の全情報の表示と暗闇の解除を行う。
+- 主人公の見た目の解像度はNPCと同じにする。武器・盾を持った主人公もズームで引き伸ばさず、画面に出す大きさで直接組み立てる（`BattlePlayerSprite`の`zoom`）。ピクセル単位の設定（刃の長さ・位置補正・沈み込みなど）は`PIXEL_SETTING_KEYS`に登録し、新しくピクセル単位の項目を足したらここへ追加する。
 - 階段内の踏み段数は`game/value/renderer.yml`の`stairs.treads_per_block`で設定する。現在はマイクラ風の2段。専用の階段素材は設けず、床・高台側面と同じ素材設定で描く。高低差による戦闘ルールは未実装。
+- テクスチャは`game/assets/texture/village/`（`common`・`nature`・`water`・`building`・`exterior`・`stair`）と`game/assets/texture/dungeon/`に分ける。素材の参照は`game/assets/texture/`からの相対パス（例`village/common/wood/wood3.sprite.png`）で保存する。ダンジョンは村用素材を使わず、ダンジョンメーカーの素材一覧とパス検証は`dungeon/`内だけにする。旧パスの互換分岐は設けない。
 - ゲームはデータ駆動で作る。変更・調整する設定値はコードへ直接書かず、`game/value/`内のYAMLに置く。
 - プレイ中に変わる状態は`game/save/savedata.yml`で管理する。ダンジョン滞在フラグと主人公・NPCの外見を保存する。ダンジョンの生成・初期配置完了後に保存し、将来追加する他のキーを上書きで消さない。セーブ処理は`game/save/save_logic.py`にまとめる。
 - キー割り当ては`game/value/operate.yml`、画面・FPS・ログ初期値・マップ初期配置は`game/value/setting.yml`、描画の調整値は`game/value/renderer.yml`で管理する。

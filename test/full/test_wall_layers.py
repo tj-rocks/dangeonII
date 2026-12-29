@@ -43,15 +43,15 @@ def test_map_edge_wall_uses_surrounding_wall_texture(renderer, monkeypatch):
     dungeon = Dungeon(4, 4)
     dungeon.place(Player(), 1, 1)
     dungeon.set_tile(1, 0, Tile.WALL)
-    dungeon.set_wall_texture(1, 0, 'common/wood/wood3.sprite.png')
+    dungeon.set_wall_texture(1, 0, 'village/common/wood/wood3.sprite.png')
     calls = []
     monkeypatch.setattr(renderer, '_draw_wall_face', lambda *args: calls.append(args))
     renderer.draw(dungeon, 0)
-    assert any(args[2] == 'west' and args[9] == 'common/wood/wood3.sprite.png' for args in calls)
-    dungeon.void_wall_texture = 'common/wood/wood2.sprite.png'
+    assert any(args[2] == 'west' and args[9] == 'village/common/wood/wood3.sprite.png' for args in calls)
+    dungeon.void_wall_texture = 'village/common/wood/wood2.sprite.png'
     calls.clear()
     renderer.draw(dungeon, 0)
-    assert any(args[2] == 'west' and args[9] == 'common/wood/wood2.sprite.png' for args in calls)
+    assert any(args[2] == 'west' and args[9] == 'village/common/wood/wood2.sprite.png' for args in calls)
 
 
 def test_wall_face_keeps_both_layers_and_has_no_wide_top(renderer):

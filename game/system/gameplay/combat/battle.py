@@ -5,6 +5,7 @@ from random import randrange
 from typing import Any, TypeAlias
 
 from game.system.configuration import load_settings
+from game.system.gameplay.guild import proof_quest_shortfall
 from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
 from game.system.gameplay.dungeon import Enemy, Item, MoveResult, Player, Tile
 from ..enemy.ai import EnemyAI, choose_enemy_action, point_towards
@@ -404,7 +405,8 @@ class BattleSession:
             self.time_ms = 0.0
             self._finished_elapsed_ms = 0.0
             self.defeated_positions = {}
-            self._pending_guild_drops = []
+            self._pending_guild_drops = []  # (位置, 証, 敵ID, 受注した依頼)
+            self.floor_battles = None  # 同じダンジョンの探索済み階の戦闘を返す関数（探索側が設定）
             self.evade_count = 0
             self.last_evade_at: float | None = None
             self.last_evade_direction = self.player.direction
@@ -1323,14 +1325,40 @@ class BattleSession:
                 self._sound_events.append('defeat')
                 self.defeated_positions[enemy.actor_id] = self.position(enemy)
                 self.world.remove_actor(enemy.entity)
-                if self.engagement_radius is not None and (proof := enemy.profile.get('guild_proof_item')):
-                    self._pending_guild_drops.append((self.defeated_positions[enemy.actor_id], proof))
+                proof = enemy.profile.get('guild_proof_item')
+                if self.engagement_radius is not None and proof:
+                    if self._guild_proof_shortfall(enemy.profile.get('enemy_id'), proof) > 0:
+                        self._pending_guild_drops.append(
+                            (self.defeated_positions[enemy.actor_id], proof, enemy.profile['enemy_id'],
+                             self.player.state.active_quest))
         self._place_guild_drops()
 
+    def _guild_proof_shortfall(self, enemy_id: str | None, proof: str) -> int:
+        """受注中の討伐依頼（通常・昇格試験）にあと何個の証が必要か。
+
+        所持品＋同じダンジョンの探索済み全階の未回収・配置待ちを重複なく数える。
+        配置待ちは、受注時の依頼が現在の依頼と同一のものだけ数える。
+        """
+        state = self.player.state
+        quest = state.active_quest
+        battles = [self]
+        for other in (self.floor_battles() if self.floor_battles is not None else ()):
+            if all(other is not known for known in battles):
+                battles.append(other)
+        secured = state.inventory.get(proof, 0)
+        for battle in battles:
+            secured += sum(1 for row in battle.world.items for item in row if item is not None and item.name == proof)
+            secured += sum(1 for _, item_id, _, owner in battle._pending_guild_drops
+                           if item_id == proof and owner is quest)
+        return proof_quest_shortfall(quest, enemy_id, proof, secured)
+
     def _place_guild_drops(self) -> None:
-        """敵の位置か近くの空き床へ証を置き、空きがない場合は保留する。"""
-        pending, self._pending_guild_drops = self._pending_guild_drops, []
-        for position, proof in pending:
+        """敵の位置か近くの空き床へ証を置き、空きがない場合は保留する。依頼が無効・充足済みなら破棄する。"""
+        for entry in list(self._pending_guild_drops):
+            position, proof, enemy_id, owner = entry
+            self._pending_guild_drops.remove(entry)  # 自分自身を数えずに判定する
+            if owner is not self.player.state.active_quest or self._guild_proof_shortfall(enemy_id, proof) <= 0:
+                continue  # キャンセル・報告・再受注・納品数到達で不要になった保留は捨てる
             items = self.world.items
             if items[position[1]][position[0]] is None:
                 available = [position]
@@ -1341,7 +1369,7 @@ class BattleSession:
             if available:
                 self.world.place(Item(proof), *available[0])
             else:
-                self._pending_guild_drops.append((position, proof))
+                self._pending_guild_drops.append(entry)
 
     def _record_enemy_lunge(self, enemy: BattleActor) -> None:
         """射程内の主人公までの距離を斬撃開始時に記録する。"""

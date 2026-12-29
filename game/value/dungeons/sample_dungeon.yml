@@ -2,6 +2,7 @@
 name: sample_dungeon
 max_floor: 10
 defaults:
+  weapon_rank: F  # 武器生成用ランク（guild.ymlのranksから選ぶ）。rangesで階層ごとに上書き可
   spawn:
     initial_count: 1  # 初期配置数
     max_alive: 5  # 同時に存在できる上限
@@ -29,13 +30,15 @@ ranges:
     elevation_candidates: [1]
     corridor_elevation: 1
   textures:
-    floor: [assets/texture/common/stone/stone1.sprite.png]
-    corridor: [assets/texture/common/stone/stone3.sprite.png]
-    wall_upper: [assets/texture/common/brick/renga2.sprite.png]
-    wall_lower: [assets/texture/common/brick/renga3.sprite.png]
+    floor: []
+    corridor: []
+    wall_upper: []
+    wall_lower: []
     stairs: []
+    wall_base: []
     pillar: []
 - floors: [4, 7]
+  weapon_rank: E
   pattern: elevated_maze
   terrain:
     width: 70
@@ -51,13 +54,15 @@ ranges:
     elevation_candidates: [1, 2, 3]
     corridor_elevation: 1
   textures:
-    floor: [assets/texture/common/stone/stone4.sprite.png]
+    floor: []
     corridor: []
-    wall_upper: [assets/texture/common/stone/stone_wall1.sprite.png]
-    wall_lower: [assets/texture/common/stone/stone_wall1.sprite.png]
-    stairs: [assets/texture/common/stone/stone5.sprite.png]
+    wall_upper: []
+    wall_lower: []
+    stairs: []
+    wall_base: []
     pillar: []
 - floors: [8, 10]
+  weapon_rank: D
   pattern: islands_and_bridges
   terrain:
     width: 80
@@ -72,9 +77,10 @@ ranges:
     elevation_candidates: [1]
     corridor_elevation: 1
   textures:
-    floor: [assets/texture/common/stone/rock.sprite.png]
-    corridor: [assets/texture/common/wood/wood1.sprite.png]
+    floor: []
+    corridor: []
     wall_upper: []
     wall_lower: []
     stairs: []
+    wall_base: []
     pillar: []

@@ -119,4 +119,4 @@ sunlight_direction: southeast
 wall_edge_texture: null
 wall_height: 3
 wall_surfaces: []
-wall_texture: common/wood/wood3.sprite.png
+wall_texture: village/common/wood/wood3.sprite.png

@@ -52,9 +52,12 @@ class PlayerState:
     inventory: dict[str, int] = field(default_factory=dict)
     collected_items: set[str] = field(default_factory=set)
     active_quest: dict | None = None
+    guild_rank: str = field(default_factory=lambda: load_settings('guild.yml')['initial_rank'])
+    guild_points: int = 0
     weapon_id: str | None = None
     shield_id: str | None = None
     staff_id: str | None = None
+    light_source_id: str | None = None  # light.ymlのsourcesのキー（カンテラなど）。未装備はNone
     equipment_attack_bonus: int = 0
     equipment_defense_bonus: int = 0
     magic_uses: dict[str, int] = field(default_factory=lambda: {

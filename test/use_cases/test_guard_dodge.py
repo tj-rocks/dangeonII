@@ -268,7 +268,7 @@ def test_attack_during_enemy_charge_interrupts_with_reduced_damage(encounter, re
     with patch('game.system.gameplay.combat.battle.randrange', return_value=0):
         result = battle._build_hit_results([(battle.player, enemy)])
     reduced = max(battle.damage_calculator.minimum_damage, base * (100 - reduction) // 100)
-    assert result[0][2] == max(battle.damage_calculator.minimum_damage, reduced * 50 // 100)
+    assert result[0][2] == reduced  # 剣の1マス目は100%
     assert result[0][-1] is False
     battle._resolve_hit_priority(result)
     battle._apply_hits(result)

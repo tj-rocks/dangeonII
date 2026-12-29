@@ -1,13 +1,22 @@
 # ダンジョンメーカー（tool/dungeon_maker.py）の設定。
 # ダンジョン定義YAMLは directory 以下へ1ダンジョン1ファイルで保存する（ファイル名=ダンジョンID）。
-window: [1320, 820]
+window: [1480, 940]  # 論理画面サイズ。実ウィンドウはこの縦横比で拡大縮小される（小さいディスプレイでは自動で縮小）
+window_zoom:
+  screen_fraction: 0.92  # 起動時にディスプレイのこの割合までに収める
+  step: 1.1  # Ctrl/Cmd と +/- で変える倍率（F11で全画面）
+  min_scale: 0.5  # 論理画面に対する最小倍率
+font:
+  size: 18  # フォントファイルは renderer.yml の battle.font_path（日本語対応）を使う
+  small_size: 15
+  title_size: 28
 fps: 30
 directory: dungeons  # game/value/ からの相対ディレクトリ
-texture_root: assets/texture  # game/ からの相対パス。*.sprite.png を一覧にする（asperite/は除外）
-texture_kinds: [floor, corridor, wall_upper, wall_lower, stairs, pillar]
+texture_root: assets/texture/dungeon  # game/ からの相対パス。*.sprite.png を一覧にする（asperite/は除外）。村用素材は含めない
+texture_kinds: [floor, corridor, wall_upper, wall_lower, wall_base, stairs, pillar]
 max_floor_limit: 99  # 階層番号は1〜max_floor_limit
 new_dungeon_max_floor: 10  # 新規ダンジョンの最大階層
 defaults:
+  weapon_rank: F  # 新規ダンジョンの共通武器生成用ランク（guild.ymlのranksから選ぶ）
   spawn:
     initial_count: 1  # 初期配置数
     max_alive: 5  # 同時に存在できる上限
@@ -28,9 +37,10 @@ spawn_steps:  # Spawn画面で1回クリックしたときの増減
   default_weight: 1
   weight: 1
 preview:
-  size: [720, 400]  # 3Dプレビュー（実ゲームの DungeonRenderer）
+  size: [840, 440]  # 3Dプレビュー（実ゲームの DungeonRenderer）
+  position: [600, 64]  # 論理画面での左上位置。全体マップはこの下に並ぶ
   zoom: 0.8
-  overview_height: 320  # 全体マップの最大高さ
+  overview_height: 250  # 全体マップの最大高さ
   pan_step_tiles: 3
 # 各項目の [最小, 最大, 1クリックの増減]。Shiftを押しながらクリックで10倍。
 limits:
@@ -52,6 +62,10 @@ colors:
   text: [225, 232, 240]
   muted: [135, 145, 160]
   error: [240, 130, 120]
+  warn: [240, 190, 90]  # プレビューが古い状態・注意
+  changed: [255, 215, 120]  # 保存済みから変更した項目
+  accent: [120, 210, 255]  # 次に押す操作
+  overlay: [14, 18, 26]  # プレビュー上の案内帯
   ok: [160, 210, 190]
   overview_void: [12, 14, 18]
   overview_wall: [96, 104, 118]

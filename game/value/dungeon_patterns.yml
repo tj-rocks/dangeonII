@@ -17,12 +17,14 @@
 # - flat_elevationはマス単位。高さ配列へ保存するときは2倍する。
 
 flat_elevation: 1
+show_floor_grid: false  # 生成ダンジョンの床にタイルの区切り線を引くか（false=素材側で表現）
 
 patterns:
   outdoor_village:
     generator: outdoor
     name: 高低差のある屋外
     walls: false
+    dark: false  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: true
     void: true
     layout: 広場と道を階段でつなぐ屋外地形
@@ -33,13 +35,14 @@ patterns:
       room_coverage: [0.65, 0.8, 1.0]
       directions: [east, south, corner]
     textures:
-      plaza: common/glass/glass1.sprite.png
+      plaza: village/common/glass/glass1.sprite.png
       path: floor/stone2.sprite.png
 
   flat_maze:
     generator: rooms
     name: 平坦な迷宮
     walls: true
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: false
     void: false
     layout: 部屋と通路
@@ -51,6 +54,7 @@ patterns:
     generator: legacy
     name: 立体迷宮
     walls: true
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: true
     void: false
     layout: 部屋と通路
@@ -62,6 +66,7 @@ patterns:
     generator: open
     name: 開けた広場
     walls: false
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: false
     void: false
     layout: 広い連続した床
@@ -74,6 +79,7 @@ patterns:
     descent_direction: east  # east / south。高い床から低い床へ向かう方向
     name: 段丘
     walls: false
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: true
     void: false
     layout: 階段で接続した広い床区画
@@ -87,6 +93,7 @@ patterns:
     gap_width: 1
     name: 空中回廊
     walls: false
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: false
     void: true
     layout: 空白に囲まれた細い通路
@@ -103,6 +110,7 @@ patterns:
     adjacent_probability: 0
     name: 島と橋
     walls: false
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: false
     void: true
     layout: 広い床の塊と細い橋
@@ -116,6 +124,7 @@ patterns:
     generator: obstacles
     name: 大部屋と障害物
     walls: true
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: false
     void: false
     layout: 広い床に点在する壁の塊
@@ -129,6 +138,7 @@ patterns:
     gap_width: 1
     name: 細道の迷路
     walls: true
+    dark: true  # 暗闇（視界の制限）を描くか。light.ymlで範囲を決める
     elevation_changes: false
     void: false
     layout: 分岐と行き止まりを持つ細い通路

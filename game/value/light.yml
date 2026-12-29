@@ -1,0 +1,22 @@
+# 暗闇と視界の設定。距離の単位はマス。
+# 主人公から full_radius まで完全に見え、dim_radius までは薄暗く、それより先は暗闇になる。
+# 境目は blend_tiles の幅でなだらかにつなぐ（full_radius〜+blend_tiles、dim_radius〜+blend_tiles）。
+vertical_ratio: 0.5  # 光の形の縦/横。0.5=地面上の円（等角投影で楕円に見える。マス数どおりの距離）、1.0=画面上の真円
+base:
+  full_radius: 3
+  dim_radius: 5
+  blend_tiles: 1
+  dim_brightness: 0.5   # 薄暗い範囲の明るさ（0=真っ暗、1=そのまま）
+  dark_brightness: 0.05  # 暗闇の明るさ。0より大きいと壁の輪郭がうっすら残る
+  color: [0, 0, 0]  # 暗闇の色
+# 光源の装備による補正（base の半径へ足す）。キーは PlayerState.light_source_id に入れる。
+sources:
+  torch:
+    name: たいまつ
+    full_radius: 1
+    dim_radius: 2
+  lantern:
+    name: カンテラ
+    full_radius: 2
+    dim_radius: 3
+discover: dim  # ミニマップへ記録する範囲。full=完全に見える範囲、dim=薄暗い範囲まで

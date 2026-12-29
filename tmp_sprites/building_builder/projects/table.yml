@@ -100,51 +100,51 @@ gable_texture: null
 garden_blocks: []
 overlays:
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 0
   v: 0
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 0
   v: 1
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 1
   v: 0
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 1
   v: 1
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 2
   v: 0
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 2
   v: 1
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 3
   v: 0
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 3
   v: 1
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 4
   v: 0
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 4
   v: 1
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 5
   v: 0
 - surface: wall_south
-  texture: common/wood/wood5.sprite.png
+  texture: village/common/wood/wood5.sprite.png
   u: 5
   v: 1
 recess_depth: 0.25
@@ -168,6 +168,6 @@ sunlight_direction: southeast
 wall_edge_texture: null
 wall_height: 3
 wall_surfaces: []
-wall_texture: common/wood/wood5.sprite.png
+wall_texture: village/common/wood/wood5.sprite.png
 wall_texture_rotation: 270
 wall_top_texture_rotation: 0

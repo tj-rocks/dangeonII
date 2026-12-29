@@ -13,6 +13,7 @@ from random import Random
 
 from game.system.configuration import SETTINGS_DIR, load_settings
 from game.system.gameplay.enemy.catalog import resolve_enemies
+from game.system.gameplay.rank_candidates import filter_items_for_rank
 from game.system.logs.tracing import logger, trace_class
 
 from .dungeon import Dungeon, Enemy, Player, Tile
@@ -22,6 +23,10 @@ from .spawn import build_encounter, enemy_spawn_range, spawn_floor, validate_spa
 
 GridPoint = tuple[int, int]
 UP, DOWN = 'up', 'down'
+
+
+class StairSpaceError(ValueError):
+    """生成した地形に階層階段を置ける範囲がないとき。区画配置からの再生成だけが対象。"""
 _STEPS = ((0, -1), (0, 1), (-1, 0), (1, 0))
 _TERRAIN_KEYS = ('width', 'height', 'section_count', 'section_sizes', 'adjacent_probability',
                  'corridor_width', 'wall_thickness', 'elevation_candidates', 'corridor_elevation')
@@ -30,6 +35,8 @@ _TERRAIN_KEYS = ('width', 'height', 'section_count', 'section_sizes', 'adjacent_
 def resolve_floor_range(defaults: dict, entry: dict) -> dict:
     """共通の地形・素材を階層範囲で上書きする。配列は丸ごと置き換える。"""
     result = deepcopy(entry)
+    if 'weapon_rank' not in result and 'weapon_rank' in defaults:
+        result['weapon_rank'] = defaults['weapon_rank']  # 範囲の指定が無ければ共通値、あれば階層単位で優先
     for key in ('pattern', 'terrain', 'textures', 'texture_playback', 'spawn'):
         if key not in defaults:
             continue
@@ -133,6 +140,12 @@ class DungeonJourney:
             self._floors[number] = self._build_fixed(number, fixed) if fixed else self._build_generated(number)
         return self._floors[number]
 
+    def weapon_rank(self, number: int) -> str:
+        """階層の武器生成用ランク。固定階も含め、その階を含むrangesの指定を返す。"""
+        if type(number) is not int or not 1 <= number <= self.max_floor:
+            raise ValueError(f'階層は1〜{self.max_floor}で指定してください')
+        return next(e for e in self._ranges if e['floors'][0] <= number <= e['floors'][1])['weapon_rank']
+
     def stair_map(self, number: int) -> dict[GridPoint, str]:
         """階段の座標マップ{(x, y): 'up'|'down'}のコピー。"""
         return dict(self.floor(number).stairs)
@@ -141,7 +154,12 @@ class DungeonJourney:
         return self.floor(number).stairs.get(tuple(position))
 
     def stair_position(self, number: int, kind: str) -> GridPoint | None:
+        """階段の左上マス。複数マスの階段でも1か所だけ返す。"""
         return next((p for p, k in self.floor(number).stairs.items() if k == kind), None)
+
+    def stair_cells(self, number: int, kind: str) -> list[GridPoint]:
+        """階段が占有する全マス。"""
+        return self._stair_cells(self.floor(number).stairs, kind)
 
     def arrival_position(self, number: int, arriving_by: str) -> GridPoint:
         """到着座標。descendは上から降りた到着先、ascendは下から上がった到着先。
@@ -156,7 +174,8 @@ class DungeonJourney:
             raise ValueError(f'{number}Fには到着元の階段がありません')
         if arriving_by == 'descend' and floor.start is not None and self._is_safe(floor, floor.start):
             return floor.start
-        return self._nearest_safe(floor, stair)
+        return self._nearest_safe_cell(floor.dungeon, self._stair_cells(floor.stairs, UP if arriving_by == 'descend' else DOWN),
+                                       floor.stairs, occupied=True)
 
     def enter(self, number: int = 1) -> JourneyMove:
         """村など外部から入る。上から降りた形で到着する。"""
@@ -201,6 +220,9 @@ class DungeonJourney:
                 missing = [key for key in _TERRAIN_KEYS if key not in entry['terrain']]
             except (KeyError, TypeError, ValueError) as error:
                 raise ValueError('rangesはfloors・pattern・terrain・texturesを持ってください') from error
+            if entry.get('weapon_rank') not in load_settings('guild.yml')['ranks']:
+                raise ValueError('weapon_rankはdefaultsまたはrangesでguild.ymlのranksから指定してください: '
+                                 f'{entry.get("weapon_rank")}')
             if missing or first != expected or last < first:
                 raise ValueError(f'rangesの階層が連続していないか、terrainの項目が不足しています: {missing}')
             expected = last + 1
@@ -216,21 +238,38 @@ class DungeonJourney:
 
     def _build_generated(self, number: int) -> JourneyFloor:
         entry = next(e for e in self._ranges if e['floors'][0] <= number <= e['floors'][1])
-        seed = None if self.seed is None else self.seed + number
-        world = self._world_for(entry, seed)
-        generator = PatternDungeonGenerator(world, load_settings('dungeon_patterns.yml'))
-        dungeon = generator.generate()
-        random = Random(None if seed is None else seed + 1_000_003)
-        up, down = self._choose_stairs(dungeon, generator.start, random, with_down=number < self.max_floor)
         level = self._base['generation']['level_stair']
+        size = level['size']
+        if type(size) is not int or size < 1:
+            raise ValueError('level_stair.sizeは正の整数にしてください')
+        attempts = self._base['generation']['layout_attempts']
+        if type(attempts) is not int or attempts < 1:
+            raise ValueError('layout_attemptsは正の整数にしてください')
+        last_error = None
+        for attempt in range(attempts):  # 階段を置けない地形だけ、設定済み上限まで区画配置から作り直す
+            # 初回は従来のseed。再試行はseedから決まる別seedで、seed指定時も結果は再現できる。
+            seed = None if self.seed is None else self.seed + number + attempt * 1_000_033
+            world = self._world_for(entry, seed)
+            generator = PatternDungeonGenerator(world, load_settings('dungeon_patterns.yml'))
+            dungeon = generator.generate()
+            random = Random(None if seed is None else seed + 1_000_003)
+            try:
+                up, down = self._choose_stairs(dungeon, generator.start, random, size,
+                                               with_down=number < self.max_floor)
+                break
+            except StairSpaceError as error:
+                last_error = error
+        else:
+            raise StairSpaceError(f'{attempts}回生成し直しても階段を置ける地形になりませんでした: {last_error}')
         directions = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
-        dungeon.set_level_stair(*up, directions[level['direction']], level['visible_treads'], kind=UP)
-        stairs = {up: UP}
-        keep_free = {up}
-        if down is not None:
-            dungeon.set_level_stair(*down, directions[level['direction']], level['visible_treads'])
-            stairs[down] = DOWN
-            keep_free.add(down)
+        stairs = {}
+        for origin, kind in ((up, UP), (down, DOWN)):
+            if origin is None:
+                continue
+            dungeon.set_level_stair(*origin, directions[level['direction']], level['visible_treads'],
+                                    kind=kind, size=size)
+            stairs.update({cell: kind for cell in dungeon.level_stairs[origin[1]][origin[0]].cells})
+        keep_free = set(stairs)
         # 階段と周囲は到着先として空けておく。
         excluded = tuple({(x + dx, y + dy) for x, y in keep_free for dx, dy in (*_STEPS, (0, 0))})
         enemy_settings = load_settings('enemies.yml')
@@ -246,7 +285,12 @@ class DungeonJourney:
             if type(item['count']) is not int or item['count'] < 0:
                 raise ValueError('アイテム配置数は0以上の整数にしてください')
             items.extend([item['name']] * item['count'])
-        start = self._nearest_safe_cell(dungeon, up, stairs, occupied=False)
+        allowed_items = filter_items_for_rank(items, entry['weapon_rank'])  # 指定リストのうち階層ランク外は置かない
+        if len(allowed_items) < len(items):
+            logger.warn1('階層ランク%s外のアイテムを初期配置から除外: %s個', entry['weapon_rank'],
+                         len(items) - len(allowed_items))
+        items = allowed_items
+        start = self._nearest_safe_cell(dungeon, self._stair_cells(stairs, UP), stairs, occupied=False)
         spawn_floor(dungeon, start, random, self.player.name, items, enemies, excluded=excluded,
                     avoid_occupied=True, enemy_distance=enemy_spawn_range(encounter))
         placed = sum(isinstance(actor, Enemy) for row in dungeon.actors for actor in row)
@@ -261,26 +305,67 @@ class DungeonJourney:
         return JourneyFloor(number, dungeon, stairs, False, deepcopy(entry['textures']), encounter=encounter,
                             texture_playback=deepcopy(entry.get('texture_playback', {})))
 
-    def _choose_stairs(self, dungeon: Dungeon, start: GridPoint, random: Random, *, with_down: bool):
-        """歩いて届く平らな床から上り階段を選び、そこから最も遠い床へ下り階段を置く。"""
+    def _choose_stairs(self, dungeon: Dungeon, start: GridPoint, random: Random, size: int, *, with_down: bool):
+        """歩いて届く同標高の平らなsize×size範囲から、上り・下り階段の左上マスを選ぶ。
+
+        範囲を階段にしても残りの床へ階段を踏まずに到達でき、範囲の外に隣接する床がある場所だけ使う。
+        下りは上りから遠い順に調べ、上りと重ならない（できれば1マス以上離れた）範囲を選ぶ。
+        """
         terrain, blocks, levels = dungeon.terrain, dungeon.stair_blocks, dungeon.level_stairs
+        elevations = dungeon.elevations
         flat = {(x, y) for y, row in enumerate(terrain) for x, tile in enumerate(row)
                 if tile == Tile.FLOOR and blocks[y][x] is None and levels[y][x] is None}
         reachable = dungeon.reachable_from(start) & flat
-        candidates = sorted(c for c in reachable if self._has_flat_neighbor(dungeon, c, flat))
-        if len(candidates) < (2 if with_down else 1):
-            raise ValueError('階段を置ける平らな床が足りません')
-        up = random.choice(candidates)
+        everything = dungeon.reachable_from(start)
+
+        def footprint(origin):
+            return {(origin[0] + dx, origin[1] + dy) for dy in range(size) for dx in range(size)}
+
+        def valid(origin, taken=frozenset()):
+            cells = footprint(origin)
+            if (not cells <= reachable or start in cells or cells & taken
+                    or len({elevations[y][x] for x, y in cells}) != 1):
+                return False
+            blocked = cells | taken
+            rest = self._walk(dungeon, start, blocked)
+            return rest == everything - blocked and any(
+                (x + dx, y + dy) in rest and dungeon.can_step(x, y, x + dx, y + dy)
+                for x, y in cells for dx, dy in _STEPS)
+
+        candidates = sorted(c for c in reachable if footprint(c) <= reachable)
+        random.shuffle(candidates)
+        up = next((c for c in candidates if valid(c)), None)
+        if up is None:
+            raise StairSpaceError(f'階段を置ける平らな{size}×{size}の床が足りません')
         if not with_down:
             return up, None
+        up_cells = footprint(up)
         distance = self._distances(dungeon, up, flat)
-        far = max(distance[c] for c in candidates if c != up and c in distance)
-        return up, random.choice([c for c in candidates if distance.get(c) == far and c != up])
+        ordered = sorted((c for c in candidates if c in distance), key=lambda c: -distance[c])
+        spaced = {(x + dx, y + dy) for x, y in up_cells for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+        for taken in (spaced, up_cells):  # まず離れた配置、無理なら重ならない配置
+            down = next((c for c in ordered if not footprint(c) & taken and valid(c, up_cells)), None)
+            if down is not None:
+                return up, down
+        raise StairSpaceError('上りと重ならない下り階段の置き場所がありません')
 
     @staticmethod
-    def _has_flat_neighbor(dungeon, cell, flat) -> bool:
-        x, y = cell
-        return any((x + dx, y + dy) in flat and dungeon.can_step(x, y, x + dx, y + dy) for dx, dy in _STEPS)
+    def _walk(dungeon, origin, blocked) -> set[GridPoint]:
+        """blockedを通らずoriginから歩いて届くマス。"""
+        seen, queue = {origin}, deque([origin])
+        while queue:
+            x, y = queue.popleft()
+            for dx, dy in _STEPS:
+                n = x + dx, y + dy
+                if n not in seen and n not in blocked and dungeon.in_bounds(*n) and dungeon.can_step(x, y, *n):
+                    seen.add(n)
+                    queue.append(n)
+        return seen
+
+    @staticmethod
+    def _stair_cells(stairs: dict, kind: str) -> list[GridPoint]:
+        """種類ごとの全マス（左上が先頭）。"""
+        return [cell for cell, k in stairs.items() if k == kind]
 
     @staticmethod
     def _distances(dungeon, origin, cells) -> dict[GridPoint, int]:
@@ -296,18 +381,20 @@ class DungeonJourney:
 
     def _build_fixed(self, number: int, name: str) -> JourneyFloor:
         data = load_fixed_map(SETTINGS_DIR / 'maps' / f'{name}.yml')
-        stairs = {tuple(entry['position']): entry['kind'] for entry in data.get('level_stairs', [])}
-        if list(stairs.values()) != [UP]:
+        entries = data.get('level_stairs', [])
+        if [entry['kind'] for entry in entries] != [UP]:
             raise ValueError(f'{name}の最終階には上り階段を1つ指定してください')
-        up = next(iter(stairs))
         dungeon = build_fixed_map(data, self.player.name)
+        origin = tuple(entries[0]['position'])
+        stairs = {cell: UP for cell in dungeon.level_stairs[origin[1]][origin[0]].cells}  # 左上が先頭
         start = tuple(data['player_start'])
         dungeon.remove_actor(dungeon.actors[start[1]][start[0]])
-        if (any(tuple(p['position']) == up for p in data['portals'].values())
-                or dungeon.actors[up[1]][up[0]] is not None or dungeon.items[up[1]][up[0]] is not None):
+        if (any(tuple(p['position']) in stairs for p in data['portals'].values())
+                or any(dungeon.actors[y][x] is not None or dungeon.items[y][x] is not None for x, y in stairs)):
             raise ValueError('階層階段の位置に別の配置があります')
         portals = {tuple(portal['position']): portal for portal in data['portals'].values()}
-        return JourneyFloor(number, dungeon, stairs, True, None, start if start != up else None, portals=portals)
+        return JourneyFloor(number, dungeon, stairs, True, None, start if start not in stairs else None,
+                            portals=portals)
 
     # ---- 到着先 ----
     def _is_safe(self, floor: JourneyFloor, cell: GridPoint) -> bool:
@@ -326,13 +413,10 @@ class DungeonJourney:
                     and (not occupied or actors[y][x] is None and items[y][x] is None))
         return check
 
-    def _nearest_safe(self, floor: JourneyFloor, stair: GridPoint) -> GridPoint:
-        return self._nearest_safe_cell(floor.dungeon, stair, floor.stairs, occupied=True)
-
-    def _nearest_safe_cell(self, dungeon: Dungeon, stair: GridPoint, stairs: dict, *, occupied: bool):
-        """階段から歩いて届く最寄りの安全なマスを幅優先で探す。"""
+    def _nearest_safe_cell(self, dungeon: Dungeon, cells: list[GridPoint], stairs: dict, *, occupied: bool):
+        """階段の全マスから歩いて届く最寄りの安全なマスを幅優先で探す。"""
         safe = self._safe_check(dungeon, stairs, occupied=occupied)
-        seen, queue = {stair}, deque([stair])
+        seen, queue = set(cells), deque(cells)
         while queue:
             x, y = queue.popleft()
             for dx, dy in _STEPS:

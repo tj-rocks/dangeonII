@@ -1,12 +1,45 @@
 receptionist_id: guild_receptionist
+# ギルドランク。昇順で並べる。SSは定義だけで、S→SSの条件と試験は未定のため昇格できない。
+ranks: [F, E, D, C, B, A, S, SS]
+initial_rank: F
+# 昇格先ランクごとの累計GP条件と昇格試験。キーはranksと同じ全ランクで、GPは消費しない。
+# 条件を満たすと受付で試験を受けられ、試験を達成・報告した時だけ1ランク上がる（自動昇格しない）。
+# 初期ランク（F）は昇格先にならないため、required_pointsは参考値で、2000GPなしで開始する。
+# required_pointsとexamが両方nullのランクへは昇格できない（未定）。
+# exam: 暫定の試験内容（現在は全ランク共通でフグー3匹の討伐）。enemyの敵をquantity体倒し、その証を報告する。
+#   証は敵のguild_proof_itemを使い、通常の討伐依頼と同じく受注中の対象敵だけが落とす。受注枠も通常依頼と共通。
+#   reward_goldは試験の報酬ゴールド。試験はGPを付与しない。ランク別に別の内容へ変更できる。
+promotion:
+  F: {required_points: 2000, exam: null}
+  E:
+    required_points: 4000
+    exam: {label: 昇格試験, enemy: fuguu, quantity: 3, reward_gold: 100}
+  D:
+    required_points: 8000
+    exam: {label: 昇格試験, enemy: fuguu, quantity: 3, reward_gold: 100}
+  C:
+    required_points: 16000
+    exam: {label: 昇格試験, enemy: fuguu, quantity: 3, reward_gold: 100}
+  B:
+    required_points: 32000
+    exam: {label: 昇格試験, enemy: fuguu, quantity: 3, reward_gold: 100}
+  A:
+    required_points: 64000
+    exam: {label: 昇格試験, enemy: fuguu, quantity: 3, reward_gold: 100}
+  S:
+    required_points: 128000
+    exam: {label: 昇格試験, enemy: fuguu, quantity: 3, reward_gold: 100}
+  SS: {required_points: null, exam: null}
 # 共通の依頼枠。倍率の基本値はここで管理し、個別依頼でも上書きできる。
 templates:
   normal:
     label: 通常
     reward_multiplier: 1.0
+    points_multiplier: 1.0  # ギルドGPの倍率
   urgent:
     label: 緊急
     reward_multiplier: 1.5
+    points_multiplier: 1.0
 
 requests:
   - type: hunt
@@ -24,3 +57,4 @@ requests:
 #    quantity: [3, 6]
 #    template: urgent
 #    reward_multiplier: 2.0  # 省略時はテンプレートの倍率
+#    points_multiplier: 2.0  # ギルドGPの個別調整。省略時はテンプレートの倍率

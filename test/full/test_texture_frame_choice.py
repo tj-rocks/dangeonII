@@ -80,12 +80,12 @@ def test_generated_pillar_playback_mode(mode, expected):
     renderer = DungeonRenderer.__new__(DungeonRenderer)
     renderer.config = load_settings('renderer.yml')
     textures = {kind: [] for kind in TexturePalette.KINDS}
-    textures['pillar'] = ['assets/texture/common/stone/stone_wall1.sprite.png']
+    textures['pillar'] = ['assets/texture/dungeon/stone/stone_wall1.sprite.png']
     renderer.set_dungeon_textures(textures, playback={'pillar': mode})
     frames = tuple(pygame.Surface((2, 2)) for _ in range(2))
     frames[0].fill('red')
     frames[1].fill('blue')
-    renderer.textures.fixed_images['common/stone/stone_wall1.sprite.png'] = frames
+    renderer.textures.fixed_images['dungeon/stone/stone_wall1.sprite.png'] = frames
     renderer.textures.now_ms = renderer.textures.frame_duration_ms
     target = pygame.Surface((4, 4))
     renderer.textures.draw(target, 'fixed_pillar', renderer.config['wall_corner_post']['texture'],
@@ -222,3 +222,69 @@ def test_wall_texture_repeat_uses_each_image_more_than_once():
     assert target.get_at((1, 1)) != target.get_at((5, 1))
     with pytest.raises(ValueError, match='繰り返し回数'):
         palette.draw(target, 'fixed_wall', 'repeat.png', points, repeat=(0, 1))
+
+
+def _two_frame_palette(mode, frame_weights=None):
+    playback = {name: 'first' for name in TexturePalette.KINDS}
+    playback['floor'] = mode
+    palette = TexturePalette({name: [] for name in TexturePalette.KINDS}, '.', 64, 100,
+                             playback=playback, frame_weights=frame_weights)
+    frames = tuple(pygame.Surface((2, 2)) for _ in range(2))
+    frames[0].fill('red')
+    frames[1].fill('blue')
+    palette.images['floor'] = [frames]
+    return palette
+
+
+def _drawn_frame(palette, index):
+    target = pygame.Surface((4, 4))
+    palette.draw(target, 'floor', index, [(0, 0), (3, 0), (3, 3), (0, 3)])
+    return 0 if target.get_at((1, 1))[:3] == (255, 0, 0) else 1
+
+
+def test_alternate_places_frames_in_a_checkerboard_by_tile():
+    from game.system.renderer import TextureCell
+    palette = _two_frame_palette('alternate')
+    grid = [[_drawn_frame(palette, TextureCell(x, y)) for x in range(4)] for y in range(4)]
+    assert grid == [[(x + y) % 2 for x in range(4)] for y in range(4)]
+
+
+def test_random_is_fixed_per_tile_mixes_frames_and_uses_shared_weights():
+    from game.system.renderer import TextureCell
+    palette = _two_frame_palette('random')
+    first = [[_drawn_frame(palette, TextureCell(x, y)) for x in range(12)] for y in range(12)]
+    again = [[_drawn_frame(palette, TextureCell(x, y)) for x in range(12)] for y in range(12)]
+    assert first == again  # 描き直しても同じマスは同じコマ
+    assert {value for row in first for value in row} == {0, 1}
+    assert first != [[(x + y) % 2 for x in range(12)] for y in range(12)]  # 市松とは違う並び
+    # 村の配置と同じ重みの仕組み: 重みを片寄らせると、そのコマだけになる
+    weighted = _two_frame_palette('random', frame_weights={2: [1, 0]})
+    assert {_drawn_frame(weighted, TextureCell(x, y)) for x in range(8) for y in range(8)} == {0}
+
+
+def test_pillar_only_accepts_first_or_animate():
+    renderer = DungeonRenderer.__new__(DungeonRenderer)
+    renderer.config = {'texture_playback': {name: 'first' for name in (*TexturePalette.KINDS, 'pillar')},
+                       'textures': {}, 'wall_corner_post': {}, 'texture_cache_size': 4,
+                       'texture_frame_duration_ms': 100,
+                       'texture_frame_choice': {'default': 'uniform', 'weights_by_frame_count': {}}}
+    textures = {name: [] for name in (*TexturePalette.KINDS, 'pillar')}
+    with pytest.raises(ValueError, match='柱'):
+        renderer.set_dungeon_textures(textures, playback={'pillar': 'random'})
+    renderer.set_dungeon_textures(textures, playback={'floor': 'random', 'wall_upper': 'alternate'})
+    assert renderer.textures.playback['floor'] == 'random'
+
+
+def test_wall_base_texture_is_optional_and_paints_the_wall_support():
+    from game.system.renderer import DungeonRenderer, TextureCell
+    renderer = DungeonRenderer(pygame.Surface((400, 400)))
+    names = ('floor', 'corridor', 'wall_upper', 'wall_lower', 'stairs', 'pillar')
+    renderer.set_dungeon_textures({name: [] for name in names})  # 壁の土台の指定が無くても読み込める
+    assert renderer.textures.images['wall_base'] == []
+    frame = pygame.Surface((2, 2))
+    frame.fill((255, 0, 0))
+    renderer.textures.images['wall_base'] = [(frame,)]
+    renderer.screen.fill((0, 0, 0))
+    renderer._draw_wall_face(200, 100, 'north', 0, -1, support_depths=(2, 2), texture_index=TextureCell(0, 0))
+    # 壁の足元から下へ伸びる土台の面だけが、指定した素材の色になる
+    assert renderer.screen.get_at((216, 140))[:3] == (255, 0, 0)

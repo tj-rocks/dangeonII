@@ -5,5 +5,5 @@ effects:
   knockback: {name: 吹き飛ばし, max_uses: 3, range_tiles: 3, distance_tiles: 2}
   barrier: {name: 障壁, max_uses: 3, duration_ms: 5000}
   heal: {name: 回復, max_uses: 3, amount: 20}
-  light: {name: レミーラ, max_uses: 3, duration_ms: 15000}
+  light: {name: レミーラ, max_uses: 3, duration_ms: 15000}  # duration_msは光の輪の演出の長さ。効果（階の全情報の表示と暗闇の解除）は階にいる間続く
   fire: {name: 火炎, max_uses: 3, range_tiles: 3, width_tiles: 3, damage_percent: 100}

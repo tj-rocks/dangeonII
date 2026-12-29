@@ -4,6 +4,7 @@ import pygame
 from pathlib import Path
 
 from game.system.configuration import load_settings
+from game.system.gameplay.guild import quest_progress
 from game.system.gameplay.items import ItemEvent
 from game.system.texture_sprite import load_texture_sprite
 
@@ -17,7 +18,13 @@ class Menu:
         if not isinstance(self.entries, list) or not self.entries:
             raise ValueError('menu.ymlにはメニュー項目が必要です')
         self.display = config['display']
+        self.quest_text = config['quest_status']
         self.items = load_settings('items.yml')
+        self.categories = config['item_categories']
+        self.event_text = config['event_list']
+        for item_id, item in self.items.items():
+            if item.get('item_category') not in self.categories.values():
+                raise ValueError(f'items.yml の {item_id} の item_category が不正です: {item.get("item_category")!r}')
         weapons = load_settings('weapons.yml')
         self.equipment = {'weapon': {key: value for key, value in weapons.items() if value['weapon_type'] != 'staff'},
                           'staff': {key: value for key, value in weapons.items() if value['weapon_type'] == 'staff'},
@@ -45,7 +52,15 @@ class Menu:
         self.mode = 'categories'
 
     def _item_ids(self):
-        return [item for item, count in self.player.inventory.items() if item in self.items for _ in range(count)]
+        """通常アイテム（item_category: normal）だけを所持数分並べる。イベントアイテムは含めない。"""
+        return [item for item, count in self.player.inventory.items()
+                if item in self.items and self.items[item]['item_category'] == self.categories['normal']
+                for _ in range(count)]
+
+    def _event_items(self):
+        """所持中のイベントアイテム（item_category: event）を (定義, 所持数) で返す。"""
+        return [(self.items[item], count) for item, count in self.player.inventory.items()
+                if item in self.items and count > 0 and self.items[item]['item_category'] == self.categories['event']]
 
     def _enter_items(self):
         if not self._item_ids():
@@ -53,12 +68,17 @@ class Menu:
         self.mode = 'items'
         self.item_index = 0
 
+    def _enter_events(self):
+        """イベント一覧の閲覧に入る。空でも入れ、もどる欄へ移れる。"""
+        self.mode = 'events'
+        self.item_index = 0
+
     def _back(self):
         self.message = ''
         self.back_selected = False
         if self.mode == 'confirm':
             self.mode = 'items'
-        elif self.mode in ('items', 'equipment'):
+        elif self.mode in ('items', 'equipment', 'events'):
             self.mode = 'categories'
         else:
             self.close()
@@ -96,13 +116,15 @@ class Menu:
                 count, index = len(self._item_ids()), self.item_index
             elif self.mode == 'equipment':
                 count, index = len(self._equipment_choices()), self.item_index
+            elif self.mode == 'events':
+                count, index = len(self._event_items()), self.item_index
             else:
                 count, index = 1, 0
             index = ((count if self.back_selected else index) + direction) % (count + 1)
             self.back_selected = index == count
             if not self.back_selected and self.mode == 'categories':
                 self.category_index = index
-            elif not self.back_selected and self.mode in ('items', 'equipment'):
+            elif not self.back_selected and self.mode in ('items', 'equipment', 'events'):
                 self.item_index = index
             self.message = ''
             return 'select'
@@ -111,7 +133,7 @@ class Menu:
                 self.back_selected = False
             elif self.mode == 'confirm':
                 self.confirm_index = 0
-            elif self.mode in ('items', 'equipment'):
+            elif self.mode in ('items', 'equipment', 'events'):
                 self.mode = 'categories'
             return 'select'
         if key == move.move_right:
@@ -123,6 +145,8 @@ class Menu:
                 self._enter_items()
             elif self.mode == 'categories' and self.entries[self.category_index]['content'] == 'equipment':
                 self._enter_equipment()
+            elif self.mode == 'categories' and self.entries[self.category_index]['content'] == 'event_list':
+                self._enter_events()
             return 'select'
         if key != self.controls.reaction_key:
             return None
@@ -133,6 +157,10 @@ class Menu:
                 self._enter_items()
             elif self.entries[self.category_index]['content'] == 'equipment':
                 self._enter_equipment()
+            elif self.entries[self.category_index]['content'] == 'event_list':
+                self._enter_events()
+        elif self.mode == 'events':
+            pass  # 閲覧のみ。使用・消費はしない
         elif self.mode == 'equipment':
             slot, item_id = self._equipment_choices()[self.item_index]
             if getattr(self.player, slot + '_id') == item_id:
@@ -149,6 +177,51 @@ class Menu:
                 self.item_index = min(self.item_index, max(0, len(self._item_ids()) - 1))
             self.mode = 'items' if self._item_ids() else 'categories'
         return 'confirm'
+
+    def _draw_quest_status(self, text, x, top, row):
+        """受注中の依頼の名前・種類・対象・進捗・達成状態。受注状態と持ち物を描画ごとに直接読むので、受注・報告・取消の直後に反映される。"""
+        t, quest = self.quest_text, self.player.active_quest
+        if quest is None:
+            text(t['none'], x, top + row)
+            return
+        progress = quest_progress(quest, self.player.inventory)
+        kind = t['kinds'][progress['kind']]
+        label = quest.get('label')
+        text(f'{t["name"]}：{label + "・" if label else ""}{kind}', x, top + row)
+        text(f'{t["target"]}：{quest["name"]}（{kind}）', x, top + row * 2)
+        text(f'{t["progress"]}：{self.items[quest["item"]]["name"]}　{progress["count"]} / {progress["required"]}',
+             x, top + row * 3)
+        text(f'{t["state"]}：{t["done"] if progress["done"] else t["in_progress"]}', x, top + row * 4,
+             progress['done'])
+
+    def _draw_event_list(self, text, x, top, row, rect, padding):
+        """イベントアイテムを項目選択・上下スクロールで全件見られるよう表示し、選択中の説明を下部に出す（閲覧のみで使用操作はない）。"""
+        events = self._event_items()
+        if not events:
+            text(self.event_text['none'], x, top + row)
+            return
+        width = rect.right - padding - x
+        lines = []
+        if self.mode == 'events' and not self.back_selected:
+            line = ''
+            for char in events[self.item_index][0]['description'] + '\n':
+                if char == '\n' or self.font.size(line + char)[0] > width:
+                    if line:
+                        lines.append(line)
+                    line = '' if char == '\n' else char
+                else:
+                    line += char
+        visible = max(1, (rect.height - padding * 2 - row * 2 - row * len(lines)) // row)
+        start = max(0, min(self.item_index - visible + 1, len(events) - visible)) if self.mode == 'events' else 0
+        for index in range(start, min(len(events), start + visible)):
+            item, count = events[index]
+            selected = self.mode == 'events' and not self.back_selected and index == self.item_index
+            label = f'{item["name"]}\u3000{self.event_text["count"]}：{count}'
+            text(('▶ ' if selected else '\u3000 ') + label, x, top + row * (index - start + 1), selected)
+        y = rect.bottom - padding - row * 2 - row * len(lines)
+        for line in lines:
+            text(line, x, y)
+            y += row
 
     def draw(self, screen):
         if not self.active:
@@ -226,6 +299,8 @@ class Menu:
                     text(self.items[ids[self.item_index]]['description'], right, rect.bottom - row * 3)
                 if self.message:
                     text(self.message, right, rect.bottom - row)
+        elif section['content'] == 'event_list':
+            self._draw_event_list(text, right, top, row, rect, padding)
         elif section['content'] == 'player_status':
             text(f'HP  {self.player.hp} / {self.player.max_hp}', right, top + row)
             text(f'攻撃力  {self.player.attack_power}', right, top + row * 2)
@@ -233,6 +308,8 @@ class Menu:
             text(f'DEX  {self.player.dexterity}', right, top + row * 4)
             text(f'SPD  {self.player.speed}', right, top + row * 5)
             text(f'ゴールド  {self.player.gold}', right, top + row * 6)
+        elif section['content'] == 'quest_status':
+            self._draw_quest_status(text, right, top, row)
         elif section['content'] == 'equipment':
             choices = self._equipment_choices()
             rows = []

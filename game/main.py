@@ -5,6 +5,7 @@ from random import Random
 import pygame
 
 from game.system.gameplay.dungeon import Enemy, PatternDungeonGenerator
+from game.system.gameplay.guild import migrate_legacy_promotion
 from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
 from game.system.gameplay.dungeon.fixed_map import VILLAGE_PATH, build_fixed_map, load_fixed_map
 from game.system.gameplay.dungeon.portal import PortalTravel
@@ -12,6 +13,7 @@ from game.system.gameplay.dungeon.journey import DungeonJourney
 from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.gameplay.dungeon.spawn import build_encounter, enemy_spawn_range, validate_spawn_settings
 from game.system.gameplay.exploration import Exploration
+from game.system.gameplay.light import LightField, LightSettings
 from game.system.gameplay.npc import NpcActivity, NpcEvent, NpcSequence
 from game.system.music import Music
 from game.system.ui.dialogue import DialogueWindow
@@ -20,7 +22,7 @@ from game.system.ui.guild_menu import GuildMenu
 from game.system.ui.notification import Notification
 from game.system.ui.transition import FadeTransition
 from game.system.operate import BattleReactionOperate
-from game.system.renderer import DungeonRenderer, MagicUI
+from game.system.renderer import DungeonRenderer, MagicUI, MiniMapView
 from game.system.texture_export import refresh_map_sprites
 from game.system.logs.tracing import begin_trace_frame, configure_logging, logger
 from game.system.configuration import load_settings
@@ -151,7 +153,9 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             player_state.gold = saved_player['gold']
             player_state.inventory = dict(saved_player.get('inventory', {}))
             player_state.collected_items = set(saved_player.get('collected_items', []))
-            player_state.active_quest = saved_player.get('active_quest')
+            player_state.active_quest = migrate_legacy_promotion(saved_player.get('active_quest'))  # 旧セーブの昇格試験を討伐型へ
+            player_state.guild_rank = saved_player.get('guild_rank', player_state.guild_rank)  # 旧セーブは初期ランク
+            player_state.guild_points = saved_player.get('guild_points', player_state.guild_points)
         saved_equipment = savedata.load_equipment()
         if saved_equipment is not None:
             for slot, item_id in saved_equipment.items():
@@ -177,6 +181,18 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         portals = {}
         journey = None
         journey_explorations = {}
+
+        def floor_battles():
+            """今の階群と、戻れる親ダンジョン群の探索済み階の戦闘を重複なく返す。
+            破棄済みの子ダンジョンは辞書ごと入れ替わるため数えない。"""
+            groups = [journey_explorations, *(explorations for _, explorations, _ in portal_travel.dungeon_returns)]
+            battles = []
+            for group in groups:
+                for e in group.values():
+                    if e.battle is not None and all(e.battle is not known for known in battles):
+                        battles.append(e.battle)
+            return battles
+
         current_map_id = saved_player['map'] if saved_player is not None else settings["start_map"]
         portal_travel = PortalTravel()
         if preview_walk:
@@ -197,6 +213,8 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         pygame.key.set_repeat()  # OSのキーリピートではなく押下状態で連続移動する
         renderer = create_renderer(controls)
         magic_ui = MagicUI(load_settings('renderer.yml'))
+        light_settings = LightSettings()
+        minimap_view = MiniMapView(load_settings('minimap.yml'))
         player_settings = load_settings('player.yml')
         duration = PlayerStatusRules(player_settings['status_rules']).walk_duration_ms(
             player_state, player_settings['walk']['duration_ms'])
@@ -420,7 +438,8 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                     if exploration is None:
                         exploration = Exploration(dungeon, duration, encounter=encounter,
                                                   depth=journey.current - 1, player_state=player_state,
-                                                  reserved_cells=set(floor.stairs) | set(portals))
+                                                  reserved_cells=set(floor.stairs) | set(portals),
+                                                  floor_battles=floor_battles)
                         journey_explorations[journey.current] = exploration
                     savedata.enter_dungeon()
                 battle = exploration.battle
@@ -473,7 +492,8 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                     encounter = journey.floor(journey.current).encounter
                     current_map_id = None
                 exploration = Exploration(dungeon, duration, encounter=encounter, player_state=player_state,
-                                          reserved_cells=(set(journey.floor(journey.current).stairs) | set(portals)) if journey else set(portals))
+                                          reserved_cells=(set(journey.floor(journey.current).stairs) | set(portals)) if journey else set(portals),
+                                          floor_battles=floor_battles if journey else None)
                 if journey is not None:
                     journey_explorations[journey.current] = exploration
                 battle = exploration.battle
@@ -518,12 +538,20 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                     renderer.start_npc_move(npc_id, start, end, now_ms, dungeon, npcs.step_duration_ms)
             if battle is not None:
                 music.battle_sounds(battle)
+            light = LightField(light_settings, player_state.light_source_id,
+                               tile_width=renderer.tile_width, tile_height=renderer.tile_height)
+            revealed = exploration.magic.floor_revealed
+            if journey is not None:
+                exploration.memory.observe(dungeon, light, revealed)
             renderer.draw(dungeon, now_ms, battle=battle, portals=portals, battle_key=pygame.key.name(controls.reaction_key),
                           attack_key=pygame.key.name(controls.attack_key) if controls.attack_key is not None else None,
                           step_keys=tuple(pygame.key.name(key) for key in controls.step_keys),
                           player_health=(player_state.hp, player_state.max_hp), player_gold=player_state.gold,
-                          menu_key=pygame.key.name(controls.menu_key))
+                          menu_key=pygame.key.name(controls.menu_key),
+                          light=light if dungeon.dark and not revealed else None)
             magic_ui.draw_exploration(screen, renderer, dungeon, exploration.magic)
+            if journey is not None:
+                minimap_view.draw(screen, exploration.memory, dungeon)
             menu.draw(screen)
             guild_menu.draw(screen)
             if inn_transition.active:

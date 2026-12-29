@@ -16,7 +16,7 @@ cast_shadow:
   samples_per_tile: 4
   blur_pixels: 2
   legacy_building_height_tiles: 4
-map_objects:  # assets/texture/exterior の画像を1マスへ立てて置く設定。画像ごとに sprites で上書きできる
+map_objects:  # assets/texture/village/exterior の画像を1マスへ立てて置く設定。画像ごとに sprites で上書きできる
   default:
     width_tiles: 1.0  # 画像の幅がマス幅の何倍になるか
     anchor: [0.5, 0.88]  # 画像内の足元位置（幅・高さに対する割合）がマスの中心に合う
@@ -181,7 +181,7 @@ wall_layers:
     - 145
     - 156
     - 175
-wall_texture_repeat: [2, 2]  # 壁1マス内の素材の繰り返し回数 [横, 縦]。1なら従来の1枚貼り
+wall_texture_repeat: [1, 1]  # 壁1マス内の素材の繰り返し回数 [横, 縦]。1なら従来の1枚貼り
 wall_cap_width_tiles: 0.12
 wall_cap_brightness: 0.65  # 壁と柱の天面に使う壁素材の明るさ
 stairs:
@@ -189,8 +189,8 @@ stairs:
 
 level_stairs:
   images:
-    up: assets/texture/stair/dungeon_stairs_up.png
-    down: assets/texture/stair/dungeon_stairs_down.png
+    up: assets/texture/village/stair/dungeon_stairs_up.png
+    down: assets/texture/village/stair/dungeon_stairs_down.png
 
 void_surfaces:
   black:
@@ -264,16 +264,18 @@ wall_corner_post:
 textures:
   wall_upper: []  # 例: [assets/textures/wall_upper_a.png, assets/textures/wall_upper_b.png]
   wall_lower: []
+  wall_base: []  # 壁の下から地面へ伸びる土台の面。空なら壁色の単色
   floor: []
   corridor: []
-  stairs: []  # 階段の共通画像。例: [assets/texture/stair/stone_steps.png]
+  stairs: []  # 階段の共通画像。例: [assets/texture/dungeon/stairs/stone_steps.png]
 texture_cache_size: 256
 texture_frame_duration_ms: 200
-texture_playback:  # 生成地形の各素材: first=1枚目を固定、animate=順番に切り替え
+texture_playback:  # 生成地形の各素材のコマの使い方: first=1コマ目を固定 / animate=順番に切り替え / random=マスごとにランダム / alternate=マスごとに交互（柱はfirst・animateのみ）
   floor: first
   corridor: first
   wall_upper: first
   wall_lower: first
+  wall_base: first
   stairs: first
   pillar: first
 # 村の地形素材を配置するときのコマ別の重み。未指定のコマ数は均等。
@@ -487,7 +489,7 @@ battle:
         SE:
           weapon_hand: "left"
           position_offset: [0, 0]
-          sword_layer: auto
+          sword_layer: under_arm
           blade_length_pixels: 30
           walk: {angle_degrees: 40}
           angles_degrees: [28, -100, 70]
@@ -506,7 +508,7 @@ battle:
         SW:
           weapon_hand: "left"
           position_offset: [0, 0]
-          sword_layer: auto
+          sword_layer: under_arm
           blade_length_pixels: 24
           walk: {angle_degrees: 32}
           angles_degrees: [28, -100, 70]
@@ -544,7 +546,7 @@ battle:
         NE:
           weapon_hand: "right"
           position_offset: [0, 0]
-          sword_layer: auto
+          sword_layer: under_arm
           blade_length_pixels: 24
           walk: {angle_degrees: 24}
           angles_degrees: [28, -100, 70]

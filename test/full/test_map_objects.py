@@ -1,4 +1,4 @@
-"""assets/texture/exterior の画像を、1マスの飾りとして固定マップへ置く。"""
+"""assets/texture/village/exterior の画像を、1マスの飾りとして固定マップへ置く。"""
 
 import os
 

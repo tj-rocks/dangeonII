@@ -21,6 +21,7 @@ class MagicSystem:
         self.barrier_cell = None
         self.barrier_until_ms = 0
         self.light_until_ms = 0
+        self.floor_revealed = False  # レミーラで、この階の全情報を表示して暗闇を解除した
         self.last_effect = None
         self.last_error = ''
         self.cast_direction = None
@@ -239,8 +240,12 @@ class MagicSystem:
             if apply:
                 self.player_state.heal(effect['amount'])
         elif kind == 'light':
+            if self.floor_revealed:
+                self.last_error = 'この階はすでに照らされています'
+                return False
             if apply:
-                self.light_until_ms = self.time_ms + effect['duration_ms']
+                self.light_until_ms = self.time_ms + effect['duration_ms']  # 光の輪の演出。効果は階にいる間ずっと続く
+                self.floor_revealed = True
         elif kind == 'fire':
             cells, enemies = self._fire_area((x, y), direction, effect, battle)
             if enemies and apply:

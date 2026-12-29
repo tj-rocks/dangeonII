@@ -40,7 +40,7 @@ def test_wall_top_side_and_floor_rotations_are_independent_and_saved(tmp_path, m
     for x in range(3):
         for y in range(2):
             texture.putpixel((x, y), (240, 30, 40, 255))
-    texture.save(root / 'asymmetric.png')
+    texture.save(texture_folder(root) / 'asymmetric.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -49,7 +49,7 @@ def test_wall_top_side_and_floor_rotations_are_independent_and_saved(tmp_path, m
         app = BuildingBuilder(pygame.display.set_mode((1400, 900)))
         app.texture_refresh_at = float('inf')
         app.model.roof_enabled = False
-        app.model.wall_texture = app.model.floor_texture = 'asymmetric.png'
+        app.model.wall_texture = app.model.floor_texture = COMMON + 'asymmetric.png'
         baseline = pygame.image.tobytes(app.painter.render(app.model)[0], 'RGBA')
         for action, key in (('wall_texture_rotate', 'wall_texture_rotation'),
                             ('wall_top_texture_rotate', 'wall_top_texture_rotation'),
@@ -71,6 +71,15 @@ def test_wall_top_side_and_floor_rotations_are_independent_and_saved(tmp_path, m
     finally:
         pygame.quit()
 from tool.building_builder import BuildingBuilder, BuildingModel, BuildingPainter
+
+COMMON = 'village/common/'  # 建築エディタが一覧にする共通素材の相対パス接頭辞
+
+
+def texture_folder(root, *parts):
+    """実際の素材配置と同じ village/common/ （または指定フォルダ）を一時ルートの下に作る。"""
+    folder = root.joinpath('village', *(parts or ('common',)))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 @pytest.fixture(autouse=True)
@@ -129,7 +138,7 @@ def test_chimney_editor_select_adjust_and_remove(tmp_path, monkeypatch):
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), 'red').save(root / 'chimney.png')
+    Image.new('RGBA', (8, 8), 'red').save(texture_folder(root) / 'chimney.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
@@ -156,16 +165,16 @@ def test_chimney_area_selection_adjusts_all_intersecting_chimneys(tmp_path, monk
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), 'red').save(root / 'chimney.png')
+    Image.new('RGBA', (8, 8), 'red').save(texture_folder(root) / 'chimney.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
     try:
         app = BuildingBuilder(pygame.display.set_mode((1400, 900)))
         app.action('mode_chimney')
-        app.model.place_chimney((0, 0), (0, 0), 'chimney.png')
-        app.model.place_chimney((1, 0), (2, 0), 'chimney.png')
-        app.model.place_chimney((3, 3), (3, 3), 'chimney.png')
+        app.model.place_chimney((0, 0), (0, 0), COMMON + 'chimney.png')
+        app.model.place_chimney((1, 0), (2, 0), COMMON + 'chimney.png')
+        app.model.place_chimney((3, 3), (3, 3), COMMON + 'chimney.png')
         app.model.chimneys[1]['height'] = 1.5
         def cell(x, y):
             return (app.grid.x+(2*x+1)*app.grid.width//(2*app.model.size),
@@ -177,7 +186,7 @@ def test_chimney_area_selection_adjusts_all_intersecting_chimneys(tmp_path, monk
         assert [item['height'] for item in app.model.chimneys] == [1.5, 2.0, 1.0]
         app.action('chimney_height_down')
         assert [item['height'] for item in app.model.chimneys] == [1.0, 1.5, 1.0]
-        clone = BuildingModel.sample(app.settings, ['chimney.png'])
+        clone = BuildingModel.sample(app.settings, [COMMON + 'chimney.png'])
         clone.load_data(app.model.to_data())
         assert clone.chimneys == app.model.chimneys
         app.draw()
@@ -564,10 +573,10 @@ def test_texture_folder_materials_are_used_and_persist(tmp_path, monkeypatch):
     from PIL import Image
 
     texture_root = tmp_path / 'texture'
-    (texture_root / 'wall').mkdir(parents=True)
-    texture_path = texture_root / 'wall' / 'pattern.png'
+    wall_dir = texture_folder(texture_root, 'common', 'wall')
+    texture_path = wall_dir / 'pattern.png'
     Image.new('RGBA', (8, 8), (255, 0, 254, 255)).save(texture_path)
-    Image.new('RGBA', (8, 8), (10, 20, 30, 255)).save(texture_root / 'wall' / 'second.png')
+    Image.new('RGBA', (8, 8), (10, 20, 30, 255)).save(wall_dir / 'second.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', texture_root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', texture_root)
     pygame.init()
@@ -575,12 +584,12 @@ def test_texture_folder_materials_are_used_and_persist(tmp_path, monkeypatch):
         screen = pygame.display.set_mode((1100, 750))
         app = BuildingBuilder(screen)
         app.model.sunlight = {key: 100 for key in app.model.sunlight}
-        assert app.texture_names == ['wall/pattern.png', 'wall/second.png']
-        assert app.material == 'texture:wall/pattern.png'
+        assert app.texture_names == [COMMON + 'wall/pattern.png', COMMON + 'wall/second.png']
+        assert app.material == 'texture:' + COMMON + 'wall/pattern.png'
         app.action('texture_next')
-        assert app.material == 'texture:wall/second.png'
+        assert app.material == 'texture:' + COMMON + 'wall/second.png'
         app.action('texture_fascia')
-        assert app.model.fascia_texture == 'wall/second.png'
+        assert app.model.fascia_texture == COMMON + 'wall/second.png'
         app.action('texture_prev')
         app.model.add_block_on_top(0, 0, app.material)
         app.draw()
@@ -594,8 +603,8 @@ def test_texture_folder_materials_are_used_and_persist(tmp_path, monkeypatch):
         data = app.model.to_data()
         restored = BuildingModel.sample(app.settings, app.texture_names)
         restored.load_data(data)
-        assert restored.roof_texture == 'wall/pattern.png'
-        assert restored.fascia_texture == 'wall/second.png'
+        assert restored.roof_texture == COMMON + 'wall/pattern.png'
+        assert restored.fascia_texture == COMMON + 'wall/second.png'
         assert restored.top_block(0, 0)[1] == app.settings['wall_geometry_material']
         image, _ = app.painter.render(restored)
         assert any(image.get_at((x, y))[:3] == (255, 0, 254)
@@ -787,7 +796,7 @@ def test_overlay_mode_draws_half_tile_lines_and_roundtrips(tmp_path, monkeypatch
 
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), (248, 4, 240, 255)).save(root / 'beam.png')
+    Image.new('RGBA', (8, 8), (248, 4, 240, 255)).save(texture_folder(root) / 'beam.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
@@ -804,7 +813,7 @@ def test_overlay_mode_draws_half_tile_lines_and_roundtrips(tmp_path, monkeypatch
         app.event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=end))
         assert app.model.blocks == blocks
         assert len(app.model.overlays) == 4
-        assert all(surface == 'wall_south' and v == 1 and texture == 'beam.png'
+        assert all(surface == 'wall_south' and v == 1 and texture == COMMON + 'beam.png'
                    for (surface, _, v), texture in app.model.overlays.items())
         restored = BuildingModel.sample(app.settings, app.texture_names)
         restored.load_data(app.model.to_data())
@@ -1154,7 +1163,7 @@ def test_texture_gallery_scroll_select_and_automatic_refresh(tmp_path, monkeypat
     root = tmp_path / 'texture'
     root.mkdir()
     for index in range(40):
-        Image.new('RGBA', (4, 4), (index, 0, 0, 255)).save(root / f'{index:02}.png')
+        Image.new('RGBA', (4, 4), (index, 0, 0, 255)).save(texture_folder(root) / f'{index:02}.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
@@ -1171,10 +1180,10 @@ def test_texture_gallery_scroll_select_and_automatic_refresh(tmp_path, monkeypat
         assert app.texture_index == app.texture_area.width//72
         app.event(pygame.event.Event(pygame.MOUSEWHEEL, y=-1, x=0, pos=(500, 300)))
         assert app.texture_index == app.texture_area.width//72+1
-        Image.new('RGBA', (4, 4), 'red').save(root / 'new.png')
+        Image.new('RGBA', (4, 4), 'red').save(texture_folder(root) / 'new.png')
         app.texture_refresh_at = 0
         app.refresh_texture_changes()
-        assert 'new.png' in app.texture_names
+        assert COMMON + 'new.png' in app.texture_names
     finally:
         pygame.quit()
 
@@ -1184,7 +1193,7 @@ def test_reload_sprites_button_refreshes_textures_without_changing_building(tmp_
 
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), 'red').save(root / 'first.png')
+    Image.new('RGBA', (8, 8), 'red').save(texture_folder(root) / 'first.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr('tool.building_builder.export_texture_sprites', lambda *args, **kwargs: 0)
@@ -1194,11 +1203,11 @@ def test_reload_sprites_button_refreshes_textures_without_changing_building(tmp_
         app = BuildingBuilder(pygame.display.set_mode((1400, 900)))
         app.texture_refresh_at = float('inf')
         original = app.model.to_data()
-        app.painter.textures.fixed_images['first.png'] = ('stale',)
-        Image.new('RGBA', (8, 8), 'blue').save(root / 'second.png')
+        app.painter.textures.fixed_images[COMMON + 'first.png'] = ('stale',)
+        Image.new('RGBA', (8, 8), 'blue').save(texture_folder(root) / 'second.png')
         button = next(rect for rect, _, action in app.buttons if action == 'texture_reload')
         app.event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=button.center))
-        assert 'second.png' in app.texture_names
+        assert COMMON + 'second.png' in app.texture_names
         assert not app.painter.textures.fixed_images
         assert app.model.to_data() == original
         assert app.status == 'スプライトを再読込しました'
@@ -1209,9 +1218,8 @@ def test_reload_sprites_button_refreshes_textures_without_changing_building(tmp_
 def test_texture_categories_and_exterior_share_materials(tmp_path, monkeypatch):
     from PIL import Image
     root = tmp_path / 'texture'
-    for folder in ('stone', 'wood', 'exterior'):
-        (root / folder).mkdir(parents=True)
-        Image.new('RGBA', (4, 4), 'red').save(root / folder / 'sample.png')
+    for group, folder in (('common', 'stone'), ('common', 'wood'), ('building', 'exterior')):
+        Image.new('RGBA', (4, 4), 'red').save(texture_folder(root, group, folder) / 'sample.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -1221,13 +1229,15 @@ def test_texture_categories_and_exterior_share_materials(tmp_path, monkeypatch):
         assert len(app.texture_names) == 3
         app.event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
                                      pos=app.texture_category_button.center))
-        assert app.texture_names == ['exterior/sample.png']
+        exterior, stone, wood = ('village/building/exterior/sample.png', COMMON + 'stone/sample.png',
+                                 COMMON + 'wood/sample.png')
+        assert app.texture_names == [exterior]
         app.cycle_texture_category()
-        assert app.texture_names == ['stone/sample.png']
+        assert app.texture_names == [stone]
         app.reload_textures()
-        assert app.texture_names == ['stone/sample.png']
+        assert app.texture_names == [stone]
         app.action('mode_exterior')
-        assert set(app.texture_names) == {'exterior/sample.png', 'stone/sample.png', 'wood/sample.png'}
+        assert set(app.texture_names) == {exterior, stone, wood}
     finally:
         pygame.quit()
 
@@ -1647,7 +1657,7 @@ def test_right_panel_controls_wall_and_roof_materials_and_thickness(tmp_path, mo
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), 'red').save(root / 'wall.png')
+    Image.new('RGBA', (8, 8), 'red').save(texture_folder(root) / 'wall.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
@@ -1658,7 +1668,7 @@ def test_right_panel_controls_wall_and_roof_materials_and_thickness(tmp_path, mo
         app.action('texture_fascia')
         app.action('texture_gable')
         assert (app.model.wall_edge_texture, app.model.roof_texture,
-                app.model.fascia_texture, app.model.gable_texture) == ('wall.png',)*4
+                app.model.fascia_texture, app.model.gable_texture) == (COMMON + 'wall.png',)*4
         app.action('roof_thickness_up')
         assert app.model.roof_thickness == 0.75
         app.action('roof_thickness_reset')
@@ -1678,7 +1688,7 @@ def test_wall_texture_selection_can_be_saved_loaded_and_reset(tmp_path, monkeypa
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), (35, 200, 90, 255)).save(root / 'wall.png')
+    Image.new('RGBA', (8, 8), (35, 200, 90, 255)).save(texture_folder(root) / 'wall.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
@@ -1686,13 +1696,13 @@ def test_wall_texture_selection_can_be_saved_loaded_and_reset(tmp_path, monkeypa
         app = BuildingBuilder(pygame.display.set_mode((1400, 900)))
         original = dict(app.model.blocks)
         app.action('texture_wall')
-        assert app.model.wall_texture == 'wall.png'
+        assert app.model.wall_texture == COMMON + 'wall.png'
         image, _ = app.painter.render(app.model)
         assert any(image.get_at((x, y))[:3] == (35, 200, 90)
                    for y in range(image.get_height()) for x in range(image.get_width()))
-        clone = BuildingModel.sample(app.settings, ['wall.png'])
+        clone = BuildingModel.sample(app.settings, [COMMON + 'wall.png'])
         clone.load_data(app.model.to_data())
-        assert clone.wall_texture == 'wall.png' and clone.blocks == original
+        assert clone.wall_texture == COMMON + 'wall.png' and clone.blocks == original
         app.action('texture_wall_clear')
         assert app.model.wall_texture is None and app.model.blocks == original
         actions = {action for _, _, action in app.buttons}
@@ -1734,7 +1744,7 @@ def test_floor_texture_is_shown_saved_and_exported(tmp_path, monkeypatch):
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), (34, 204, 177, 255)).save(root / 'floor.png')
+    Image.new('RGBA', (8, 8), (34, 204, 177, 255)).save(texture_folder(root) / 'floor.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
@@ -1742,15 +1752,15 @@ def test_floor_texture_is_shown_saved_and_exported(tmp_path, monkeypatch):
         app = BuildingBuilder(pygame.display.set_mode((1100, 790)))
         app.model.roof_enabled = False
         app.action('texture_floor')
-        assert app.model.floor_texture == 'floor.png'
+        assert app.model.floor_texture == COMMON + 'floor.png'
         image, _ = app.painter.render(app.model)
         pos = next((x, y) for y in range(image.get_height()) for x in range(image.get_width())
                    if image.get_at((x, y))[:3] == (34, 204, 177) and image.get_at((x, y)).a)
         app.draw()
         saved = app.model.to_data()
-        clone = BuildingModel.sample(app.settings, ['floor.png'])
+        clone = BuildingModel.sample(app.settings, [COMMON + 'floor.png'])
         clone.load_data(saved)
-        assert clone.floor_texture == 'floor.png'
+        assert clone.floor_texture == COMMON + 'floor.png'
         path = tmp_path / 'building.png'
         app.painter.export(clone, path)
         assert Image.open(path).getpixel(pos)[:3] == (34, 204, 177)
@@ -1801,7 +1811,7 @@ def test_ridge_controls_select_height_texture_and_remove(tmp_path, monkeypatch):
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), 'red').save(root / 'ridge.png')
+    Image.new('RGBA', (8, 8), 'red').save(texture_folder(root) / 'ridge.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     pygame.init()
@@ -1810,7 +1820,7 @@ def test_ridge_controls_select_height_texture_and_remove(tmp_path, monkeypatch):
         app.action('mode_overlay')
         assert {'ridge_height_down', 'ridge_height_up'} <= {action for _, _, action in app.buttons}
         app.action('texture_ridge')
-        assert app.model.ridge_texture == 'ridge.png'
+        assert app.model.ridge_texture == COMMON + 'ridge.png'
         app.action('ridge_height')
         assert app.model.ridge_height == 0
         app.action('texture_ridge_clear')
@@ -1961,7 +1971,7 @@ def test_l_building_all_visible_faces_accept_independent_overlays(tmp_path, monk
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), (255, 0, 255, 255)).save(root / 'detail.png')
+    Image.new('RGBA', (8, 8), (255, 0, 255, 255)).save(texture_folder(root) / 'detail.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -1987,13 +1997,13 @@ def test_l_building_all_visible_faces_accept_independent_overlays(tmp_path, monk
         baseline = pygame.image.tobytes(original, 'RGBA')
         for face, cell in cells.items():
             app.model.overlays.clear()
-            app.model.paint_overlay_line(face, cell, cell, 'detail.png')
+            app.model.paint_overlay_line(face, cell, cell, COMMON + 'detail.png')
             image, _ = app.painter.render(app.model)
             assert pygame.image.tobytes(image, 'RGBA') != baseline, face
             assert next(iter(app.model.overlays))[0] == face
         for face, cell in cells.items():
-            app.model.paint_overlay_line(face, cell, cell, 'detail.png')
-        clone = BuildingModel.sample(app.settings, ['detail.png'])
+            app.model.paint_overlay_line(face, cell, cell, COMMON + 'detail.png')
+        clone = BuildingModel.sample(app.settings, [COMMON + 'detail.png'])
         clone.load_data(app.model.to_data())
         assert clone.overlays == app.model.overlays
         app.draw()
@@ -2019,7 +2029,8 @@ def test_l_wall_grid_matches_selected_face_and_shows_legacy_details(tmp_path, mo
     root = tmp_path / 'texture'
     root.mkdir()
     for name in ('wall.png', 'detail.png'):
-        Image.new('RGBA', (8, 8), (180, 120, 80, 255)).save(root / name)
+        Image.new('RGBA', (8, 8), (180, 120, 80, 255)).save(texture_folder(root) / name)
+    wall, detail = COMMON + 'wall.png', COMMON + 'detail.png'
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -2036,18 +2047,18 @@ def test_l_wall_grid_matches_selected_face_and_shows_legacy_details(tmp_path, mo
         model = app.model
         assert model.overlay_bounds('wall_south_3') == (6, 6)
         assert model.overlay_cell_key('wall_south_3', (0, 0)) == ('wall_south_3', 6, 5)
-        model.wall_texture = 'wall.png'
-        assert app.overlay_background('wall_south_3', 0, 0)[0] == 'wall.png'
-        model.overlays[('wall_south', 0, 5)] = 'detail.png'
-        assert model.overlay_texture_at('wall_south_6', (0, 0)) == 'detail.png'
+        model.wall_texture = wall
+        assert app.overlay_background('wall_south_3', 0, 0)[0] == wall
+        model.overlays[('wall_south', 0, 5)] = detail
+        assert model.overlay_texture_at('wall_south_6', (0, 0)) == detail
         assert model.overlay_texture_at('wall_south_3', (0, 0)) is None
-        model.paint_overlay_line('wall_south_6', (0, 0), (0, 0), 'wall.png')
-        assert model.overlay_texture_at('wall_south_6', (0, 0)) == 'wall.png'
+        model.paint_overlay_line('wall_south_6', (0, 0), (0, 0), wall)
+        assert model.overlay_texture_at('wall_south_6', (0, 0)) == wall
         model.erase_overlay('wall_south_6', (0, 0))
         assert model.overlay_texture_at('wall_south_6', (0, 0)) is None
-        model.overlays[('gable', 2, 0)] = 'detail.png'
-        assert model.overlay_texture_at('gable_section_0', (2, 0)) == 'detail.png'
-        assert model.overlay_texture_at('gable_section_1', (2, 0)) == 'detail.png'
+        model.overlays[('gable', 2, 0)] = detail
+        assert model.overlay_texture_at('gable_section_0', (2, 0)) == detail
+        assert model.overlay_texture_at('gable_section_1', (2, 0)) == detail
     finally:
         pygame.quit()
 
@@ -2163,12 +2174,12 @@ def test_editor_reuses_grid_until_building_or_face_changes(monkeypatch):
 def test_exterior_image_placement_editor_save_and_erase(tmp_path, monkeypatch, wall):
     from PIL import Image, ImageDraw
     root = tmp_path / 'texture'
-    (root / 'exterior').mkdir(parents=True)
-    Image.new('RGBA', (8, 8), (140, 90, 60, 255)).save(root / 'wall.png')
+    Image.new('RGBA', (8, 8), (140, 90, 60, 255)).save(texture_folder(root) / 'wall.png')
     door = Image.new('RGBA', (16, 32), (0, 0, 0, 0))
     draw = ImageDraw.Draw(door)
     draw.rectangle((1, 1, 14, 30), fill=(250, 0, 240, 255))
-    door.save(root / 'exterior' / 'door.png')
+    door.save(texture_folder(root, 'building', 'exterior') / 'door.png')
+    expected_names = ['village/building/exterior/door.png', COMMON + 'wall.png']
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -2179,7 +2190,7 @@ def test_exterior_image_placement_editor_save_and_erase(tmp_path, monkeypatch, w
         app.draw()
         baseline, _ = app.painter.render(app.model)
         app.action('mode_exterior')
-        assert app.texture_names == ['exterior/door.png', 'wall.png']
+        assert app.texture_names == expected_names
         app.overlay_surface_index = next(i for i, (name, _) in enumerate(app.OVERLAY_SURFACES) if name == wall)
         columns, rows = app.grid_dimensions()
         def cell(x, y):
@@ -2204,7 +2215,7 @@ def test_exterior_image_placement_editor_save_and_erase(tmp_path, monkeypatch, w
         app.event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=cell(2, 3)))
         assert not app.model.exteriors
         app.action('mode_build')
-        assert app.texture_names == ['exterior/door.png', 'wall.png']
+        assert app.texture_names == expected_names
     finally:
         pygame.quit()
 
@@ -2214,8 +2225,7 @@ def test_exterior_image_placement_editor_save_and_erase(tmp_path, monkeypatch, w
 def test_exterior_can_be_placed_on_gable_and_clipped(tmp_path, monkeypatch, axis, l_shape):
     from PIL import Image
     root = tmp_path / 'texture'
-    (root / 'exterior').mkdir(parents=True)
-    Image.new('RGBA', (12, 12), (255, 0, 255, 255)).save(root / 'exterior' / 'window.png')
+    Image.new('RGBA', (12, 12), (255, 0, 255, 255)).save(texture_folder(root, 'building', 'exterior') / 'window.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -2254,7 +2264,7 @@ def test_exterior_can_be_placed_on_gable_and_clipped(tmp_path, monkeypatch, axis
         base.blit(overlay, (0, 0))
         assert pygame.image.tobytes(base, 'RGBA') == pygame.image.tobytes(painted, 'RGBA')
         # 以前の版で保存された、線と画像が重なるデータも描画できる。
-        app.model.overlays[(surface, columns//2, rows-1)] = 'exterior/window.png'
+        app.model.overlays[(surface, columns//2, rows-1)] = 'village/building/exterior/window.png'
         legacy = BuildingModel.sample(app.settings, app.all_texture_names)
         legacy.load_data(app.model.to_data())
         app.painter.render(legacy)
@@ -2329,8 +2339,8 @@ def test_stacked_texture_layers_survive_render_and_reload(tmp_path, monkeypatch)
     from PIL import Image
     root = tmp_path / 'texture'
     root.mkdir()
-    Image.new('RGBA', (8, 8), (220, 30, 30, 255)).save(root / 'base.png')
-    Image.new('RGBA', (8, 8), (30, 220, 30, 255)).save(root / 'upper.png')
+    Image.new('RGBA', (8, 8), (220, 30, 30, 255)).save(texture_folder(root) / 'base.png')
+    Image.new('RGBA', (8, 8), (30, 220, 30, 255)).save(texture_folder(root) / 'upper.png')
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -2339,7 +2349,7 @@ def test_stacked_texture_layers_survive_render_and_reload(tmp_path, monkeypatch)
         app = BuildingBuilder(pygame.display.set_mode((1400, 900)))
         app.model.blocks.clear()
         pos = (app.grid.left + 10, app.grid.top + 10)
-        for name in ('base.png', 'upper.png'):
+        for name in (COMMON + 'base.png', COMMON + 'upper.png'):
             app.select_texture(app.texture_names.index(name))
             app.event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
             app.event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
@@ -2348,7 +2358,7 @@ def test_stacked_texture_layers_survive_render_and_reload(tmp_path, monkeypatch)
         app.action('mode_side')
         app.side_slice = 0
         rows = app.grid_dimensions()[1]
-        for index, name in enumerate(('base.png', 'upper.png')):
+        for index, name in enumerate((COMMON + 'base.png', COMMON + 'upper.png')):
             app.select_texture(app.texture_names.index(name))
             app.paint_side((0, rows - 1 - 2 * index), (0, rows - 1 - 2 * index))
         clone = BuildingModel.sample(app.settings, app.all_texture_names)
@@ -2434,7 +2444,8 @@ def test_roof_texture_rotation_flip_and_fascia_controls_roundtrip(tmp_path, monk
     for x in range(2):
         for y in range(2):
             tile.putpixel((x, y), (20, 240, 20, 255))
-    tile.save(root / 'pattern.png')
+    tile.save(texture_folder(root) / 'pattern.png')
+    pattern = COMMON + 'pattern.png'
     monkeypatch.setattr('tool.building_builder.TEXTURE_ROOT', root)
     monkeypatch.setattr('game.system.renderer.TEXTURE_ROOT', root)
     monkeypatch.setattr(BuildingBuilder, 'restore_last_project', lambda self: None)
@@ -2454,20 +2465,20 @@ def test_roof_texture_rotation_flip_and_fascia_controls_roundtrip(tmp_path, monk
             action for _, _, action in app.buttons}
         app.action('texture_roof')
         app.action('texture_fascia')
-        assert app.model.fascia_texture == 'pattern.png'
+        assert app.model.fascia_texture == pattern
         baseline, _ = app.painter.render(app.model)
         app.action('roof_texture_rotate')
         assert app.model.roof_texture_rotation == 90
         rotated, _ = app.painter.render(app.model)
         assert pygame.image.tobytes(rotated, 'RGBA') != pygame.image.tobytes(baseline, 'RGBA')
         app.action('roof_texture_flip')
-        assert app.model.roof_texture == 'horizontal:pattern.png'
+        assert app.model.roof_texture == 'horizontal:' + pattern
         transformed, _ = app.painter.render(app.model)
         assert pygame.image.tobytes(transformed, 'RGBA') != pygame.image.tobytes(rotated, 'RGBA')
         clone = BuildingModel.sample(app.settings, app.all_texture_names)
         clone.load_data(app.model.to_data())
-        assert clone.roof_texture_rotation == 90 and clone.roof_texture == 'horizontal:pattern.png'
-        assert clone.fascia_texture == 'pattern.png'
+        assert clone.roof_texture_rotation == 90 and clone.roof_texture == 'horizontal:' + pattern
+        assert clone.fascia_texture == pattern
         assert pygame.image.tobytes(app.painter.render(clone)[0], 'RGBA') == pygame.image.tobytes(transformed, 'RGBA')
         old_data = clone.to_data()
         del old_data['roof_texture_rotation']

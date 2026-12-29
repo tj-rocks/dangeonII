@@ -139,9 +139,9 @@ def test_floor_overrides_inherit_unspecified_terrain_and_textures(monkeypatch):
 
     real_load = journey_module.load_settings
     data = real_load('dungeons/dungeon_1.yml')
-    data['ranges'] = [{'floors': [1, 2]}, {'floors': [3, 3],
+    data['ranges'] = [{'floors': [1, 2]}, {'floors': [3, data['max_floor']],  # 最終階は実データに合わせる
                      'terrain': {'section_count': 3},
-                     'textures': {'corridor': ['assets/texture/common/stone/stone4.sprite.png']}}]
+                     'textures': {'corridor': ['assets/texture/dungeon/stone/stone4.sprite.png']}}]
     monkeypatch.setattr(journey_module, 'load_settings',
                         lambda path: deepcopy(data) if path == 'dungeons/dungeon_1.yml' else real_load(path))
     journey = DungeonJourney('dungeon_1', {}, 'Player', 7)
@@ -149,4 +149,4 @@ def test_floor_overrides_inherit_unspecified_terrain_and_textures(monkeypatch):
     assert entry['terrain']['section_count'] == 3
     assert entry['terrain']['width'] == data['defaults']['terrain']['width']
     assert entry['textures']['floor'] == data['defaults']['textures']['floor']
-    assert journey.floor(3).textures['corridor'] == ['assets/texture/common/stone/stone4.sprite.png']
+    assert journey.floor(3).textures['corridor'] == ['assets/texture/dungeon/stone/stone4.sprite.png']

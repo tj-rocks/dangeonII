@@ -841,9 +841,12 @@ class PatternDungeonGenerator:
         self.flat_elevation = definitions["flat_elevation"]
         if type(self.flat_elevation) is not int or self.flat_elevation < 1:
             raise ValueError("flat_elevationは正の整数にしてください")
-        for key in ("walls", "elevation_changes", "void"):
+        for key in ("walls", "elevation_changes", "void", "dark"):
             if type(self.pattern[key]) is not bool:
                 raise ValueError(f"{key}はtrue/falseにしてください")
+        self.show_floor_grid = definitions["show_floor_grid"]
+        if type(self.show_floor_grid) is not bool:
+            raise ValueError("show_floor_gridはtrue/falseにしてください")
         self.settings = self.world["generation"]
         self.width, self.height = world["width"], world["height"]
         # 共用の生成設定は既存ジェネレーターの検証を通す。黙って既定値を補わない。
@@ -905,6 +908,8 @@ class PatternDungeonGenerator:
                 raise ValueError("階層階段用の平らな床がありません")
             directions = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
             dungeon.set_level_stair(*exit_cells[-1], directions[level["direction"]], level["visible_treads"])
+        dungeon.show_floor_grid = self.show_floor_grid
+        dungeon.dark = self.pattern["dark"]
         self.generated = dungeon
         return dungeon
 

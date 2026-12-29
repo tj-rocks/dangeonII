@@ -14,7 +14,7 @@ from .dungeon import OVERLAY_SHAPES, Building, Dungeon, Item, MapObject, Npc, Pl
 VILLAGE_PATH = SETTINGS_DIR / 'maps' / 'village.yml'
 TEXTURE_ROOT = SETTINGS_DIR.parent / 'assets' / 'texture'
 BUILDING_ROOT = SETTINGS_DIR.parent / 'assets' / 'buildings'
-OBJECT_ROOT = TEXTURE_ROOT / 'exterior'
+OBJECT_ROOT = TEXTURE_ROOT / 'village' / 'exterior'
 STAIR_DIRECTIONS = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
 VOID_STYLES = ('black', 'water', 'magma')
 REVERSED_WATER = 'water_reversed'
@@ -213,10 +213,15 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
             raise ValueError('A level stair needs position, direction, visible_treads and kind.')
         point = _floor_point(entry['position'], terrain, 'Level stair')
         direction = entry['direction']
-        if point in occupied or not isinstance(direction, str) or direction not in STAIR_DIRECTIONS:
+        size = entry.get('size', 1)  # 省略は従来の1マス階段。2以上は(position)を左上とするsize×size
+        if type(size) is not int or size < 1:
+            raise ValueError('Level stair size must be a positive integer.')
+        footprint = {(point[0] + dx, point[1] + dy) for dy in range(size) for dx in range(size)}
+        if footprint & occupied or not isinstance(direction, str) or direction not in STAIR_DIRECTIONS:
             raise ValueError('Overlapping level stair or invalid direction.')
-        world.set_level_stair(*point, STAIR_DIRECTIONS[direction], entry['visible_treads'], kind=entry['kind'])
-        occupied.add(point)
+        world.set_level_stair(*point, STAIR_DIRECTIONS[direction], entry['visible_treads'],
+                              kind=entry['kind'], size=size)
+        occupied |= footprint
 
     overlays = data.get('surface_overlays', [])
     if not isinstance(overlays, list):
@@ -354,7 +359,7 @@ def build_fixed_map(data: dict, player_name: str = 'Player') -> Dungeon:
         sprite = entry.get('sprite')
         if (not isinstance(sprite, str) or not sprite.endswith('.png') or PurePosixPath(sprite).name != sprite
                 or sprite.startswith('.') or not (OBJECT_ROOT / sprite).is_file()):
-            raise ValueError('Map object sprite needs a PNG filename in assets/texture/exterior.')
+            raise ValueError('Map object sprite needs a PNG filename in assets/texture/village/exterior.')
         flip_x = entry.get('flip_x', False)
         if type(flip_x) is not bool:
             raise ValueError('Map object flip_x must be true or false.')
