@@ -1,0 +1,173 @@
+blocks:
+- x: 0
+  y: 0
+  z: 0
+- x: 0
+  y: 1
+  z: 0
+- x: 0
+  y: 2
+  z: 0
+- x: 0
+  y: 3
+  z: 0
+- x: 0
+  y: 4
+  z: 0
+- x: 0
+  y: 5
+  z: 0
+- x: 0
+  y: 6
+  z: 0
+- x: 0
+  y: 7
+  z: 0
+- x: 0
+  y: 8
+  z: 0
+- x: 0
+  y: 9
+  z: 0
+- x: 1
+  y: 0
+  z: 0
+- x: 1
+  y: 1
+  z: 0
+- x: 1
+  y: 2
+  z: 0
+- x: 1
+  y: 3
+  z: 0
+- x: 1
+  y: 4
+  z: 0
+- x: 1
+  y: 5
+  z: 0
+- x: 1
+  y: 6
+  z: 0
+- x: 1
+  y: 7
+  z: 0
+- x: 1
+  y: 8
+  z: 0
+- x: 1
+  y: 9
+  z: 0
+- x: 2
+  y: 0
+  z: 0
+- x: 2
+  y: 1
+  z: 0
+- x: 2
+  y: 2
+  z: 0
+- x: 2
+  y: 3
+  z: 0
+- x: 2
+  y: 4
+  z: 0
+- x: 2
+  y: 5
+  z: 0
+- x: 2
+  y: 6
+  z: 0
+- x: 2
+  y: 7
+  z: 0
+- x: 2
+  y: 8
+  z: 0
+- x: 2
+  y: 9
+  z: 0
+chimney_height: 1.0
+chimneys: []
+depth: 11
+exteriors: []
+fascia_texture: null
+floor_texture: null
+floor_texture_rotation: 0
+gable_texture: null
+garden_blocks: []
+overlays:
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 0
+  v: 0
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 0
+  v: 1
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 1
+  v: 0
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 1
+  v: 1
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 2
+  v: 0
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 2
+  v: 1
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 3
+  v: 0
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 3
+  v: 1
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 4
+  v: 0
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 4
+  v: 1
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 5
+  v: 0
+- surface: wall_south
+  texture: common/wood/wood5.sprite.png
+  u: 5
+  v: 1
+recess_depth: 0.25
+recessed: []
+ridge_height: 0.25
+ridge_texture: null
+roof_axis: y
+roof_enabled: false
+roof_overhang: 0.25
+roof_rise: 3
+roof_texture: null
+roof_texture_rotation: 0
+roof_thickness: 0.5
+size: 4
+sunlight:
+  east: 100
+  roof_bright: 110
+  roof_dark: 75
+  south: 100
+sunlight_direction: southeast
+wall_edge_texture: null
+wall_height: 3
+wall_surfaces: []
+wall_texture: common/wood/wood5.sprite.png
+wall_texture_rotation: 270
+wall_top_texture_rotation: 0

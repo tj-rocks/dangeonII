@@ -1,0 +1,133 @@
+# 武器パーツの下書きを、1つのAseprite（パーツ別レイヤー）へ書き出す設定。
+# 基準画像は実際の表示サイズ（34×17px）。書き出し時にscale倍（4倍）へ拡大する。
+base_size: [34, 17]
+scale: 4
+count: 10  # パーツ種別ごとのパターン数（Asepriteのフレーム数）
+output_dir: game/assets/equipment/aseprite  # Aseprite原稿の置き場
+glow_layer_name: 発光  # 光らせる場所のマスク（アルファだけを使う）。パターン（フレーム）ごとに描く
+glow_draft_color: [255, 60, 255, 255]  # マスク下書きの色（見やすさだけの色）
+axis_row: 8  # 刀身の中心線の行（基準画像上）
+grip: [6, 8]  # 持ち手（基準画像上）。weapons.ymlのgripの1/scale
+blade_start_x: 11  # 刀身の根元
+guard_x: 9  # 鍔の左端
+# 刀身の長さ（持ち手から先端まで）の範囲。この範囲に収まる長さを各パターンへ割り当てる
+blade_length_range: [14, 26]
+palette:
+  blade: {light: [231, 245, 251], body: [166, 196, 216], shade: [120, 150, 176]}
+  guard: {light: [240, 205, 110], body: [190, 142, 64], shade: [140, 100, 46]}
+  hilt: {light: [128, 82, 54], body: [77, 48, 36], shade: [50, 30, 22]}
+guide:
+  layer_name: Guide (hide before export)
+  grip_color: [255, 70, 70, 255]
+  axis_color: [255, 230, 90, 140]
+# プレビューツール（tool/weapon_parts_preview.py）
+preview:
+  initial_weapon: sword
+  window: [1160, 700]
+  fps: 30
+  poll_interval_ms: 400  # Asepriteファイルの更新を確認する間隔
+  zoom: 3  # 画像（4倍絵）の表示倍率
+  font_size: 20
+  title_size: 26
+  row_height: 40
+  column_width: 170
+  background: '#192331'
+  panel: '#263548'
+  selected: '#2c8c78'
+  text: '#edf3f7'
+  muted: '#adc1d1'
+  preview_background: '#33445a'
+  grip_marker: [255, 70, 70]
+  initial_direction: SW
+  shield: training_shield  # 持たせる盾（shields.ymlのID）
+  hand_preview_size: 150  # 持たせた表示の描画領域（実ゲームの描画px）
+  hand_zoom: 2
+  hand_foot: [75, 125]
+  hand_cycle_ms: 800
+
+# 色プリセット（パーツごとに5色）。絵は下書きのpalette（明・中・暗の3色）で描き、プレビューで最も近い階調を差し替える。
+# 先頭は下書きのpaletteと同じ標準色。
+colors:
+  blade:
+    - {name: 鉄, light: [231, 245, 251], body: [166, 196, 216], shade: [120, 150, 176]}
+    - {name: 鋼, light: [205, 214, 224], body: [128, 142, 160], shade: [84, 96, 114]}
+    - {name: 黒鉄, light: [140, 148, 166], body: [72, 78, 96], shade: [40, 44, 58]}
+    - {name: 金, light: [255, 240, 170], body: [226, 188, 84], shade: [170, 128, 48]}
+    - {name: 翠銀, light: [214, 252, 236], body: [120, 208, 186], shade: [66, 144, 134]}
+  guard:
+    - {name: 真鍮, light: [240, 205, 110], body: [190, 142, 64], shade: [140, 100, 46]}
+    - {name: 銀, light: [236, 242, 248], body: [168, 180, 196], shade: [112, 124, 144]}
+    - {name: 鉄, light: [170, 180, 196], body: [104, 114, 132], shade: [64, 72, 90]}
+    - {name: 赤銅, light: [236, 160, 118], body: [184, 98, 62], shade: [124, 60, 40]}
+    - {name: 黒金, light: [120, 112, 140], body: [62, 56, 78], shade: [34, 30, 46]}
+  hilt:
+    - {name: 茶革, light: [128, 82, 54], body: [77, 48, 36], shade: [50, 30, 22]}
+    - {name: 黒革, light: [84, 84, 96], body: [44, 44, 54], shade: [24, 24, 32]}
+    - {name: 赤革, light: [196, 84, 80], body: [138, 44, 48], shade: [88, 26, 32]}
+    - {name: 白骨, light: [246, 238, 218], body: [214, 200, 170], shade: [160, 146, 120]}
+    - {name: 藍革, light: [96, 122, 190], body: [52, 72, 128], shade: [32, 44, 84]}
+
+# 発光オーバーレイ。既存の絵に重ねる（絵は変えない）。mask: blade=刀身レイヤー全体 / glow=発光レイヤー
+overlays:
+  - {name: なし}
+  - {name: 刃全体, mask: blade, strength: 0.75, halo: true}
+  - {name: フラー, mask: glow, strength: 1.0, halo: true}
+# 発光色（種類とは別に選ぶ）
+glow_colors:
+  - {name: 紫, color: [150, 60, 255]}
+  - {name: 蒼, color: [70, 150, 255]}
+  - {name: 赤, color: [255, 70, 60]}
+  - {name: 翠, color: [60, 230, 130]}
+  - {name: 金, color: [255, 200, 60]}
+  - {name: 白, color: [235, 240, 255]}
+overlay_animation:
+  pulse_ms: 1400  # 明滅の周期
+  pulse_min: 0.35  # 最も暗いときの強さの割合
+  halo_blur: 8  # 光の広がり（縮小率。大きいほど広い）
+  add_ratio: 0.3  # 乗算に重ねる加算の割合（大きいと白く飛ぶ）
+  halo_alpha: 0.8  # 後光の最大の濃さ
+
+# 武器種ごとのパーツ構成。スロットは共通で blade=先端側の主要パーツ / guard=中間 / hilt=根元側（この順に下から重ねる）。
+# name はAsepriteのレイヤー名、colors は使う色セット（palette・colorsのキー）。
+# reference_weapon は weapons.yml の見本。持ち手・戦闘設定・基準の表示倍率に使う（斧棍棒はaxeの設定を使う）。
+weapon_types:
+  sword:
+    name: 剣
+    sprite_name: sword.aseprite
+    reference_weapon: training_sword
+    parts:
+      blade: {name: 刀身, colors: blade}
+      guard: {name: 鍔, colors: guard}
+      hilt: {name: 柄, colors: hilt}
+  spear:
+    name: 槍
+    sprite_name: spear.aseprite
+    reference_weapon: training_spear
+    parts:
+      blade: {name: 穂先, colors: blade}
+      guard: {name: 柄, colors: hilt}
+      hilt: {name: 石突, colors: guard}
+  axe:
+    name: 斧棍棒
+    sprite_name: axe.aseprite
+    reference_weapon: training_axe
+    parts:
+      blade: {name: 頭部, colors: blade}
+      guard: {name: 柄, colors: hilt}
+      hilt: {name: 石突, colors: guard}
+  staff:
+    name: 杖
+    sprite_name: staff.aseprite
+    reference_weapon: training_staff
+    parts:
+      blade: {name: 先端飾り, colors: guard}
+      guard: {name: 軸, colors: hilt}
+      hilt: {name: 石突, colors: guard}
+  dagger:
+    name: 短剣
+    sprite_name: dagger.aseprite
+    reference_weapon: training_dagger
+    parts:
+      blade: {name: 刀身, colors: blade}
+      guard: {name: 鍔, colors: guard}
+      hilt: {name: 柄, colors: hilt}

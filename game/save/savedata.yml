@@ -1,5 +1,66 @@
 dungeon: true
+player_equipment:
+  weapon: training_sword
+  shield: training_shield
+  staff: training_staff
 character:
-  body: adventurer
+  equipment: adventure_cloth
   face: standard
   hair: tousled
+npcs:
+  guild_receptionist:
+    gender: woman
+    equipment: woman_pilgrim_armor
+    hair: standard
+    face: standard
+    shoulder: null
+    armor_color: original
+  weapon_shopkeeper:
+    equipment: adventure_cloth
+    face: standard
+    hair: hair4
+  innkeeper:
+    equipment: adventure_cloth
+    face: standard
+    hair: hair6
+  merchant01:
+    equipment: mura2
+    hair: hair9
+    face: standard
+    shoulder: null
+    armor_color: original
+player_growth:
+  attack_power: 0
+  damage_reduction_percent: 0
+player_state:
+  hp: 92
+  gold: 0
+  inventory:
+    magic_recovery: 1
+    heal_portion: 4
+    fuguu_proof: 13
+  map: village
+  position:
+  - 20
+  - 2
+  active_quest:
+    type: hunt
+    target: fuguu
+    item: fuguu_proof
+    quantity: 5
+    reward: 150
+    name: フグー
+    template: normal
+    label: 通常
+  equipment:
+    weapon: training_staff
+    shield: training_shield
+  collected_items: []
+magic:
+  selected: knockback
+  uses:
+    knockback: 0
+    barrier: 3
+    heal: 2
+    light: 3
+    fire: 0

@@ -827,7 +827,7 @@ pytestの収集ケース数 1件。
 | `game/value/dungeon_patterns.yml` | `patterns` | `flat_maze`、`elevated_maze`、`open_plaza`、`terraces`、`sky_walkways`、`islands_and_bridges`、`obstacle_hall`、`narrow_labyrinth` | [21行](../game/value/dungeon_patterns.yml#L21) |
 | `game/value/operate.yml` | `bindings` | `move_up`、`move_down`、`move_left`、`move_right`、`quit` | [1行](../game/value/operate.yml#L1) |
 | `game/value/operate.yml` | `battle` | `reaction`、`slower`、`faster`、`restart`、`scenes`、`attack_tap_ms` | [7行](../game/value/operate.yml#L7) |
-| `game/value/player.yml` | `walk` | `duration_ms`、`preview_duration_ms`、`breathing` | [1行](../game/value/player.yml#L1) |
+| `game/value/player.yml` | `walk` | `duration_ms`、`breathing` | [1行](../game/value/player.yml#L1) |
 | `game/value/player.yml` | `idle` | `breathing` | [10行](../game/value/player.yml#L10) |
 | `game/value/player.yml` | `attack` | `prepare`、`charge`、`strike`、`recovery` | [15行](../game/value/player.yml#L15) |
 | `game/value/renderer.yml` | `tile_width` | — | [1行](../game/value/renderer.yml#L1) |
@@ -856,7 +856,7 @@ pytestの収集ケース数 1件。
 | `game/value/renderer.yml` | `wall_corner_post` | `enabled`、`width_pixels`、`cap_width_pixels`、`cap_depth_pixels`、`cap_height_pixels`、`height_offset_pixels`、`color_side` | [165行](../game/value/renderer.yml#L165) |
 | `game/value/renderer.yml` | `textures` | `wall_upper`、`wall_lower`、`floor`、`corridor`、`stairs` | [176行](../game/value/renderer.yml#L176) |
 | `game/value/renderer.yml` | `texture_cache_size` | — | [182行](../game/value/renderer.yml#L182) |
-| `game/value/renderer.yml` | `battle` | `tile_width`、`tile_height`、`map_rotation_degrees`、`origin`、`wall_height`、`font_path`、`font_size`、`small_font_size`、`background`、`floor_colors`、`grid`、`wall_top`、`wall_side`、`text`、`muted`、`player`、`enemy`、`dead`、`target`、`phase_colors`、`dodge_color`、`actor_radius`、`phase_outline`、`feedback_ms`、`hud_origin`、`hud_row_height`、`timeline`、`controls_origin`、`feedback_origin`、`attack_step_tiles`、`hit_flash`、`evade_effect`、`player_sprite` | [184行](../game/value/renderer.yml#L184) |
+| `game/value/renderer.yml` | `battle` | `origin`、`wall_height`、`font_path`、`font_size`、`small_font_size`、`background`、`floor_colors`、`grid`、`wall_top`、`wall_side`、`text`、`muted`、`player`、`enemy`、`dead`、`target`、`phase_colors`、`dodge_color`、`actor_radius`、`phase_outline`、`feedback_ms`、`hud_origin`、`hud_row_height`、`timeline`、`controls_origin`、`feedback_origin`、`attack_step_tiles`、`hit_flash`、`evade_effect`、`player_sprite` | [184行](../game/value/renderer.yml#L184) |
 | `game/value/renderer.yml` | `player_sprite` | `enabled`、`display_size`、`scale`、`initial_direction`、`animation`、`parts` | [389行](../game/value/renderer.yml#L389) |
 | `game/value/setting.yml` | `window` | `width`、`height`、`title`、`fps` | [1行](../game/value/setting.yml#L1) |
 | `game/value/setting.yml` | `logging` | `detail` | [6行](../game/value/setting.yml#L6) |

@@ -1,0 +1,4 @@
+# 全ダンジョン共通。出現距離は歩けるマス数、消去距離はマス座標の距離。
+spawn_min_distance_tiles: 10
+spawn_radius_tiles: 15
+despawn_distance_tiles: 20

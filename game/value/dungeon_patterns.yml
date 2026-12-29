@@ -19,6 +19,23 @@
 flat_elevation: 1
 
 patterns:
+  outdoor_village:
+    generator: outdoor
+    name: 高低差のある屋外
+    walls: false
+    elevation_changes: true
+    void: true
+    layout: 広場と道を階段でつなぐ屋外地形
+    description: >-
+      草地の広場を石の道で結び、複数の高さを階段で行き来する。
+    terrain:
+      start_elevation: 8
+      room_coverage: [0.65, 0.8, 1.0]
+      directions: [east, south, corner]
+    textures:
+      plaza: common/glass/glass1.sprite.png
+      path: floor/stone2.sprite.png
+
   flat_maze:
     generator: rooms
     name: 平坦な迷宮

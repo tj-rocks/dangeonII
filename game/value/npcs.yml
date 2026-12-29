@@ -1,0 +1,119 @@
+movement:
+  radius_tiles: 5
+  interval_ms: 1800
+  step_duration_ms: 420
+  interaction_pause_ms: 2200
+  interaction_distance_tiles: 1
+
+inn_transition:
+  saving_message: セーブ中
+  fade_out_ms: 1000
+  hold_ms: 3000
+  fade_in_ms: 1000
+
+npcs:
+  guild_receptionist:
+    name: ギルド受付嬢
+    walks: false
+    interaction_distance_tiles: 2
+    trade:
+      buy_price_multiplier: 1.0  # NPCが主人公から買い取るとき
+      sell_price_multiplier: 1.0  # NPCが主人公へ売るとき
+    sequence:
+      - dialogue: ようこそ冒険者ギルドへ
+      - method: open_guild_menu
+      - dialogue: 冒険、頑張ってくださいね！
+  weapon_shopkeeper:
+    name: 武器屋の店主
+    walks: true
+    trade:
+      buy_price_multiplier: 1.0
+      sell_price_multiplier: 1.0
+    sequence:
+      - dialogue: いらっしゃい！
+  innkeeper:
+    name: 宿屋の主人
+    walks: false
+    sequence:
+      - dialogue: いらっしゃい、泊まっていくかい？
+      - choices:
+          dialogue: 50ゴールドだよ。
+          options:
+            - label: はい
+              method: stay_at_inn
+              price: 50
+              lines: [まいどあり！]
+              insufficient_funds: [ゴールドが足りないようだね。]
+            - label: いいえ
+              lines: [またのお越しを！]
+  inn_attendant:
+    name: 宿屋の看板娘
+    walks: false
+    appearance: {gender: woman, equipment: woman_body_pattern2, hair: hair_pattern2, face: standard, shoulder: null}
+    sequence:
+      - dialogue: いらっしゃいませ！ 宿屋へようこそ。
+      - choices:
+          dialogue: お泊まりは50ゴールドです。ゆっくり休んでいかれますか？
+          options:
+            - label: はい
+              method: stay_at_inn
+              price: 50
+              lines: [ごゆっくりお休みください！]
+              insufficient_funds: [申し訳ありません、ゴールドが足りないようです。]
+            - label: いいえ
+              lines: [またのお越しをお待ちしています！]
+  item_shopkeeper:
+    name: 道具屋の店主
+    walks: false
+    appearance: {gender: woman, equipment: woman_body_pattern3, hair: hair_pattern3, face: standard, shoulder: null}
+    trade: {buy_price_multiplier: 1.0, sell_price_multiplier: 1.0}
+    sequence:
+      - dialogue: いらっしゃいませ！ 旅の道具をお探しですか？
+  village_resident_01:
+    name: 村の住人
+    walks: true
+    appearance: {gender: woman, equipment: woman_body_pattern2, hair: hair_pattern1, face: standard}
+    sequence:
+      - dialogue: こんにちは！ 今日はいい天気ですね。
+  village_resident_02:
+    name: 村の住人
+    walks: true
+    appearance: {gender: man, equipment: mura1, hair: hair4, face: standard}
+    sequence:
+      - dialogue: 道具の買い忘れはないかい？ 冒険には準備が大切だよ。
+  village_resident_03:
+    name: 村の住人
+    walks: true
+    appearance: {gender: woman, equipment: woman_body_pattern3, hair: hair_pattern3, face: standard}
+    sequence:
+      - dialogue: 宿屋のごはん、おいしいって評判なのよ。
+  village_resident_04:
+    name: 村の住人
+    walks: true
+    appearance: {gender: man, equipment: mura2, hair: hair7, face: standard}
+    sequence:
+      - dialogue: ダンジョンへ行くなら、無理せず帰ってくるんだぞ。
+  village_resident_05:
+    name: 村の住人
+    walks: true
+    appearance: {gender: man, equipment: mura3, hair: hair9, face: eyes2}
+    sequence:
+      - dialogue: おや、冒険者さんかい？ この村でゆっくりしていってな。
+  guild_adventurer_01:
+    name: 冒険者
+    walks: true
+    appearance: {gender: man, equipment: adventure_cloth, hair: hair2, face: standard}
+    sequence:
+      - dialogue: 次はどの依頼を受けようかな。
+  guild_adventurer_02:
+    name: 冒険者
+    walks: true
+    appearance: {gender: woman, equipment: woman_pilgrim_armor, hair: hair_pattern4, face: standard}
+    sequence:
+      - dialogue: 討伐の証は忘れずに拾って帰らないとね。
+  guild_adventurer_03:
+    name: 冒険者
+    walks: true
+    appearance: {gender: man, equipment: pilgrim_armor, hair: hair6, face: eyes3}
+    sequence:
+      - dialogue: 疲れたら宿屋で休むといい。準備は万全にな。

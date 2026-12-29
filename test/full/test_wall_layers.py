@@ -21,6 +21,39 @@ def test_faces_exist_only_between_floor_and_wall(renderer):
     assert renderer.wall_faces(dungeon.terrain, 2, 1) == []
 
 
+def test_void_boundary_walls_follow_l_shape_without_changing_collision(renderer):
+    dungeon = Dungeon(5, 5)
+    for y in (1, 2):
+        for x in (2, 3):
+            dungeon.set_tile(x, y, Tile.VOID)
+    dungeon.place(Player(), 1, 2)
+    assert renderer.wall_faces(dungeon.terrain, 1, 2) == []
+    renderer.void_boundary_walls = True
+    assert ('east', 1, 0) in renderer.wall_faces(dungeon.terrain, 1, 2)
+    assert ('north', 0, -1) in renderer.wall_faces(dungeon.terrain, 2, 3)
+    assert renderer.wall_corners(dungeon.terrain, 1, 3) == []
+    profiles = renderer._wall_profiles(dungeon.terrain, dungeon.elevations, dungeon.stair_blocks)
+    assert (1, 2, 'east') in profiles and (2, 3, 'north') in profiles
+    assert not dungeon.can_step(1, 2, 2, 2)
+    renderer.void_boundary_walls = False
+    assert (1, 2, 'east') not in renderer._wall_profiles(dungeon.terrain, dungeon.elevations, dungeon.stair_blocks)
+
+
+def test_map_edge_wall_uses_surrounding_wall_texture(renderer, monkeypatch):
+    dungeon = Dungeon(4, 4)
+    dungeon.place(Player(), 1, 1)
+    dungeon.set_tile(1, 0, Tile.WALL)
+    dungeon.set_wall_texture(1, 0, 'common/wood/wood3.sprite.png')
+    calls = []
+    monkeypatch.setattr(renderer, '_draw_wall_face', lambda *args: calls.append(args))
+    renderer.draw(dungeon, 0)
+    assert any(args[2] == 'west' and args[9] == 'common/wood/wood3.sprite.png' for args in calls)
+    dungeon.void_wall_texture = 'common/wood/wood2.sprite.png'
+    calls.clear()
+    renderer.draw(dungeon, 0)
+    assert any(args[2] == 'west' and args[9] == 'common/wood/wood2.sprite.png' for args in calls)
+
+
 def test_wall_face_keeps_both_layers_and_has_no_wide_top(renderer):
     screen = renderer.screen
     screen.fill((0, 0, 0))
@@ -30,6 +63,22 @@ def test_wall_face_keeps_both_layers_and_has_no_wide_top(renderer):
     assert screen.get_at((176, 176))[:3] == tuple(layers[0]['colors']['right'])
     assert screen.get_at((176, 144))[:3] == tuple(layers[1]['colors']['right'])
     assert screen.get_at((140, 120))[:3] == (0, 0, 0)
+
+
+def test_wall_and_post_caps_use_darkened_wall_texture(renderer):
+    texture = pygame.Surface((4, 4), pygame.SRCALPHA)
+    texture.fill((200, 120, 80, 255))
+    renderer.textures.images['wall_upper'] = [(texture,)]
+    brightness = renderer.config['wall_cap_brightness']
+    expected = tuple(round(value * brightness) for value in (200, 120, 80))
+    target = pygame.Surface((40, 40), pygame.SRCALPHA)
+    renderer._draw_wall_cap_texture(target, [(4, 4), (30, 4), (30, 12), (4, 12)], 0)
+    assert all(abs(a - b) <= 1 for a, b in zip(target.get_at((10, 8))[:3], expected))
+    assert target.get_at((0, 0)).a == 0
+    target.fill((0, 0, 0, 0))
+    renderer._draw_post_cap(target, 20, 20, 'left', 0)
+    assert all(abs(a - b) <= 1 for a, b in zip(target.get_at((20, 20))[:3], expected))
+    assert target.get_at((12, 16)).a == 0
 
 
 def test_only_front_faces_receive_circle_transparency(renderer):
@@ -250,9 +299,13 @@ def test_cliff_edges_mark_all_directions_but_not_walls_or_stair_entrances(render
     dungeon.set_elevation(2,3,4)
     assert renderer._cliff_edges(dungeon.terrain,dungeon.elevations,dungeon.stair_blocks,3,3) == ('east',)
     renderer.screen.fill((0,0,0))
-    renderer._draw_floor(200,200,True,0,elevation=2,cliff_edges=('north',))
-    assert renderer.config['elevation_style']['edge_width'] > renderer.config['grid_line_width']
-    assert renderer.screen.get_at((216,192))[:3] == tuple(renderer.config['elevation_style']['edge_color'])
+    renderer._draw_floor(200,200,True,0,elevation=2,show_grid=False)
+    base = renderer.screen.get_at((216,192))[:3]
+    renderer._draw_floor(200,200,True,0,elevation=2,cliff_edges=('north',),show_grid=False)
+    edge_color = renderer.config['elevation_style']['edge_color']
+    blended = renderer.screen.get_at((216,192))[:3]
+    assert all(min(edge, channel) < shade < max(edge, channel)
+               for shade, channel, edge in zip(blended, base, edge_color))
 
 
 @pytest.mark.parametrize('vertex,names,offsets',[
@@ -318,6 +371,13 @@ def test_wall_ends_only_close_exposed_tips_not_straight_joins_or_corners(rendere
     changed = dict(profiles)
     changed[4,3,'north'] = (2,2)
     assert renderer._wall_ends(changed)[3,3,'north'] == (1,)
+
+
+def test_different_height_walls_share_a_post_at_the_corner(renderer):
+    profiles = {(25, 19, 'west'): (2, 2), (24, 20, 'north'): (1, 1)}
+    assert renderer._wall_join_posts(profiles) == ((24.5, 19.5, 2, 43.5, False, False),)
+    straight = {(3, 3, 'north'): (1, 1), (4, 3, 'north'): (2, 2)}
+    assert renderer._wall_join_posts(straight) == ()
 
 
 def test_connected_straight_wall_caps_are_not_cut_at_tile_seams(renderer):

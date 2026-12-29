@@ -45,14 +45,42 @@ def test_walk_stops_at_a_ledge_or_non_floor(obstacle):
     assert exploration.take_move(0) is None
 
 
+def test_blocked_walk_faces_wall_without_moving(screen):
+    dungeon = Dungeon(5, 5)
+    dungeon.set_tile(3, 2, Tile.WALL)
+    dungeon.place(Player(), 2, 2)
+    exploration = Exploration(dungeon, 90)
+    renderer = DungeonRenderer(screen)
+    renderer.move_animation.start((2, 3), (2, 2), 0)
+    result = exploration.move((1, 0), 100)
+    assert not result.moved
+    renderer.move_animation.face((1, 0))
+    renderer.draw(dungeon, 100)
+    assert dungeon.player_position == (2, 2)
+    assert renderer.move_animation.direction == (1, 0)
+    assert renderer.player_sprites.direction == 'SE'
+
+
+def test_blocked_walk_faces_adjacent_enemy(screen, encounter):
+    battle = encounter.battle
+    battle.face_player((0, -1))
+    assert encounter.move((1, 0), 0) is None
+    assert encounter.dungeon.player_position == (3, 3)
+    assert battle.player.direction == (1, 0)
+    renderer = DungeonRenderer(screen, armed=True)
+    renderer.draw(encounter.dungeon, 0, battle=battle)
+    assert renderer._battle_player_sprite._player_walk.direction == 'SE'
+
+
 @pytest.mark.parametrize('finish', ['timeout', 'shift-release'])
 def test_shift_single_tap_turns_without_moving(screen, encounter, finish):
-    controls = BattleReactionOperate()
+    controls = BattleReactionOperate(combat=True)
     battle, dungeon = encounter.battle, encounter.dungeon
     start = dungeon.player_position
     initial_direction = battle.player.direction
     shift, up = controls.step_keys[0], controls.movement.settings.move_up
-    controls.track(pygame.event.Event(pygame.KEYDOWN, key=shift), now_ms=0)
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=shift), now_ms=0) == 'guard'
+    assert battle.press_guard()
     controls.track(pygame.event.Event(pygame.KEYDOWN, key=up), now_ms=10)
     controls.track(pygame.event.Event(pygame.KEYUP, key=up), now_ms=20)
     assert controls.take_turn() is None and battle.player.direction == initial_direction
@@ -73,14 +101,15 @@ def test_shift_single_tap_turns_without_moving(screen, encounter, finish):
 
 
 def test_shift_double_tap_steps_without_turning_or_protecting_from_hits(screen, encounter):
-    controls = BattleReactionOperate()
+    controls = BattleReactionOperate(combat=True)
     battle, dungeon = encounter.battle, encounter.dungeon
     enemy = battle.enemies[0]
     encounter.step(enemy.think_at)
     facing = battle.player.direction
     start = dungeon.player_position
     left = controls.movement.settings.move_left
-    controls.track(pygame.event.Event(pygame.KEYDOWN, key=controls.step_keys[0]), now_ms=0)
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=controls.step_keys[0]), now_ms=0) == 'guard'
+    assert battle.press_guard()
     press = pygame.event.Event(pygame.KEYDOWN, key=left)
     release = pygame.event.Event(pygame.KEYUP, key=left)
     assert controls.track(press, now_ms=10) is None
@@ -153,6 +182,8 @@ def test_space_blocks_other_keys_through_attack_recovery(screen, encounter):
 
 def test_attack_uses_yaml_pose_for_each_phase(screen, encounter):
     dungeon, battle = encounter.dungeon, encounter.battle
+    for enemy in battle.enemies:
+        enemy.think_at = float('inf')
     renderer = DungeonRenderer(screen, armed=True)
     renderer.draw(dungeon, 0, battle=battle)
     weapon = renderer._battle_player_sprite.weapon_action
@@ -172,15 +203,69 @@ def test_attack_uses_yaml_pose_for_each_phase(screen, encounter):
             renderer.draw(dungeon, round(sample), battle=battle)
             _, pose_key, drawn_phase = pose.call_args.args[:3]
             direction, frame, _, sink, drawn = pose_key
-            assert drawn_phase == phase, f'{name}: phase={drawn_phase}, time={sample}'
-            assert sink == player[name].get('crouch_pixels', 0), name
-            drawn_strike = sword['drawn_strikes'].get(direction)
-            tuning = sword['direction_tuning'].get(direction, sword)
-            assert drawn == (phase in (2, 3) and drawn_strike is not None
-                             and tuning['weapon_hand'] == 'auto'), name
-            if drawn:
+            expected_phase = -1 if phase == 0 else phase
+            assert drawn_phase == expected_phase, f'{name}: phase={drawn_phase}, time={sample}'
+            assert sink == (0 if phase == 0 else player[name].get('crouch_pixels', 0)), name
+            assert not drawn, name
+            if phase in (2, 3):
                 assert frame == sword['step_frame'], name
             angle = player['strike']['tilt_degrees'].get(direction, 0)
             if phase in (2, 3) and angle:
                 assert any(call.args == (weapon._tilt_surface, -angle) for call in rotate.call_args_list), name
     assert battle.enemies[0].hp < battle.enemies[0].max_hp
+
+
+@pytest.mark.parametrize('phase', ['prepare', 'charge', 'attack', 'recovery'])
+def test_arrow_walks_normally_during_all_enemy_phases(screen, encounter, phase):
+    from game.system.gameplay.combat.battle import BattleAction
+
+    battle = encounter.battle
+    enemy = battle.enemies[0]
+    spec = enemy.attacks['weak']
+    index = ('prepare', 'charge', 'attack', 'recovery').index(phase)
+    enemy.action = BattleAction(spec, battle.time_ms - sum(spec.phases_ms[:index]), 1)
+    controls = BattleReactionOperate(combat=True)
+    up = controls.movement.settings.move_up
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=up), now_ms=0) is None
+    assert controls.held_direction == (0, -1)
+    assert encounter.move(controls.held_direction, 0).moved
+    assert battle.player.direction == (0, -1)
+
+
+def test_forward_walk_and_legacy_shift_controls(screen, encounter):
+    from game.system.gameplay.combat.battle import BattleAction
+
+    battle = encounter.battle
+    enemy = battle.enemies[0]
+    enemy.action = BattleAction(enemy.attacks['weak'],
+                                -enemy.attacks['weak'].phases_ms[0], 1)
+    controls = BattleReactionOperate()
+    facing = battle.player.direction
+    forward = next(key for key, direction in controls.movement.directions.items() if direction == facing)
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=forward),
+                          now_ms=0) is None
+    assert controls.held_direction == facing
+    controls.track(pygame.event.Event(pygame.KEYUP, key=forward), now_ms=1)
+
+    shift = controls.step_keys[0]
+    up = controls.movement.settings.move_up
+    controls.track(pygame.event.Event(pygame.KEYDOWN, key=shift), now_ms=10)
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=up), now_ms=20) is None
+    controls.track(pygame.event.Event(pygame.KEYUP, key=up), now_ms=30)
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=up), now_ms=40) == ('step', (0, -1))
+
+
+def test_blocked_arrow_changes_facing_during_enemy_charge(screen, encounter):
+    from game.system.gameplay.combat.battle import BattleAction
+
+    battle = encounter.battle
+    enemy = battle.enemies[0]
+    enemy.action = BattleAction(enemy.attacks['weak'],
+                                -enemy.attacks['weak'].phases_ms[0], 1)
+    start = encounter.dungeon.player_position
+    encounter.dungeon.set_tile(start[0], start[1] - 1, Tile.WALL)
+    controls = BattleReactionOperate(combat=True)
+    up = controls.movement.settings.move_up
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=up), now_ms=0) is None
+    assert encounter.move(controls.held_direction, 0) is None
+    assert encounter.dungeon.player_position == start and battle.player.direction == (0, -1)

@@ -3,7 +3,7 @@ import copy
 from dataclasses import replace
 import pytest
 
-from game.system.gameplay.combat.battle import BattleAction, BattleSession
+from game.system.gameplay.combat.battle import BattleAction, BattleActorFactory, BattleSession
 from game.system.configuration import load_settings
 from game.system.gameplay.dungeon import Tile
 
@@ -20,6 +20,118 @@ def place(session, actor, position):
     session.world.place(actor.entity, *position)
 
 
+def test_weapon_type_scales_phases_range_and_distance_damage():
+    session = make()
+    profile = copy.deepcopy(session.player.profile)
+    profile['weapon_type'] = load_settings('weapon_types.yml')['spear']
+    attacks = BattleActorFactory(session.settings).build_attacks(0, profile)
+    base = session.player.attacks['weak']
+    assert attacks['weak'].reach == attacks['charged'].reach == 3
+    assert attacks['weak'].phases_ms[0] == round(base.phases_ms[0] * 1.5)
+    assert attacks['weak'].phases_ms[3] == base.phases_ms[3]
+    session.player.profile['weapon_type'] = profile['weapon_type']
+    enemy = session.enemies[0]
+    place(session, session.player, (5, 5))
+    place(session, enemy, (6, 5))
+    assert session._weapon_distance_damage(session.player, enemy, 20) == 10
+    place(session, enemy, (7, 5))
+    assert session._weapon_distance_damage(session.player, enemy, 20) == 10
+    place(session, enemy, (8, 5))
+    assert session._weapon_distance_damage(session.player, enemy, 20) == 20
+
+
+@pytest.mark.parametrize('distance', [1, 2, 3])
+def test_equipped_spear_applies_distance_damage_to_actual_hit(monkeypatch, distance):
+    session = make()
+    session.player.state.equip('weapon', 'training_spear')
+    session.sync_weapon()
+    enemy = session.enemies[0]
+    place(session, session.player, (5, 5))
+    place(session, enemy, (5 + distance, 5))
+    session.player.direction = (1, 0)
+    enemy.direction = (-1, 0)
+    monkeypatch.setattr('game.system.gameplay.combat.battle.randrange', lambda _: 0)
+    assert session.attack(session.player, 'weak')
+    attack = session.player.action.spec
+    expected = session.damage_calculator.calculate(session.player, enemy, attack)
+    if distance <= 2:
+        expected = max(session.damage_calculator.minimum_damage, expected // 2)
+    assert session.position(enemy) in session.attack_cells(session.player)
+    hits = session._build_hit_results([(session.player, enemy)])
+    assert len(hits) == 1 and hits[0][2] == expected
+
+
+@pytest.mark.parametrize('distance', [1, 2, 3])
+def test_equipped_sword_range_and_distance_damage(monkeypatch, distance):
+    session = make()
+    session.player.state.equip('weapon', 'training_sword')
+    session.sync_weapon()
+    enemy = session.enemies[0]
+    place(session, session.player, (5, 5))
+    place(session, enemy, (5 + distance, 5))
+    session.player.direction = (1, 0)
+    enemy.direction = (-1, 0)
+    assert session.attack(session.player, 'weak')
+    if distance == 3:
+        assert session.position(enemy) not in session.attack_cells(session.player)
+        return
+    monkeypatch.setattr('game.system.gameplay.combat.battle.randrange', lambda _: 0)
+    attack = session.player.action.spec
+    expected = session.damage_calculator.calculate(session.player, enemy, attack)
+    if distance == 1:
+        expected = max(session.damage_calculator.minimum_damage, expected // 2)
+    assert session.position(enemy) in session.attack_cells(session.player)
+    hits = session._build_hit_results([(session.player, enemy)])
+    assert len(hits) == 1 and hits[0][2] == expected
+
+
+def test_existing_session_updates_weapon_type_after_equipment_change(monkeypatch):
+    session = make()
+    types = load_settings('weapon_types.yml')
+    original_load = load_settings
+    def fake_load(name):
+        if name == 'weapons.yml':
+            return {'test_spear': {'weapon_type': 'spear'}}
+        return original_load(name)
+    monkeypatch.setattr('game.system.gameplay.combat.battle.load_settings', fake_load)
+    session.player.state.weapon_id = 'test_spear'
+    session.sync_weapon()
+    assert session.player.attacks['weak'].reach == 3
+    assert session.player.profile['weapon_type'] == types['spear']
+    session.player.state.weapon_id = None
+    session.sync_weapon()
+    assert session.player.attacks['weak'].reach == 1
+    assert 'weapon_type' not in session.player.profile
+
+
+@pytest.mark.parametrize('phase', [0, 1, 2, 3])
+def test_weapon_change_cancels_in_progress_attack_before_replacing_specs(monkeypatch, phase):
+    session = make()
+    attack = session.player.attacks['weak']
+    session.player.action = BattleAction(attack, -sum(attack.phases_ms[:phase]), 1)
+    session.held_attack_cycle = 1
+    session.counter_motion = (session.player.action, session.player.direction)
+    original_load = load_settings
+    monkeypatch.setattr('game.system.gameplay.combat.battle.load_settings',
+                        lambda name: {'test_spear': {'weapon_type': 'spear'}}
+                        if name == 'weapons.yml' else original_load(name))
+    session.player.state.weapon_id = 'test_spear'
+    session.sync_weapon()
+    assert session.player.action is None
+    assert session.held_attack_cycle is None
+    assert session.counter_motion is None
+    assert session.player.attacks['weak'].reach == 3
+
+
+@pytest.mark.parametrize('value', [0, -1, float('inf'), float('nan'), True])
+def test_weapon_timing_multiplier_must_be_finite_and_positive(value):
+    session = make()
+    profile = copy.deepcopy(session.player.profile)
+    profile['weapon_type']['prepare_multiplier'] = value
+    with pytest.raises(ValueError, match='prepare_multiplier'):
+        BattleActorFactory(session.settings).build_attacks(0, profile)
+
+
 def aim(session, enemy, position=(6, 5), direction=(-1, 0)):
     place(session, enemy, position)
     enemy.direction = direction
@@ -29,6 +141,43 @@ def aim(session, enemy, position=(6, 5), direction=(-1, 0)):
 def active(session, actor, age=0, key='weak'):
     actor.action = BattleAction(actor.attacks[key], session.time_ms - sum(actor.attacks[key].phases_ms[:2]) - age, 1)
     actor.cycle = 1
+
+
+def test_player_dexterity_controls_hit_but_counter_is_guaranteed(monkeypatch):
+    session = make()
+    enemy = session.enemies[0]
+    place(session, enemy, (6, 5))
+    session.player.direction = (1, 0)
+    session.player.state.dexterity = 10
+    monkeypatch.setattr('game.system.gameplay.combat.battle.randrange', lambda _: 95)
+    active(session, session.player)
+    session.step(0)
+    assert enemy.hp == enemy.max_hp
+    assert enemy.actor_id in session.player.action.hit_ids
+    session.player.action = None
+    assert session.attack(enemy)
+    before = enemy.hp
+    assert session._counter(enemy)
+    assert enemy.hp < before
+
+
+def test_player_speed_changes_normal_walk_duration():
+    from game.system.gameplay.player_state import PlayerState, PlayerStatusRules
+    from game.system.gameplay.dungeon import Dungeon, Player
+    from game.system.gameplay.exploration import Exploration
+
+    config = load_settings('player.yml')
+    rules = PlayerStatusRules(config['status_rules'])
+    player = PlayerState.create({'speed': 10})
+    duration = rules.walk_duration_ms(player, config['walk']['duration_ms'])
+    session = BattleSession('practice', player_state=player)
+    assert session.move(session.player, (0, -1))
+    assert session.player.move_duration == duration == config['walk']['duration_ms'] // 2
+    village = Dungeon(3, 3)
+    village.place(Player(), 1, 1)
+    exploration = Exploration(village, duration, player_state=player)
+    assert exploration.move((0, -1), 0).moved
+    assert exploration.ready_at == session.player.move_duration
 
 
 def test_rear_enemy_waits_for_next_observation_when_an_ally_blocks_the_player():
@@ -86,7 +235,7 @@ def test_arrow_move_is_cardinal_and_immediate_without_threat():
         session.move(session.player, (1, 1))
 
 
-def test_charged_hit_interrupts_enemy_without_counting_as_a_counter():
+def test_charged_hit_interrupts_enemy_charge_without_counting_as_counter():
     session = make()
     enemy = session.enemies[0]
     aim(session, enemy)
@@ -95,10 +244,10 @@ def test_charged_hit_interrupts_enemy_without_counting_as_a_counter():
     assert session.phase(enemy) == 3
     assert session.counter_count == 0
     assert enemy.action.interrupted
-    assert enemy.hp == enemy.max_hp - (session.player.attacks['charged'].damage - enemy.defense)
+    assert enemy.hp == enemy.max_hp - 3
 
 
-@pytest.mark.parametrize('direction,expected', [((0, -1), 3), ((-1, 0), 2), ((1, 0), 2)])
+@pytest.mark.parametrize('direction,expected', [((0, -1), 5), ((-1, 0), 4), ((1, 0), 4)])
 def test_side_damage_bonus_and_rear_stays_normal(direction, expected):
     session = make()
     enemy = session.enemies[0]
@@ -118,13 +267,14 @@ def test_enemy_can_also_punish_player_recovery():
     assert session.attack(session.player)
     session.player.action.started_ms = -sum(session.player.action.spec.phases_ms[:3])
     session.step(enemy.action.spec.impact_delay_ms)
-    assert session.player.hp == session.player.max_hp - enemy.attacks['weak'].damage - enemy.attacks['weak'].recovery_bonus
+    assert session.player.hp == session.player.max_hp - enemy.attack_power - enemy.attacks['weak'].recovery_bonus
     assert session.enemy_punishes == 1
 
 
 @pytest.mark.parametrize('direction', [(-1, 0), (0, -1), (1, 0)], ids=['front', 'side', 'back'])
 def test_enemy_evades_repeated_hits_in_the_same_recovery(direction):
     session = make()
+    session.enemy_reactions['recovery_evade_percent'] = 100
     enemy = session.enemies[0]
     aim(session, enemy, direction=direction)
     enemy.action.started_ms = -sum(enemy.action.spec.phases_ms[:3])
@@ -211,6 +361,7 @@ def test_death_clears_occupancy_and_retains_last_position():
     session = make('duo')
     enemy = session.enemies[0]
     aim(session, enemy)
+    enemy.action = None
     enemy.hp = 1
     active(session, session.player)
     session.step(0)
@@ -293,13 +444,17 @@ def test_attack_phase_has_a_pre_impact_counter_window_and_exact_hit_time():
     assert session.evade_count == 0
     assert session.counter_count == 1
     assert enemy.action.interrupted
+    assert enemy.hp == enemy.max_hp - 6
     other = make()
-    aim(other, other.enemies[0])
+    other.player.damage_reduction_percent = 20
+    attacker = other.enemies[0]
+    attacker.attacks['weak'] = replace(attacker.attacks['weak'], max_hp_damage_percent=5)
+    aim(other, attacker)
     active(other, other.enemies[0])
     other.step(delay - 1)
     assert other.player.hp == other.player.max_hp
     other.step(1)
-    assert other.player.hp == other.player.max_hp - enemy.attacks['weak'].damage
+    assert other.player.hp == other.player.max_hp - 10
 
 
 def test_impact_delay_must_be_defined_inside_attack_phase():
@@ -325,7 +480,7 @@ def test_space_hold_fires_once_at_configured_time_without_releasing():
     assert session.phase(session.player) == 1
     session.step(1)
     assert session.phase(session.player) == 2
-    assert enemy.hp == enemy.max_hp - (session.player.attacks['charged'].damage - enemy.defense)
+    assert enemy.hp == enemy.max_hp - 4
     session.step(sum(session.player.attacks['charged'].phases_ms[2:]))
     assert not session.press_attack()  # 押しっぱなしでは再発動しない
     assert len(session.events) == 1
@@ -358,7 +513,7 @@ def test_release_during_charge_after_tap_window_starts_weak_attack():
     assert session.player.action.spec is weak
     assert session.held_attack_cycle is None
     session.step(sum(weak.phases_ms[:2]))
-    assert enemy.hp == enemy.max_hp - (weak.damage - enemy.defense)
+    assert enemy.hp == enemy.max_hp - 4
     assert len(session.events) == 1
 
 
@@ -528,6 +683,8 @@ def test_enemy_with_longer_reach_can_be_evaded_without_moving():
 @pytest.mark.parametrize('obstacle', [None, 'enemy', 'wall', 'step'])
 def test_counter_steps_exactly_one_tile_only_through_an_open_cell(obstacle):
     session = make('duo')
+    session.player.state.equip('weapon', 'training_dagger')
+    session.sync_weapon()
     enemy, blocker = session.enemies
     place(session, session.player, (5, 5))
     if obstacle == 'enemy':
@@ -556,7 +713,7 @@ def test_counter_steps_exactly_one_tile_only_through_an_open_cell(obstacle):
 
 
 @pytest.mark.parametrize(('impact_delay', 'attackers'), [
-    (5, [1]), (10, [0, 1]), (20, [0]),
+    (5, [1]), (10, [0, 1]), (20, [1]),
 ])
 def test_overlapping_attacks_prioritize_actual_hit_and_ties_trade(impact_delay, attackers):
     session = make()
@@ -610,3 +767,146 @@ def test_space_does_not_fall_back_to_attack_during_a_committed_enemy_cycle():
     assert session.phase(enemy) == 3
     assert session.press_space() and session.release_attack(180)
     assert session.player.action.spec is session.player.attacks['weak']
+
+
+def test_player_health_persists_across_battles_and_can_be_healed():
+    from game.system.gameplay.player_state import PlayerState
+
+    state = PlayerState.create()
+    session = BattleSession('practice', player_state=state)
+    enemy = session.enemies[0]
+    aim(session, enemy)
+    active(session, enemy)
+    session.step(enemy.action.spec.impact_delay_ms)
+    assert state.hp == state.max_hp - enemy.attack_power
+
+    next_session = BattleSession('practice', player_state=state)
+    assert next_session.player.hp == state.hp
+    state.heal(3)
+    assert next_session.player.hp == state.max_hp - enemy.attack_power + 3
+    state.heal(state.max_hp)
+    assert next_session.player.hp == state.max_hp
+
+
+@pytest.mark.parametrize("training", [False, True])
+def test_chained_dodge_cancels_only_dodge_recovery(training):
+    from game.system.operate import BattleReactionOperate
+    import pygame
+
+    session = BattleSession('duo', training=training)
+    for enemy in session.enemies:
+        enemy.think_at = 100000
+    first, second = session.enemies
+    aim(session, first, position=(6, 5), direction=(-1, 0))
+    aim(session, second, position=(5, 6), direction=(0, -1))
+    # 両方を回避可能な溜めへ揃える。2匹目は同じ瞬間に命中しないようにする。
+    session.time_ms = max(first.action.started_ms + first.action.spec.phases_ms[0] + first.action.late_charge_start_ms,
+                          second.action.started_ms + second.action.spec.phases_ms[0] + second.action.late_charge_start_ms)
+    for enemy in (first, second):
+        action = enemy.action
+        action.started_ms = session.time_ms - action.spec.phases_ms[0] - action.late_charge_start_ms
+    controls = BattleReactionOperate(combat=True)
+    shift = controls.step_keys[0]
+    keydown = pygame.event.Event(pygame.KEYDOWN, key=shift)
+    keyup = pygame.event.Event(pygame.KEYUP, key=shift)
+    assert controls.track(keydown, now_ms=session.time_ms) == 'guard'
+    assert session.press_guard() and session.evade_count == 1
+    assert controls.track(keydown, now_ms=session.time_ms) is None  # 押しっぱなしでは再回避しない
+    assert controls.track(keyup, now_ms=session.time_ms) == 'guard_release'
+    session.release_guard()
+    controls.update_input_lock(session.time_ms, action_pending=session.space_action_pending)
+    first_dodge = session.last_evade_at
+    original = session.position(session.player)
+    assert session.dodge_recovery_pending
+    assert not session.press_attack()
+    assert not session.attack(session.player, 'weak')
+    assert not session.move(session.player, (0, -1))
+    assert not session.step_with_fixed_facing((0, -1))
+    assert session.position(session.player) == original
+    session.step(session.dodge_input_interval_ms)
+    assert controls.track(keydown, now_ms=session.time_ms) == 'guard'
+    assert session.press_guard() and session.evade_count == 2
+    assert session.last_evade_at > first_dodge
+    assert controls.track(keyup, now_ms=session.time_ms) == 'guard_release'
+    session.release_guard()
+    assert not session.press_guard() and not session.guarding  # 回避対象がなければ硬直中は防御に移らない
+    assert session.player.actor_id in first.action.hit_ids
+    assert session.player.actor_id in second.action.hit_ids
+    hp = session.player.hp
+    session.step(session.evade_peak_delay_ms + session._evade_return_ms + 1)
+    assert session.player.hp == hp and not session.dodge_recovery_pending
+    assert session.move(session.player, (0, -1))
+
+
+def test_counter_selects_player_front_when_side_enemy_hits_earlier():
+    session = make('duo')
+    front, side = session.enemies
+    aim(session, front, position=(6, 5), direction=(-1, 0))
+    aim(session, side, position=(5, 6), direction=(0, -1))
+    session.player.direction = (1, 0)
+    for enemy in (front, side):
+        active(session, enemy)
+        enemy.action.spec = replace(enemy.action.spec, impact_delay_ms=100)
+    side.action.started_ms -= 20
+    side_hp, front_hp = side.hp, front.hp
+    assert session.press_attack()
+    assert session.counter_count == 1
+    assert front.hp < front_hp and side.hp == side_hp
+    assert front.action.reaction == 'counter' and side.action.reaction is None
+
+
+def test_dodge_interval_counts_each_shift_press_and_allows_guard():
+    session = make()
+    enemy = session.enemies[0]
+    aim(session, enemy, position=(6, 5), direction=(-1, 0))
+    enemy.action.spec = replace(enemy.action.spec, phases_ms=(0, 1000, 100, 200))
+    enemy.action.late_charge_start_ms = 0
+    enemy.action.started_ms = 0
+    # 敵が攻撃を始める前のShiftも押下として数える。
+    enemy.action = None
+    assert session.press_guard() and session.evade_count == 0
+    session.release_guard()
+    aim(session, enemy, position=(6, 5), direction=(-1, 0))
+    enemy.action.spec = replace(enemy.action.spec, phases_ms=(0, 1000, 100, 200))
+    enemy.action.late_charge_start_ms = 0
+    session.time_ms = session.dodge_input_interval_ms - 1
+    assert session.press_guard() and session.guarding and session.evade_count == 0
+    assert session.last_dodge_input_at == session.time_ms
+    session.release_guard()
+    # 間隔内の押下から数え直し、境界ちょうどで再び回避できる。
+    session.time_ms += session.dodge_input_interval_ms
+    assert session.press_guard() and session.evade_count == 1
+
+
+def test_automatic_guard_resume_does_not_restart_dodge_interval():
+    session = make()
+    enemy = session.enemies[0]
+    assert session.press_guard() and session.last_dodge_input_at == 0
+    session.release_guard()
+    session.time_ms = session.dodge_input_interval_ms / 2
+    assert session.press_guard(allow_dodge=False)
+    assert session.last_dodge_input_at == 0
+    session.release_guard()
+    aim(session, enemy, position=(6, 5), direction=(-1, 0))
+    enemy.action.spec = replace(enemy.action.spec, phases_ms=(0, 1000, 100, 200))
+    enemy.action.late_charge_start_ms = 0
+    session.time_ms = session.dodge_input_interval_ms
+    assert session.press_guard() and session.evade_count == 1
+
+
+def test_dodge_interval_is_applied_even_if_staggered():
+    session = make()
+    session.player.last_hit_at = 0
+    session.time_ms = 1
+    assert not session.press_guard()
+    assert session.last_dodge_input_at == 1
+    session.time_ms = session.player_hit_stun_ms + 1
+    assert session.press_guard()
+    assert session.guarding and session.evade_count == 0
+
+
+def test_dodge_interval_config_rejects_negative_values():
+    settings = load_settings('combat.yml')['battle']
+    settings['guard']['dodge_input_interval_ms'] = -1
+    with pytest.raises(ValueError, match='dodge_input_interval_ms'):
+        BattleSession('practice', settings=settings)

@@ -1,0 +1,50 @@
+# 武器画像は実際の4倍（136×68px）で描き、描画時に縮小して使う。grip・image_blade_lengthは4倍画像上のpx。
+# weapon_type は weapon_types.yml の戦闘性能と weapon_actions.yml の動作設定に対応。
+training_sword:
+  name: 訓練用の剣
+  weapon_type: sword
+  blade_length_scale: 1.0
+  image: assets/equipment/training_sword.png
+  grip: [24, 32]  # PNG上の持ち手。刃先は画像の右方向
+  image_blade_length: 88
+  attack_power: 0
+training_spear:
+  name: 訓練用の槍
+  weapon_type: spear
+  blade_length_scale: 1.4
+  image: assets/equipment/prototype_spear.png
+  grip: [24, 32]
+  image_blade_length: 108
+  attack_power: 2
+training_dagger:
+  name: 訓練用の短剣
+  weapon_type: dagger
+  blade_length_scale: 0.65
+  image: assets/equipment/prototype_dagger.png
+  grip: [24, 32]
+  image_blade_length: 60
+  attack_power: 0
+training_mace:
+  name: 訓練用のメイス
+  weapon_type: mace
+  blade_length_scale: 1.0
+  image: assets/equipment/prototype_mace.png
+  grip: [24, 32]
+  image_blade_length: 96
+  attack_power: 7
+training_axe:
+  name: 訓練用の斧
+  weapon_type: axe
+  blade_length_scale: 1.0
+  image: assets/equipment/prototype_axe.png
+  grip: [24, 32]
+  image_blade_length: 96
+  attack_power: 8
+training_staff:
+  name: 見習いの杖
+  weapon_type: staff
+  blade_length_scale: 1.2
+  image: assets/equipment/prototype_staff.png
+  grip: [24, 32]
+  image_blade_length: 104
+  attack_power: 0

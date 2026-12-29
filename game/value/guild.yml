@@ -1,0 +1,26 @@
+receptionist_id: guild_receptionist
+# 共通の依頼枠。倍率の基本値はここで管理し、個別依頼でも上書きできる。
+templates:
+  normal:
+    label: 通常
+    reward_multiplier: 1.0
+  urgent:
+    label: 緊急
+    reward_multiplier: 1.5
+
+requests:
+  - type: hunt
+    target: fuguu
+    quantity: [2, 5]
+    template: normal
+  - type: delivery
+    target: heal_portion
+    quantity: [1, 3]
+    template: normal
+
+# 追加例（必要になったら requests に追加する）:
+#  - type: hunt
+#    target: fuguu
+#    quantity: [3, 6]
+#    template: urgent
+#    reward_multiplier: 2.0  # 省略時はテンプレートの倍率

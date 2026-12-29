@@ -1,3 +1,5 @@
+from game.system.gameplay.dungeon.spawn import build_encounter
+from game.system.gameplay.enemy.catalog import resolve_enemies
 from copy import deepcopy
 
 import pytest
@@ -53,10 +55,11 @@ def test_dungeon_enemy_routes_around_a_wall():
     dungeon.place(Enemy("敵"), 1, 1)
     dungeon.set_tile(2, 1, Tile.WALL)
     dungeon.set_tile(1, 2, Tile.WALL)
-    encounter = load_settings('enemies.yml')['encounter']
+    encounter = configured_encounter()
     exploration = Exploration(dungeon, 90, encounter=encounter)
     battle = exploration.battle
     enemy = battle.enemies[0]
+    enemy.profile['feint']['probability'] = 0
     exploration.step(100)
     assert battle.position(enemy) == (1, 1)
     assert 0 < battle.enemy_draw_position(enemy)[1] < 1
@@ -159,3 +162,27 @@ def test_support_faces_hide_internal_seams_and_extend_below_bridges():
     terrain[2][1] = Tile.VOID
     assert renderer._support_faces(terrain, elevations, depths, 1, 1) == [
         ('south', 0, -9), ('east', 0, -9)]
+
+
+def test_outdoor_pattern_creates_walkable_textured_terraces():
+    world = deepcopy(load_settings('setting.yml')['dungeon'])
+    world.update(pattern='outdoor_village', width=50, height=50)
+    world['generation']['seed'] = 42
+    definitions = load_settings('dungeon_patterns.yml')
+    generator = PatternDungeonGenerator(world, definitions)
+    dungeon = generator.generate()
+    floors = {(x, y) for y, row in enumerate(dungeon.terrain)
+              for x, tile in enumerate(row) if tile == Tile.FLOOR}
+    assert dungeon.reachable_from(generator.start) == floors
+    assert len({dungeon.elevations[y][x] for x, y in floors}) > 1
+    textures = definitions['patterns']['outdoor_village']['textures']
+    assert set(dungeon.floor_textures.values()) == {textures['plaza'], textures['path']}
+    assert any(stair and stair.texture == textures['path']
+               for row in dungeon.stair_blocks for stair in row)
+    assert not dungeon.show_floor_grid
+
+
+def configured_encounter():
+    defaults = load_settings('dungeons/tutorial_dungeon.yml')['defaults']
+    catalog = resolve_enemies(load_settings('enemies.yml'))
+    return build_encounter(load_settings('enemy_common.yml'), defaults['spawn'], defaults['enemies'], catalog)

@@ -1,15 +1,31 @@
-initial:
-  - name: スライム
+enemy_defaults:
+  hue_shift_deg: null
+  prepare_tracks_target: true
+  feint:
+    probability: 0.10
+    recovery_ms: 600  # フェイント直後の残心。通常攻撃の残心時間とは別に設定
 
-encounter:
-  enemy_profile: brute
-  spawn_min_distance_tiles: 10
-  spawn_radius_tiles: 15
-  activate_radius_tiles: 6
-  despawn_distance_tiles: 20
-  respawn:
-    delay_ms: 2500
-    defeat_cooldown_ms: 3000
-    enemy_name: スライム
-    base_max_alive: 5
-    extra_per_depth: 1
+families:
+  fish:
+    battle_profile: brute
+    hp: 27
+    damage_reduction_percent: 20
+    move_ms: 650
+    attack_motion: fish
+    recovery_ms: 200
+    prepare_timing:
+      short_ms: 80
+      long_ms: 300
+      long_probability: 0.15
+
+enemies:
+  fuguu:
+    inherits: fish
+    name: フグー
+    detection_range_tiles: 6  # 初めてPlayerに気づく距離
+    lose_sight_range_tiles: 10  # 気づいた後、この距離を超えると見失う
+    sprite: fuguu
+    guild_proof_item: fuguu_proof
+    guild_reward_gold: 30
+    hue_shift_deg: null
+    charge_range_ms: [800, 1200]  # 基準となる敵として、溜めを見て反応できる時間

@@ -36,6 +36,33 @@ def test_key_gate_combines_independent_state_restrictions():
     assert gate.allows(pygame.K_LEFT)
 
 
+@pytest.mark.parametrize('combat', [False, True])
+@pytest.mark.parametrize('shift', [pygame.K_LSHIFT, pygame.K_RSHIFT])
+def test_magic_inputs_do_not_trigger_attack_release(combat, shift):
+    controls = BattleReactionOperate(combat=combat)
+    event = lambda kind, key, **kwargs: pygame.event.Event(kind, key=key, **kwargs)
+    assert controls.track(event(pygame.KEYDOWN, pygame.K_c)) == 'magic_next'
+    assert controls.track(event(pygame.KEYDOWN, pygame.K_c, repeat=True)) is None
+    controls.track(event(pygame.KEYUP, pygame.K_c))
+    controls.track(event(pygame.KEYDOWN, shift))
+    assert controls.track(event(pygame.KEYDOWN, pygame.K_SPACE)) == 'magic_cast'
+    assert controls.track(event(pygame.KEYDOWN, pygame.K_SPACE, repeat=True)) is None
+    assert controls.track(event(pygame.KEYUP, pygame.K_SPACE)) is None
+    controls.track(event(pygame.KEYUP, shift))
+    assert controls.track(event(pygame.KEYDOWN, pygame.K_SPACE)) == 'react'
+    assert controls.track(event(pygame.KEYUP, pygame.K_SPACE)) == 'attack_release'
+
+
+def test_magic_controls_respect_menu_lock_and_reset_focus():
+    controls = BattleReactionOperate(combat=True)
+    controls.restrict_keys('menu', (controls.menu_key,))
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_c)) is None
+    controls.release_keys('menu')
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_c)) == 'magic_next'
+    controls.track(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+    assert controls.track(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_c)) == 'magic_next'
+
+
 def test_blocked_key_logs_its_name_and_restricting_state():
     controls = BattleReactionOperate()
     controls.restrict_keys('combat_action', (controls.reaction_key,))

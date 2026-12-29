@@ -1,65 +1,100 @@
 """探索の進行を管理し、入力の指示からマス移動を実行する。"""
 
+from random import choices
+
 from game.system.configuration import load_settings
 from game.system.gameplay.combat.battle import BattleSession, positive
 from game.system.gameplay.combat.scene import BattleScene, BattleSpawn
 from game.system.gameplay.dungeon import Dungeon, Enemy, MoveResult, Player
 from game.system.gameplay.dungeon.spawn import enemy_spawn_limit, enemy_spawn_range, reinforcement_cell
+from game.system.gameplay.enemy.catalog import resolve_enemies
+from game.system.gameplay.magic import MagicSystem
+from game.system.gameplay.player_state import PlayerState
 from game.system.logs.tracing import logger, trace_class
 
 
 @trace_class(info_methods=("__init__", "move"))
 class Exploration:
     def __init__(self, dungeon: Dungeon, move_duration_ms: int, *, encounter: dict | None = None,
-                 depth: int = 0) -> None:
+                 depth: int = 0, player_growth: dict[str, int] | None = None, player_state=None,
+                 reserved_cells=()) -> None:
         if type(move_duration_ms) is not int or move_duration_ms <= 0:
             raise ValueError("move_duration_msは正の整数にしてください")
         self.dungeon = dungeon
+        self.reserved_cells = set(reserved_cells)
         self.move_duration_ms = move_duration_ms
         self.ready_at = 0
+        if encounter is not None:
+            self._enemy_id = encounter['enemy_id']
+            self._enemies = resolve_enemies(load_settings('enemies.yml'))
+            self._despawn_distance = positive(encounter['despawn_distance_tiles'], 'despawn_distance_tiles')
+            if self._despawn_distance < enemy_spawn_range(encounter)[1]:
+                raise ValueError('despawn_distance_tilesはspawn_radius_tiles以上にしてください')
+            selected_ids = {actor.enemy_id or self._enemy_id for row in dungeon.actors for actor in row
+                            if isinstance(actor, Enemy)}
+            if respawn := encounter.get('respawn'):
+                ids, weights = respawn['enemy_ids'], respawn['enemy_weights']
+                if (not isinstance(ids, list) or not isinstance(weights, list) or not ids or len(ids) != len(weights)
+                        or any(not isinstance(enemy_id, str) or enemy_id not in self._enemies for enemy_id in ids)
+                        or any(type(weight) is not int or weight < 0 for weight in weights) or not any(weights)):
+                    raise ValueError('増援のenemy_idsとenemy_weightsは対応する有効な配列にしてください')
+                selected_ids.update(enemy_id for enemy_id, weight in zip(ids, weights) if weight > 0)
+            if any(enemy_id not in self._enemies for enemy_id in selected_ids):
+                raise ValueError('初期配置の敵IDが存在しません')
+            if any(self._enemies[enemy_id]['lose_sight_range_tiles'] > self._despawn_distance
+                   for enemy_id in selected_ids):
+                raise ValueError('敵のlose_sight_range_tilesはdespawn_distance_tiles以下にしてください')
         self._respawn = encounter.get('respawn') if encounter is not None else None
         if self._respawn is not None:
             self._max_enemies = enemy_spawn_limit(self._respawn, depth)
             self._respawn_delay = positive(self._respawn['delay_ms'], 'respawn.delay_ms')
             self._defeat_cooldown = positive(self._respawn['defeat_cooldown_ms'], 'respawn.defeat_cooldown_ms', True)
             self._respawn_distance = enemy_spawn_range(encounter)
-            self._despawn_distance = positive(encounter['despawn_distance_tiles'], 'despawn_distance_tiles')
-            if self._despawn_distance <= encounter['activate_radius_tiles']:
-                raise ValueError('despawn_distance_tilesはactivate_radius_tilesより大きくしてください')
-            if self._despawn_distance < self._respawn_distance[1]:
-                raise ValueError('despawn_distance_tilesはspawn_radius_tiles以上にしてください')
-            self._respawn_profile = encounter['enemy_profile']
+            self._respawn_enemy_ids = self._respawn['enemy_ids']
+            self._respawn_enemy_weights = self._respawn['enemy_weights']
             self._respawn_at: float | None = None
-        self.battle = self._start_battle(encounter) if encounter is not None else None
+        self.battle = self._start_battle(encounter, player_growth, player_state) if encounter is not None else None
+        state = self.battle.player.state if self.battle is not None else player_state or PlayerState.create(player_growth)
+        self.magic = MagicSystem(dungeon, state)
+        if self.battle is not None:
+            self.battle.magic = self.magic
         self._move_serial = 0
         self._pending_move: tuple[tuple[int, int], MoveResult] | None = None
 
-    def _start_battle(self, encounter: dict) -> BattleSession | None:
+    def _start_battle(self, encounter: dict, player_growth: dict[str, int] | None, player_state) -> BattleSession | None:
         actors = [actor for row in self.dungeon.actors for actor in row if actor is not None]
         enemies = [actor for actor in actors if isinstance(actor, Enemy)]
         if not enemies and self._respawn is None:
             return None
         player = next(actor for actor in actors if isinstance(actor, Player))
         settings = load_settings('combat.yml')['battle']
-        profile = settings['enemy_profiles'][encounter['enemy_profile']]
         spawn = BattleSpawn(player, {**settings['player'], 'name': player.name}, (1, 0))
         scene = BattleScene('exploration', 'Dungeon', self.dungeon, spawn, tuple(
-            BattleSpawn(enemy, {**profile, 'name': enemy.name}, (-1, 0)) for enemy in enemies
+            self._enemy_spawn(enemy, settings) for enemy in enemies
         ), positive(encounter['activate_radius_tiles'], 'activate_radius_tiles'))
-        battle = BattleSession(settings=settings, scene=scene)
+        battle = BattleSession(settings=settings, scene=scene, player_growth=player_growth, player_state=player_state)
         logger.info1("探索用の敵を配置: %s体", len(enemies))
         return battle
 
+    def _enemy_spawn(self, enemy: Enemy, settings: dict) -> BattleSpawn:
+        individual = self._enemies[enemy.enemy_id if enemy.enemy_id is not None else self._enemy_id]
+        profile = settings['enemy_profiles'][individual['battle_profile']]
+        return BattleSpawn(enemy, {**profile, **individual, 'name': enemy.name}, (-1, 0))
+
     def step(self, delta_ms: int) -> None:
         if self.battle is not None:
+            self.battle.sync_weapon()
             finished = self.battle.finished
-            self.battle.step(delta_ms)
+            self.magic.advance(delta_ms, self.battle)
             if not finished and self.battle.finished:
                 logger.info1("探索中の戦闘終了: HP=%s 敵残り=%s", self.battle.player.hp,
                              sum(enemy.hp > 0 for enemy in self.battle.enemies))
-            if self._respawn is not None and self.battle.player.hp > 0:
+            if self.battle.player.hp > 0:
                 self._despawn_distant_enemies(self.battle)
-                self._try_respawn(self.battle)
+                if self._respawn is not None:
+                    self._try_respawn(self.battle)
+        else:
+            self.magic.advance(delta_ms)
 
     def _despawn_distant_enemies(self, battle: BattleSession) -> None:
         px, py = self.dungeon.player_position
@@ -87,18 +122,26 @@ class Exploration:
         if battle.visual_time_ms < ready_at:
             return
         self._respawn_at = battle.visual_time_ms + self._respawn_delay
+        reserved = battle.reserved_enemy_cells | self.reserved_cells
+        if self.magic.barrier_cell is not None and self.magic.blocks(*self.magic.barrier_cell):
+            reserved = reserved | {self.magic.barrier_cell}
         position = reinforcement_cell(self.dungeon, self.dungeon.player_position, self._respawn_distance,
-                                      reserved=battle.reserved_enemy_cells)
+                                      reserved=reserved)
         if position is not None:
-            name = self._respawn['enemy_name']
-            profile = battle.settings['enemy_profiles'][self._respawn_profile]
-            battle.spawn_enemy(BattleSpawn(Enemy(name), {**profile, 'name': name}, (-1, 0)), position)
+            enemy_id = choices(self._respawn_enemy_ids, weights=self._respawn_enemy_weights, k=1)[0]
+            name = self._enemies[enemy_id]['name']
+            battle.spawn_enemy(self._enemy_spawn(Enemy(name, enemy_id), battle.settings), position)
             self._respawn_at = None
             logger.info1("探索中の増援: %s (%s/%s体)", name, alive + 1, self._max_enemies)
             logger.info3("増援の配置座標: %s", position)
 
     def move(self, direction: tuple[int, int], now_ms: int, *, keep_facing: bool = False) -> MoveResult | None:
-        if now_ms < self.ready_at:
+        if now_ms < self.ready_at or self.magic.busy:
+            return None
+        px, py = self.dungeon.player_position
+        if self.magic.blocks(px + direction[0], py + direction[1]):
+            if self.battle is not None and not keep_facing:
+                self.battle.face_player(direction)
             return None
         if self.battle is not None:
             if self.battle.player.hp <= 0 or self.battle.player.move_serial != self._move_serial:
@@ -115,9 +158,9 @@ class Exploration:
         result = self.dungeon.move_player(*direction)
         logger.info3("現在座標: %s 移動: %s (%s)",
                      self.dungeon.player_position, result.moved, result.reason)
+        if self.battle is not None:
+            self.battle.face_player(direction)
         if result.moved:
-            if self.battle is not None:
-                self.battle.face_player(direction)
             self.ready_at = now_ms + self.move_duration_ms
             self._pending_move = before, result
         return result

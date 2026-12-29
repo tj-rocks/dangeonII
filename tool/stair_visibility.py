@@ -37,14 +37,14 @@ class StairVisibilityInspector(DungeonRenderer):
         self._expected = {}
         self._current_color = (0, 0, 0)
 
-    def _draw_texture(self, target, kind, index, points):
+    def _draw_texture(self, target, kind, index, points, *, brightness=1, repeat=(1, 1)):
         # 可視率の識別色はテクスチャで上書きしない。
         pass
 
     def _surface_color(self, kind, normal):
         return self._current_color if kind == 'stair_top' else (0, 0, 0)
 
-    def _draw_actor(self, actor, cx, cy):
+    def _draw_actor(self, actor, cx, cy, pose=None, *, color=None):
         # ゲーム開始前の地形だけを評価する。
         pass
 

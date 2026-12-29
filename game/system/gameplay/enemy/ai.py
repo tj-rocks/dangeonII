@@ -1,12 +1,29 @@
 """敵の状況を読み、移動方向か使用する技を選ぶ。"""
 
 from collections import deque
+from random import randint, random
 from typing import TYPE_CHECKING
 
 from game.system.gameplay.dungeon import Enemy, Tile
 
 if TYPE_CHECKING:
     from ..combat.battle import BattleActor, BattleSession, GridPoint
+
+
+class EnemyAI:
+    """敵の攻撃判断を受け持つ。"""
+
+    def choose_charge_ms(self, minimum_ms: int, maximum_ms: int) -> int:
+        """現段階では設定された範囲から溜め時間を一様に選ぶ。"""
+        return randint(minimum_ms, maximum_ms)
+
+    def choose_prepare_ms(self, short_ms: int, long_ms: int, long_probability: float) -> int:
+        """普段は短く構え、設定された確率で長く構える。"""
+        return long_ms if random() < long_probability else short_ms
+
+    def should_cancel_prepare(self, probability: float) -> bool:
+        """構えを解くか一度だけ抽選する。"""
+        return random() < probability
 
 
 def point_towards(origin: tuple[int, int], target: tuple[int, int],
@@ -81,7 +98,8 @@ def choose_enemy_action(battle: 'BattleSession', enemy: 'BattleActor') -> 'GridP
         enemy.direction = point_towards(origin, player_position, enemy.direction)
         if player_position in battle.attack_cells(enemy, spec):
             return key
-        return _dungeon_approach(battle, origin, player_position, battle.engagement_radius)
+        return _dungeon_approach(battle, origin, player_position,
+                                 enemy.profile.get('lose_sight_range_tiles', battle.engagement_radius))
     if enemy.target is None:
         enemy.target = player_position
         enemy.approach_left = profile['approach_steps']

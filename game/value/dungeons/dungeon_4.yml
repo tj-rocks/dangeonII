@@ -1,0 +1,48 @@
+# 仮データ。共通値はdefaults、階層ごとの差分はrangesに設定。
+name: dungeon_4
+max_floor: 3
+defaults:
+  spawn:
+    initial_count: 1  # 初期配置数
+    max_alive: 5  # 同時に存在できる上限
+    extra_per_depth: 1  # 深さに応じた上限増分
+    respawn: true
+    interval_ms: 2500
+    defeat_cooldown_ms: 3000
+    default_weight: 1
+    weights: {}  # 敵IDごとの重み。0は出現しない
+  bgm: The Dungeon's Quiet Call.mp3
+  enemies:
+  - fuguu
+  pattern: flat_maze
+  terrain:
+    width: 60
+    height: 60
+    section_count: 8
+    section_sizes:
+    - - 6
+      - 6
+    - - 8
+      - 8
+    adjacent_probability: 0.3
+    corridor_width: 3
+    wall_thickness: 2
+    elevation_candidates:
+    - 1
+    corridor_elevation: 1
+  textures:
+    floor:
+    - assets/texture/common/stone/stone1.sprite.png
+    corridor:
+    - assets/texture/common/stone/stone3.sprite.png
+    wall_upper:
+    - assets/texture/common/brick/renga2.sprite.png
+    wall_lower:
+    - assets/texture/common/brick/renga3.sprite.png
+    stairs: []
+    pillar:
+    - assets/texture/common/stone/stone_wall1.sprite.png
+ranges:
+- floors:
+  - 1
+  - 3

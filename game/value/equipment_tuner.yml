@@ -1,0 +1,19 @@
+window: [1160, 760]
+fps: 60
+preview_scale: 4
+preview_origin: [20, 90]
+preview_size: [150, 150]
+foot: [75, 125]
+cycle_ms: 800
+default_weapon: training_sword
+default_shield: training_shield
+initial_direction: SW
+initial_pose: Idle
+limits:
+  angle: [-180, 180]
+  shield_tilt: [-1.0, 1.0]
+  shield_width: [0.05, 1.0]
+  length: [1, 96]
+  offset: [-64, 64]
+  anchor_x: [0, 63]
+  anchor_y: [0, 127]

@@ -1,0 +1,30 @@
+training_shield:
+  name: 訓練用の盾
+  image: assets/equipment/training_shield.png
+  grip: [8, 11]
+  # 主人公の64×128キャンバス上の盾の持ち手。向き別に体の横へ置く。
+  hand_anchors:
+    N: [14, 88]
+    NE: [20, 88]
+    E: [49, 78]
+    SE: [49, 78]
+    S: [49, 78]
+    SW: [47, 79]
+    W: [14, 78]
+    NW: [14, 88]
+  # 正面の盾画像をクォータービュー向けに実行時変換する（起動時に1回だけ）。
+  # width_scale: 横幅の縮小率(有限、0より大きく1以下) / shear: 持ち手の行を基準にした斜め傾き(1pxの高さ
+  # あたりの横ずれpx、正で下側ほど右、有限かつ -1〜1) / mirror: 傾き込みで左右反転。
+  # NaN・無限大や範囲外の値は起動時にエラー。持ち手は変換後も hand_anchors の位置に保つ。
+  # 左右対称のペア(SE/SW、NE/NW)は同じwidth_scale・shearにし、西側だけmirror: trueにする。
+  # rotation_degrees: 持ち手を軸に回転。正は画面上で時計回り、-180〜180度。
+  perspective:
+    N: {width_scale: 0.85, shear: 0.12, mirror: true, rotation_degrees: 0}
+    NE: {width_scale: 0.7, shear: 0.2, mirror: false, rotation_degrees: 0}
+    E: {width_scale: 0.5, shear: 0.25, mirror: false, rotation_degrees: 0}
+    SE: {width_scale: 0.7, shear: -0.2, mirror: false, rotation_degrees: 0}
+    S: {width_scale: 0.85, shear: -0.12, mirror: false, rotation_degrees: 0}
+    SW: {width_scale: 0.7, shear: -0.2, mirror: true, rotation_degrees: 5}
+    W: {width_scale: 0.5, shear: 0.25, mirror: true, rotation_degrees: 0}
+    NW: {width_scale: 0.7, shear: 0.2, mirror: true, rotation_degrees: -5}
+  defense_percent: 10

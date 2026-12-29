@@ -4,6 +4,7 @@ import pytest
 
 from game.system.configuration import load_settings
 from game.system.gameplay.dungeon import Dungeon, DungeonGenerator, Player, Tile
+from game.system.gameplay.dungeon.fixed_map import build_fixed_map
 from game.system.renderer import MoveAnimation
 
 
@@ -32,6 +33,23 @@ def test_half_height_without_stairs_is_not_climbable():
     dungeon.set_elevation(2, 1, 1)
     dungeon.place(Player(), 1, 1)
     assert dungeon.move_player(1, 0).reason == "height_blocked"
+
+
+def test_fixed_map_half_step_option_allows_flat_floors_but_keeps_stair_rules():
+    data = {
+        "terrain": [[0] * 4 for _ in range(4)],
+        "elevations": [[0] * 4, [0, 1, 3, 0], [0] * 4, [0] * 4],
+        "stairs": [{"position": [1, 2], "base_height": 0, "up": "N"}],
+        "player_start": [0, 1], "npcs": {}, "portals": {},
+    }
+    assert not build_fixed_map(data).move_player(1, 0).moved
+    village = build_fixed_map({**data, "allow_half_tile_steps": True})
+    assert village.move_player(1, 0).moved
+    assert village.move_player(1, 0).reason == "height_blocked"
+    assert village.move_player(0, 1).reason == "height_blocked"
+    assert village.move_player(-1, 0).moved
+    assert village.can_step(1, 3, 1, 2)
+    assert not village.can_step(0, 2, 1, 2)
 
 
 def test_height_arrays_are_copies_and_invalid_changes_are_rejected():

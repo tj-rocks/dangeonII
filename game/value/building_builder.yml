@@ -1,0 +1,72 @@
+# 建築ツールの初期値。サイズと高さはツール内でも変更できる。
+grid_size: 4
+max_grid_size: 16
+max_height: 8
+block_height: 1
+block_height_options: [1, 0.5]
+wall_geometry_material: stone  # 壁の形状を表示する際の基準色
+initial_wall_height: 3
+roof_rise: 3
+max_roof_rise: 6
+texture_refresh_interval_ms: 2000
+chimney_height: 1.0
+chimney_height_options: [0.5, 1.0, 1.5, 2.0, 3.0]
+chimney_cap:
+  overhang_tiles: 0.125
+  thickness_tiles: 0.125
+  rim_tiles: 0.25
+  hole_color: [24, 24, 24]
+overlay_subdivisions: 2  # 1マスを縦横それぞれ半分に分ける
+overlay_grid_sizes: [0.5, 1.0]
+overlay_grid_size: 0.5
+recess_depth: 0.25
+recess_depth_options: [0.25, 0.5, 0.75]
+recess_shadow:
+  color: [72, 72, 72]
+  alpha: 100
+sunlight:
+  legacy_southwest_defaults: {south: 100, east: 80, roof_bright: 110, roof_dark: 75}
+  south: 100
+  east: 100
+  roof_bright: 110
+  roof_dark: 75
+  step: 5
+  min: 0
+  max: 150
+materials:
+  stone:
+    name: 石
+    top: [161, 158, 146]
+    east: [139, 134, 122]
+    south: [139, 134, 122]
+  wood:
+    name: 木
+    top: [167, 116, 71]
+    east: [132, 84, 49]
+    south: [132, 84, 49]
+  plaster:
+    name: 壁
+    top: [229, 215, 180]
+    east: [204, 187, 154]
+    south: [204, 187, 154]
+  brick:
+    name: レンガ
+    top: [183, 104, 78]
+    east: [155, 79, 60]
+    south: [155, 79, 60]
+roof:
+  ridge:
+    width_tiles: 0.5
+    height_tiles: 0.25
+    height_options: [0, 0.0625, 0.125, 0.25]
+    curve_segments: 8
+  overhang_tiles: 0.25
+  overhang_options: [0, 0.25, 0.5, 1]
+  thickness_tiles: 0.5
+  thickness_options: [0.125, 0.25, 0.5, 0.75, 1.0]
+  gable: [177, 155, 118]
+  left: [187, 99, 64]
+  right: [187, 99, 64]
+  underside: [45, 45, 45]
+  fascia: [112, 58, 42]
+outline: [57, 45, 38]

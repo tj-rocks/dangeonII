@@ -1,0 +1,32 @@
+# 時間と威力は仮値。攻撃の基本時間に倍率を掛ける。
+# distance_damage_percent は1マス目から順に指定する。
+sword:
+  prepare_multiplier: 1.0
+  recovery_multiplier: 1.0
+  reach: {weak: 2, charged: 2}
+  distance_damage_percent: [50, 100]
+spear:
+  prepare_multiplier: 1.5
+  recovery_multiplier: 1.0
+  reach: {weak: 3, charged: 3}
+  distance_damage_percent: [50, 50, 100]
+dagger:
+  prepare_multiplier: 0.25
+  recovery_multiplier: 0.25
+  reach: {weak: 1, charged: 1}
+  distance_damage_percent: [75]
+mace:
+  prepare_multiplier: 1.8
+  recovery_multiplier: 1.8
+  reach: {weak: 1, charged: 1}
+  distance_damage_percent: [100]
+axe:
+  prepare_multiplier: 1.8
+  recovery_multiplier: 1.8
+  reach: {weak: 1, charged: 1}
+  distance_damage_percent: [100]
+staff:
+  prepare_multiplier: 1.0
+  recovery_multiplier: 1.0
+  reach: {weak: 1, charged: 1}
+  distance_damage_percent: [100]
