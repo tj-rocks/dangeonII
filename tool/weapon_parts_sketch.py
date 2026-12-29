@@ -1,4 +1,4 @@
-"""刀身・鍔・柄の下書きを、1つのAseprite（パーツ別レイヤー、1パターン1フレーム）へ書き出す。
+"""武器パーツ（剣・槍・斧棍棒・杖・短剣）の下書きを、武器種ごとのAseprite（パーツ別レイヤー、1パターン1フレーム）へ書き出す。
 
 下書きは手直し前提。基準画像（34×17px）に描いた形を4倍へ拡大して書き出す。
 """
@@ -11,21 +11,31 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 
 from game.system.configuration import load_settings
+from tool import weapon_parts_patterns
 
 MAC_ASEPRITE = Path('/Applications/Aseprite.app/Contents/MacOS/aseprite')
 ROOT = Path(__file__).resolve().parents[1]
 PARTS = ('blade', 'guard', 'hilt')
-PART_NAMES = {'blade': '刀身', 'guard': '鍔', 'hilt': '柄'}
+
+
+def part_name(config: dict, weapon: str, kind: str) -> str:
+    """武器種ごとのパーツ名（Asepriteのレイヤー名）。"""
+    return config['weapon_types'][weapon]['parts'][kind]['name']
+
+
+def colors_key(config: dict, weapon: str, kind: str) -> str:
+    """パーツが使う色セット（palette・colorsのキー）。"""
+    return config['weapon_types'][weapon]['parts'][kind]['colors']
 
 
 class PartCanvas:
     """基準解像度のパーツ画像。行の位置（上辺・中央・下辺）で3階調に塗る。"""
 
-    def __init__(self, config: dict, kind: str) -> None:
+    def __init__(self, config: dict, colors: str) -> None:
         self.config = config
         self.size = tuple(config['base_size'])
         self.image = Image.new('RGBA', self.size, (0, 0, 0, 0))
-        self.palette = {tone: tuple(color) for tone, color in config['palette'][kind].items()}
+        self.palette = {tone: tuple(color) for tone, color in config['palette'][colors].items()}
 
     def put(self, x: int, y: int, tone: str) -> None:
         if 0 <= x < self.size[0] and 0 <= y < self.size[1]:
@@ -58,6 +68,14 @@ def _blade(canvas, x0, tip, axis, half, *, bend=0.0, wave=0, notch=False, groove
         canvas.put(tip, axis, 'light')
 
 
+def _single_edge(canvas, x0, tip, axis, half):
+    """反りのない片刃。背（上辺）は直線、刃（下辺）だけが先端で背へ斜めに寄る。"""
+    slope_start = tip - 2 * half
+    for x in range(x0, tip + 1):
+        bottom = axis + half - max(0, x - slope_start)
+        canvas.column(x, axis - half, max(bottom, axis - half))
+
+
 def blade_patterns(config):
     start, axis = config['blade_start_x'], config['axis_row']
     grip_x = config['grip'][0]
@@ -73,7 +91,7 @@ def blade_patterns(config):
         ('鋸刃',       lambda c, t: _blade(c, start, grip_x + 19, axis, 3, notch=True)),
         ('平頭',       lambda c, t: _blade(c, start, grip_x + 20, axis, 3, taper=0)),
         ('楔形',       lambda c, t: _blade(c, start, grip_x + high - 1, axis, lambda t: round(3 * (1 - t)) + 0, taper=1)),
-        ('波刃',       lambda c, t: _blade(c, start, grip_x + 22, axis, 2, wave=2)),
+        ('片刃',       lambda c, t: _single_edge(c, start, grip_x + 22, axis, 2)),
     ]
     return patterns
 
@@ -206,18 +224,40 @@ def hilt_patterns(config):
             ('円盤頭', disc_pommel), ('尖り頭', spike), ('節入り', segmented), ('先細り', tapered), ('短柄大頭', short_big)]
 
 
-PATTERNS = {'blade': blade_patterns, 'guard': guard_patterns, 'hilt': hilt_patterns}
+def dagger_blade_patterns(config):
+    """短剣の刀身。剣の形を短く細くしたもの。"""
+    start, axis = config['blade_start_x'], config['axis_row']
+    grip_x = config['grip'][0]
+    return [
+        ('直刃',   lambda c, t: _blade(c, start, grip_x + 14, axis, 1, taper=2)),
+        ('幅広',   lambda c, t: _blade(c, start, grip_x + 13, axis, 2, taper=3)),
+        ('針',     lambda c, t: _blade(c, start, grip_x + 15, axis, 0, taper=1)),
+        ('木の葉', lambda c, t: _blade(c, start, grip_x + 14, axis, lambda t: 1 if t < 0.2 else (2 if t < 0.7 else 1), taper=3)),
+        ('反り',   lambda c, t: _blade(c, start, grip_x + 14, axis, 1, bend=1.0, taper=2)),
+        ('樋入り', lambda c, t: _blade(c, start, grip_x + 15, axis, 2, groove=True, taper=3)),
+        ('鋸刃',   lambda c, t: _blade(c, start, grip_x + 13, axis, 2, notch=True, taper=3)),
+        ('平頭',   lambda c, t: _blade(c, start, grip_x + 13, axis, 2, taper=0)),
+        ('楔形',   lambda c, t: _blade(c, start, grip_x + 14, axis, lambda t: round(2 * (1 - t)), taper=1)),
+        ('片刃',   lambda c, t: _single_edge(c, start, grip_x + 14, axis, 1)),
+    ]
 
 
-def render_part(config: dict, kind: str) -> list[tuple[str, Image.Image]]:
-    """パーツ種別の全パターンを、拡大後の画像で返す。"""
+PATTERNS = {
+    'sword': {'blade': blade_patterns, 'guard': guard_patterns, 'hilt': hilt_patterns},
+    'dagger': {'blade': dagger_blade_patterns, 'guard': guard_patterns, 'hilt': hilt_patterns},
+    **weapon_parts_patterns.PATTERNS,
+}
+
+
+def render_part(config: dict, kind: str, weapon: str = 'sword') -> list[tuple[str, Image.Image]]:
+    """武器種・パーツ種別の全パターンを、拡大後の画像で返す。"""
     scale = config['scale']
     frames = []
-    patterns = PATTERNS[kind](config)
+    patterns = PATTERNS[weapon][kind](config)
     if len(patterns) != config['count']:
         raise ValueError(f'{kind}のパターン数がcount({config["count"]})と一致しません')
     for name, draw in patterns:
-        canvas = PartCanvas(config, kind)
+        canvas = PartCanvas(config, colors_key(config, weapon, kind))
         draw(canvas, name)
         frames.append((name, canvas.image.resize((canvas.size[0] * scale, canvas.size[1] * scale), Image.NEAREST)))
     return frames
@@ -240,13 +280,35 @@ def guide_image(config: dict) -> Image.Image:
     return image
 
 
+def glow_draft(config: dict, blade: Image.Image) -> Image.Image:
+    """発光マスクの下書き。刀身の中心を通る1マス幅の線（フラー）。手直しで形を変えてよい。"""
+    scale = config['scale']
+    result = Image.new('RGBA', blade.size, (0, 0, 0, 0))
+    alpha = blade.getchannel('A')
+    columns = {}
+    for bx in range(blade.width // scale):
+        rows = [y for y in range(blade.height) if alpha.getpixel((bx * scale + scale // 2, y)) > 0]
+        if rows:
+            columns[bx] = (rows[0] + rows[-1]) // 2
+    if not columns:
+        return result
+    first, last = min(columns), max(columns)
+    for bx, center in columns.items():
+        if first + 2 <= bx <= last - 3:
+            top = center // scale * scale
+            for dx in range(scale):
+                for dy in range(scale):
+                    result.putpixel((bx * scale + dx, top + dy), tuple(config['glow_draft_color']))
+    return result
+
+
 def lua(value) -> str:
     """Luaの文字列リテラル。日本語を含むパスは\\uエスケープにせず、そのまま書く。"""
     return json.dumps(str(value), ensure_ascii=False)
 
 
-def export_parts(output_dir: Path | None = None, executable: str | None = None) -> Path:
-    """刀身・鍔・柄を別レイヤーに、パターンをフレームにした1つの.asepriteへ書き出す。"""
+def export_parts(output_dir: Path | None = None, executable: str | None = None, weapon: str = 'sword') -> Path:
+    """武器種のパーツを別レイヤーに、パターンをフレームにした1つの.asepriteへ書き出す。"""
     config = load_settings('weapon_parts.yml')
     executable = executable or which('aseprite') or (str(MAC_ASEPRITE) if MAC_ASEPRITE.is_file() else None)
     if executable is None:
@@ -254,8 +316,8 @@ def export_parts(output_dir: Path | None = None, executable: str | None = None) 
     output_dir = output_dir or ROOT / config['output_dir']
     output_dir.mkdir(parents=True, exist_ok=True)
     width, height = (value * config['scale'] for value in config['base_size'])
-    parts = {kind: render_part(config, kind) for kind in PARTS}
-    target = output_dir / config['sprite_name']
+    parts = {kind: render_part(config, kind, weapon) for kind in PARTS}
+    target = output_dir / config['weapon_types'][weapon]['sprite_name']
     with TemporaryDirectory() as temp:
         root = Path(temp)
         guide_path = root / 'guide.png'
@@ -266,11 +328,17 @@ def export_parts(output_dir: Path | None = None, executable: str | None = None) 
         # 下のレイヤーから順に作る。後に作るほど手前に重なる（柄が最前面）。
         for layer_index, kind in enumerate(PARTS, start=1):
             lines.append('local layer = s.layers[1]' if layer_index == 1 else 'layer = s:newLayer()')
-            lines.append(f'layer.name = {json.dumps(PART_NAMES[kind], ensure_ascii=False)}')
+            lines.append(f'layer.name = {json.dumps(part_name(config, weapon, kind), ensure_ascii=False)}')
             for index, (_, image) in enumerate(parts[kind], start=1):
                 path = root / f'{kind}_{index:02d}.png'
                 image.save(path)
                 lines.append(f's:newCel(layer, {index}, Image{{fromFile={lua(path)}}}, Point(0,0))')
+        lines.append('local glow = s:newLayer()')
+        lines.append(f"glow.name = {json.dumps(config['glow_layer_name'], ensure_ascii=False)}")
+        for index, (_, image) in enumerate(parts['blade'], start=1):
+            path = root / f'glow_{index:02d}.png'
+            glow_draft(config, image).save(path)
+            lines.append(f's:newCel(glow, {index}, Image{{fromFile={lua(path)}}}, Point(0,0))')
         lines.append('local guide = s:newLayer()')
         lines.append(f"guide.name = {json.dumps(config['guide']['layer_name'])}")
         for index in range(1, config['count'] + 1):
@@ -290,9 +358,9 @@ def export_parts(output_dir: Path | None = None, executable: str | None = None) 
     return target
 
 
-def contact_sheet(config: dict, picks: list[tuple[int, int, int]]) -> Image.Image:
-    """刀身・鍔・柄の組み合わせを重ねて確認用の1枚にする（組み合わせの見え方の確認用）。"""
-    parts = {kind: [image for _, image in render_part(config, kind)] for kind in PARTS}
+def contact_sheet(config: dict, picks: list[tuple[int, int, int]], weapon: str = 'sword') -> Image.Image:
+    """パーツの組み合わせを重ねて確認用の1枚にする（組み合わせの見え方の確認用）。"""
+    parts = {kind: [image for _, image in render_part(config, kind, weapon)] for kind in PARTS}
     width, height = (value * config['scale'] for value in config['base_size'])
     sheet = Image.new('RGBA', (width * 2, height * ((len(picks) + 1) // 2)), (40, 48, 60, 255))
     for i, (b, g, h) in enumerate(picks):
@@ -304,4 +372,10 @@ def contact_sheet(config: dict, picks: list[tuple[int, int, int]]) -> Image.Imag
 
 
 if __name__ == '__main__':
-    print(export_parts())
+    # 手直し済みの原稿を消さないよう、まだ無い武器種だけを書き出す
+    settings = load_settings('weapon_parts.yml')
+    for weapon_id, entry in settings['weapon_types'].items():
+        if (ROOT / settings['output_dir'] / entry['sprite_name']).exists():
+            print(f'skip（既にあります）: {entry["sprite_name"]}')
+        else:
+            print(export_parts(weapon=weapon_id))
