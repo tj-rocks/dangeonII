@@ -4,12 +4,12 @@ max_floor: 5
 ranges:
 - floors:
   - 1
-  - 5
+  - 3
   pattern: flat_maze
   terrain:
-    width: 60
-    height: 60
-    section_count: 8
+    width: 40
+    height: 40
+    section_count: 4
     section_sizes:
     - - 6
       - 6
@@ -36,6 +36,47 @@ ranges:
     - assets/texture/dungeon/common/stone_wall1.sprite.png
     pillar:
     - assets/texture/dungeon/common/stone_wall1.sprite.png
+  texture_playback:
+    floor: random
+    corridor: random
+    wall_upper: random
+    wall_lower: random
+    stairs: random
+    pillar: first
+- floors:
+  - 4
+  - 5
+  pattern: flat_maze
+  terrain:
+    width: 60
+    height: 60
+    section_count: 8
+    section_sizes:
+    - - 6
+      - 6
+    - - 8
+      - 8
+    adjacent_probability: 0.3
+    corridor_width: 3
+    wall_thickness: 2
+    elevation_candidates:
+    - 1
+    corridor_elevation: 1
+  textures:
+    floor:
+    - assets/texture/dungeon/common/stone_floor1.sprite.png
+    corridor:
+    - assets/texture/dungeon/common/stone_floor1.sprite.png
+    wall_upper:
+    - assets/texture/dungeon/common/deeprock_block.sprite.png
+    wall_lower:
+    - assets/texture/dungeon/common/deeprock_block.sprite.png
+    stairs:
+    - assets/texture/dungeon/common/deeprock_block.sprite.png
+    wall_base:
+    - assets/texture/dungeon/common/deeprock_block.sprite.png
+    pillar:
+    - assets/texture/dungeon/common/deeprock_block.sprite.png
   texture_playback:
     floor: random
     corridor: random

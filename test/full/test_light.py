@@ -121,14 +121,26 @@ def test_minimap_draws_seen_cells_player_enemy_and_item_only():
     screen = pygame.Surface((800, 600))
     view.draw(screen, memory, dungeon)
     colors = view.config['colors']
-    cell, (cols, rows) = view.config['cell_pixels'], view.config['size_cells']
-    rect = view._surface.get_rect(topright=(800 - view.config['margin'][0], view.config['margin'][1]))
-    at = lambda x, y: screen.get_at((rect.x + (x - 15 + cols // 2) * cell + cell // 2,
-                                     rect.y + (y - 15 + rows // 2) * cell + cell // 2))[:3]
-    assert at(15, 15) == tuple(colors['player'])
-    assert at(17, 15) == tuple(colors['enemy']) and at(15, 13) == tuple(colors['item'])
+    cell = min(view.config['cell_pixels'], view.size[0] / dungeon.width, view.size[1] / dungeon.height)
+    left, top = ((view.size[0] - dungeon.width * cell) / 2, (view.size[1] - dungeon.height * cell) / 2)
+    at = lambda x, y: view._surface.get_at((round(left + (x + .5) * cell), round(top + (y + .5) * cell)))
+    assert at(15, 15)[:3] == tuple(colors['player'])
+    assert at(17, 15)[:3] == tuple(colors['enemy']) and at(15, 13)[:3] == tuple(colors['item'])
     assert at(16, 16) == tuple(colors['floor'])
-    assert at(15, 29) not in map(tuple, colors.values())  # 未発見は描かない（背景のまま）
+    assert at(15, 29).a == 0  # 未発見は透明
+
+
+def test_minimap_fits_distant_discovered_cells_on_large_floors():
+    dungeon = room(100, (2, 2))
+    memory = ExploredMemory()
+    memory.seen = {(2, 2), (95, 95)}
+    memory.items = {(95, 95)}
+    view = MiniMapView(load_settings('minimap.yml'))
+    view.draw(pygame.Surface((800, 600)), memory, dungeon)
+    scale = min(view.config['cell_pixels'], view.size[0] / dungeon.width, view.size[1] / dungeon.height)
+    left, top = ((view.size[0] - dungeon.width * scale) / 2, (view.size[1] - dungeon.height * scale) / 2)
+    point = (round(left + 95.5 * scale), round(top + 95.5 * scale))
+    assert view._surface.get_at(point)[:3] == tuple(view.config['colors']['item'])
 
 
 def test_remira_reveals_the_floor_once_and_lasts_on_that_floor():

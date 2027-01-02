@@ -55,6 +55,7 @@ class Npc:
 class Item:
     name: str = "Item"
     placement_id: str | None = None
+    weapon: dict | None = None
 
 
 @dataclass(frozen=True)

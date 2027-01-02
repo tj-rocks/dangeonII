@@ -1,0 +1,8 @@
+# 戦闘試遊用。設定やセーブはこの画面から書き換えない。
+panel: {width: 1080, height: 680, background: [22, 31, 43], border: [90, 135, 155]}
+text: [232, 240, 245]
+selected: [105, 230, 180]
+muted: [170, 190, 200]
+font_size: 23
+title_size: 30
+rows: [rank, archetype, weapon_type, generate, weapon, shield, armor, training]

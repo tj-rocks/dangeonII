@@ -57,6 +57,10 @@ class Exploration:
             self._respawn_at: float | None = None
         self.battle = self._start_battle(encounter, player_growth, player_state) if encounter is not None else None
         state = self.battle.player.state if self.battle is not None else player_state or PlayerState.create(player_growth)
+        self.player_state = state
+        self._regen_interval_ms = positive(load_settings('regeneration.yml')['milliseconds_per_hp'],
+                                           'regeneration.milliseconds_per_hp')
+        self._regen_progress = 0.0
         self.magic = MagicSystem(dungeon, state)
         self.memory = ExploredMemory()  # この階で発見した地形・敵・アイテム（ミニマップ用）
         if self.battle is not None:
@@ -87,6 +91,7 @@ class Exploration:
                                   'enemy_id': enemy.enemy_id if enemy.enemy_id is not None else self._enemy_id}, (-1, 0))
 
     def step(self, delta_ms: int) -> None:
+        hp_before = self.player_state.hp
         if self.battle is not None:
             self.battle.sync_weapon()
             finished = self.battle.finished
@@ -100,6 +105,24 @@ class Exploration:
                     self._try_respawn(self.battle)
         else:
             self.magic.advance(delta_ms)
+        self._regenerate(delta_ms, hp_before)
+
+    def _regenerate(self, delta_ms: float, hp_before: int) -> None:
+        """生存中の自然回復を経過時間に応じて蓄積し、HP全快時には繰り越さない。"""
+        state = self.player_state
+        regen = max(0, state.equipment_bonuses.get('regen', 0))
+        if state.hp <= 0 or state.hp >= state.max_hp:
+            self._regen_progress = 0.0
+            return
+        if hp_before >= state.max_hp:
+            return  # 同フレームで負傷した場合、過去の時間を回復に使わない
+        self._regen_progress += delta_ms * regen / self._regen_interval_ms
+        amount = int(self._regen_progress)
+        if amount:
+            state.heal(amount)
+            self._regen_progress -= amount
+            if state.hp >= state.max_hp:
+                self._regen_progress = 0.0
 
     def _despawn_distant_enemies(self, battle: BattleSession) -> None:
         px, py = self.dungeon.player_position

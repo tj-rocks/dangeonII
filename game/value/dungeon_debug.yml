@@ -1,0 +1,12 @@
+window: [1280, 800]
+fps: 30
+font_size: 18
+preview_zoom: 1.1
+pan_step_tiles: 2
+background: '#182333'
+panel: '#253548'
+text: '#eef4f8'
+muted: '#aebdca'
+error: '#ff9999'
+enemy: '#ff6262'
+item: '#ffdb55'

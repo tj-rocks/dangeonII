@@ -22,13 +22,16 @@ class Menu:
         self.items = load_settings('items.yml')
         self.categories = config['item_categories']
         self.event_text = config['event_list']
+        self.weapon_text = config['weapon_detail']
+        self.equipment_text = config['equipment_menu']
+        self.discarded = None  # 直前に捨てた武器（保存に失敗したとき戻す）
         for item_id, item in self.items.items():
             if item.get('item_category') not in self.categories.values():
                 raise ValueError(f'items.yml の {item_id} の item_category が不正です: {item.get("item_category")!r}')
         weapons = load_settings('weapons.yml')
         self.equipment = {'weapon': {key: value for key, value in weapons.items() if value['weapon_type'] != 'staff'},
                           'staff': {key: value for key, value in weapons.items() if value['weapon_type'] == 'staff'},
-                          'shield': load_settings('shields.yml')}
+                          'shield': load_settings('shields.yml'), 'armor': load_settings('armors.yml')}
         self.item_events = ItemEvent(player, self.items)
         self.item_images = {}
         self.font = pygame.font.Font(self.display['font_path'], self.display['font_size'])
@@ -39,6 +42,8 @@ class Menu:
         self.confirm_index = 0
         self.back_selected = False
         self.message = ''
+        self.equipment_slot_index = 0
+        self.equipment_action_index = 0
 
     def open(self):
         self.active = True
@@ -78,6 +83,14 @@ class Menu:
         self.back_selected = False
         if self.mode == 'confirm':
             self.mode = 'items'
+        elif self.mode == 'discard':
+            self.mode = 'equipment_action'
+        elif self.mode == 'equipment_action':
+            self.mode = 'equipment_list'
+        elif self.mode == 'equipment_list':
+            self.mode = 'equipment'
+        elif self.mode == 'equipment':
+            self.mode = 'categories'
         elif self.mode in ('items', 'equipment', 'events'):
             self.mode = 'categories'
         else:
@@ -86,12 +99,181 @@ class Menu:
         return 'select'
 
     def _equipment_choices(self):
-        return [(slot, item_id) for slot in ('weapon', 'shield', 'staff')
-                for item_id in (None, *self.equipment[slot])]
+        return [(slot, item_id) for slot in ('weapon', 'shield', 'armor', 'staff')
+                for item_id in (None, *self._slot_items(slot))]
+
+    def _equipment_slot(self):
+        return self.equipment_text['slots'][self.equipment_slot_index]['id']
+
+    def _slot_items(self, slot):
+        owned = self.player.owned_equipment[slot]
+        if slot == 'weapon':
+            return list(dict.fromkeys([*owned, *self.player.weapon_instances]))
+        return list(owned)
+
+    def _selected_equipment(self):
+        slot = self._equipment_slot()
+        items = self._slot_items(slot)
+        if not items:
+            return slot, None
+        self.item_index = min(self.item_index, len(items) - 1)
+        return slot, items[self.item_index]
+
+    def _equipment_definition(self, slot, item_id):
+        if slot == 'weapon' and item_id in self.player.weapon_instances:
+            return self.player.weapon_instances[item_id]
+        return self.equipment[slot][item_id]
+
+    def _discard(self):
+        slot, item_id = self._selected_equipment()
+        definition = self._equipment_definition(slot, item_id)
+        removed = self.player.discard_equipment(slot, item_id)
+        self.discarded = (slot, item_id, removed)
+        self.item_index = min(self.item_index, max(0, len(self._slot_items(slot)) - 1))
+        self.message = f'{definition["name"]}を{self.weapon_text["discarded"]}'
+
+    def restore_discarded(self):
+        """捨てた結果を保存できなかったとき、武器を所持品へ戻す。"""
+        _, _, removed = self.discarded
+        self.player.restore_discarded_equipment(removed)
+        self.discarded = None
 
     def _enter_equipment(self):
         self.mode = 'equipment'
-        self.item_index = 0
+        self.equipment_slot_index = self.item_index = 0
+
+    def _draw_equipment(self, screen, text, right, top, row, rect, padding):
+        c = self.equipment_text
+        slots = c['slots']
+        if self.mode in ('equipment', 'equipment_list') and not self.message:
+            text(c['hint'], right, rect.bottom - row)
+        if self.mode == 'categories':
+            for index, entry in enumerate(slots):
+                text('　' + entry['name'], right, top + row * (index + 1))
+            return
+        slot = self._equipment_slot()
+        name = slots[self.equipment_slot_index]['name']
+        text(name, right, top + row)
+        if self.mode == 'equipment':
+            for index, entry in enumerate(slots):
+                selected = index == self.equipment_slot_index
+                text(('▶ ' if selected else '　 ') + entry['name'], right, top + row * (index + 2), selected)
+            return
+        items = self._slot_items(slot)
+        if not items:
+            text(c['empty'], right, top + row * 2)
+            return
+        _, item_id = self._selected_equipment()
+        detail_x = right + c['list_width']
+        visible = max(1, (rect.height - padding * 2 - row * 4) // row)
+        start = max(0, self.item_index - visible + 1)
+        for index in range(start, min(len(items), start + visible)):
+            current = items[index]
+            definition = self._equipment_definition(slot, current)
+            label = definition['name']
+            if 'rank' in definition:
+                label = f'[{definition["rank"]}] {label}'
+            if getattr(self.player, slot + '_id') == current:
+                label += f'（{c["equipped"]}）'
+            selected = index == self.item_index
+            text(('▶ ' if selected else '　 ') + label, right, top + row * (index - start + 2), selected)
+        definition = self._equipment_definition(slot, item_id)
+        image_path = definition.get('image')
+        image_size = min(c['image_size'], max(1, rect.right - padding - detail_x))
+        if image_path:
+            skill = definition.get('skill')
+            image_key = (image_path, image_size, tuple(skill['color']) if skill else None,
+                         tuple(definition['grip']) if skill and 'grip' in definition else None)
+            if image_key not in self.item_images:
+                image = pygame.image.load(str(Path(__file__).resolve().parents[2] / image_path)).copy()
+                if skill and 'grip' in definition:
+                    start_x = min(image.get_width(), definition['grip'][0] + 1)
+                    image.subsurface((start_x, 0, image.get_width() - start_x, image.get_height())).fill(
+                        (*skill['color'], 255), special_flags=pygame.BLEND_RGB_MULT)
+                bounds = image.get_rect().fit(pygame.Rect(0, 0, image_size, image_size))
+                transform = pygame.transform.smoothscale if bounds.width < image.get_width() else pygame.transform.scale
+                self.item_images[image_key] = transform(image, bounds.size)
+            screen.blit(self.item_images[image_key], (detail_x, top + row * 2))
+        else:
+            text(c['no_image'], detail_x, top + row * 2)
+        detail_y = top + row * 2 + image_size + padding
+        if 'rank' in definition:
+            text(f'{self.weapon_text["rank"]} {definition["rank"]}　{self.weapon_text["base_attack"]} {definition["base_attack"]}', detail_x, detail_y)
+            detail_y += row
+        if 'attack_power' in definition and 'base_attack' not in definition:
+            text(f'攻撃 {definition["attack_power"]:+}', detail_x, detail_y)
+            detail_y += row
+        if 'defense_percent' in definition:
+            text(f'防御 {definition["defense_percent"]:+}%', detail_x, detail_y)
+            detail_y += row
+        values = [f'{self.weapon_text["stats"][key]}{value:+}' for key, value in definition.get('bonuses', {}).items() if value]
+        for start in range(0, len(values), self.weapon_text['stats_per_line']):
+            text('　'.join(values[start:start + self.weapon_text['stats_per_line']]), detail_x, detail_y)
+            detail_y += row
+        skill = definition.get('skill')
+        text(f'{self.weapon_text["skill"]}：' + (self.weapon_text['no_skill'] if not skill else f'{skill["name"]} +{skill["count"]}'), detail_x, detail_y)
+        if self.mode in ('equipment_action', 'discard'):
+            equipped = getattr(self.player, slot + '_id') == item_id
+            actions = [c['unequip'] if equipped else c['equip'], c['discard']]
+            for index, label in enumerate(actions):
+                selected = self.mode == 'equipment_action' and index == self.equipment_action_index
+                text(('▶ ' if selected else '　 ') + label, detail_x, detail_y + row * (index + 1), selected)
+        if self.mode == 'discard':
+            text(self.weapon_text['discard_confirm'], detail_x, rect.bottom - row * 2)
+            for index, label in enumerate(('はい', 'いいえ')):
+                selected = index == self.confirm_index
+                text(('▶ ' if selected else '　 ') + label, detail_x + index * 130, rect.bottom - row, selected)
+        elif self.message:
+            text(self.message, detail_x, rect.bottom - row)
+
+    def _equipment_event(self, key):
+        move = self.controls.movement.settings
+        if key in (move.move_up, move.move_down):
+            direction = -1 if key == move.move_up else 1
+            if self.mode == 'equipment':
+                self.equipment_slot_index = (self.equipment_slot_index + direction) % len(self.equipment_text['slots'])
+            elif self.mode == 'equipment_list':
+                items = self._slot_items(self._equipment_slot())
+                if items:
+                    self.item_index = (self.item_index + direction) % len(items)
+            elif self.mode == 'equipment_action':
+                self.equipment_action_index = (self.equipment_action_index + direction) % 2
+            elif self.mode == 'discard':
+                self.confirm_index = (self.confirm_index + direction) % 2
+            self.message = ''
+            return 'select'
+        if key in (move.move_left, move.move_right):
+            if self.mode == 'discard':
+                self.confirm_index = 0 if key == move.move_left else 1
+                return 'select'
+            if key == move.move_left:
+                return self._back()
+            if self.mode in ('equipment', 'equipment_list'):
+                key = self.controls.reaction_key
+        if key != self.controls.reaction_key:
+            return None
+        if self.mode == 'equipment':
+            self.mode, self.item_index = 'equipment_list', 0
+        elif self.mode == 'equipment_list':
+            if self._selected_equipment()[1] is not None:
+                self.mode, self.equipment_action_index = 'equipment_action', 0
+        elif self.mode == 'equipment_action':
+            slot, item_id = self._selected_equipment()
+            equipped = getattr(self.player, slot + '_id') == item_id
+            if self.equipment_action_index == 0:
+                self.player.equip(slot, None if equipped else item_id)
+                self.mode = 'equipment_list'
+                return 'equipment_changed'
+            if equipped:
+                self.message = self.equipment_text['equipped_discard']
+            else:
+                self.mode, self.confirm_index = 'discard', 1
+        elif self.mode == 'discard':
+            self.mode = 'equipment_list'
+            if self.confirm_index == 0:
+                self._discard()
+                return 'weapon_discarded'
+        return 'select'
 
     def _back_rect(self, screen):
         c = self.display
@@ -108,6 +290,8 @@ class Menu:
             return None
         key = event.key
         move = self.controls.movement.settings
+        if self.mode in ('equipment', 'equipment_list', 'equipment_action', 'discard'):
+            return self._equipment_event(key)
         if key in (move.move_up, move.move_down):
             direction = -1 if key == move.move_up else 1
             if self.mode == 'categories':
@@ -131,7 +315,7 @@ class Menu:
         if key == move.move_left:
             if self.back_selected:
                 self.back_selected = False
-            elif self.mode == 'confirm':
+            elif self.mode in ('confirm', 'discard'):
                 self.confirm_index = 0
             elif self.mode in ('items', 'equipment', 'events'):
                 self.mode = 'categories'
@@ -139,7 +323,7 @@ class Menu:
         if key == move.move_right:
             if self.back_selected:
                 self.back_selected = False
-            elif self.mode == 'confirm':
+            elif self.mode in ('confirm', 'discard'):
                 self.confirm_index = 1
             elif self.mode == 'categories' and self.entries[self.category_index]['content'] == 'item_list':
                 self._enter_items()
@@ -161,6 +345,11 @@ class Menu:
                 self._enter_events()
         elif self.mode == 'events':
             pass  # 閲覧のみ。使用・消費はしない
+        elif self.mode == 'discard':
+            self.mode = 'equipment'
+            if self.confirm_index == 0:
+                self._discard()
+                return 'weapon_discarded'
         elif self.mode == 'equipment':
             slot, item_id = self._equipment_choices()[self.item_index]
             if getattr(self.player, slot + '_id') == item_id:
@@ -311,22 +500,6 @@ class Menu:
         elif section['content'] == 'quest_status':
             self._draw_quest_status(text, right, top, row)
         elif section['content'] == 'equipment':
-            choices = self._equipment_choices()
-            rows = []
-            for index, (slot, item_id) in enumerate(choices):
-                if index == 0 or choices[index - 1][0] != slot:
-                    rows.append((None, {'weapon': '武器', 'shield': '盾', 'staff': '杖'}[slot]))
-                name = 'なし' if item_id is None else self.equipment[slot][item_id]['name']
-                equipped = getattr(self.player, slot + '_id') == item_id
-                rows.append((index, name + ('（装備中）' if equipped else '')))
-            visible_count = max(1, (rect.height - padding - row * 3) // row)
-            selected_row = next((i for i, (index, _) in enumerate(rows) if index == self.item_index), 0)
-            start = max(0, selected_row - visible_count + 1) if self.mode == 'equipment' else 0
-            for row_index, (index, label) in enumerate(rows[start:start + visible_count]):
-                selected = index is not None and self.mode == 'equipment' and not self.back_selected and index == self.item_index
-                prefix = '' if index is None else ('  ▶ ' if selected else '     ')
-                text(prefix + label, right, top + row * (row_index + 1), selected)
-            if self.message:
-                text(self.message, right, rect.bottom - row)
+            self._draw_equipment(screen, text, right, top, row, rect, padding)
         else:
             raise ValueError(f'未知のメニュー内容: {section["content"]}')

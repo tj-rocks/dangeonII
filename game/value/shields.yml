@@ -7,11 +7,11 @@ training_shield:
     N: [14, 88]
     NE: [20, 88]
     E: [49, 78]
-    SE: [49, 78]
+    SE: [55, 75]
     S: [49, 78]
-    SW: [47, 79]
+    SW: [48, 81]
     W: [14, 78]
-    NW: [14, 88]
+    NW: [15, 78]
   # 正面の盾画像をクォータービュー向けに実行時変換する（起動時に1回だけ）。
   # width_scale: 横幅の縮小率(有限、0より大きく1以下) / shear: 持ち手の行を基準にした斜め傾き(1pxの高さ
   # あたりの横ずれpx、正で下側ほど右、有限かつ -1〜1) / mirror: 傾き込みで左右反転。
@@ -22,9 +22,9 @@ training_shield:
     N: {width_scale: 0.85, shear: 0.12, mirror: true, rotation_degrees: 0}
     NE: {width_scale: 0.7, shear: 0.2, mirror: false, rotation_degrees: 0}
     E: {width_scale: 0.5, shear: 0.25, mirror: false, rotation_degrees: 0}
-    SE: {width_scale: 0.7, shear: -0.2, mirror: false, rotation_degrees: 0}
+    SE: {width_scale: 0.78, shear: 0.03, mirror: false, rotation_degrees: 0}
     S: {width_scale: 0.85, shear: -0.12, mirror: false, rotation_degrees: 0}
-    SW: {width_scale: 0.7, shear: -0.2, mirror: true, rotation_degrees: 5}
+    SW: {width_scale: 0.95, shear: -0.09, mirror: true, rotation_degrees: 5}
     W: {width_scale: 0.5, shear: 0.25, mirror: true, rotation_degrees: 0}
-    NW: {width_scale: 0.7, shear: 0.2, mirror: true, rotation_degrees: -5}
+    NW: {width_scale: 0.79, shear: 0.1, mirror: true, rotation_degrees: -5}
   defense_percent: 10

@@ -10,6 +10,10 @@ def test_combat_try_cycles_and_casts_magic_without_changing_save(monkeypatch):
     monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
     monkeypatch.setattr('game.system.logs.tracing.configure_logging', lambda *_: None)
     class ReadOnlySave:
+        def load_owned_equipment(self):
+            return None
+        def load_generated_weapons(self):
+            return {}
         def load_equipment(self):
             return {'weapon': 'training_sword', 'shield': None, 'staff': None}
         def save_magic(self, *_):

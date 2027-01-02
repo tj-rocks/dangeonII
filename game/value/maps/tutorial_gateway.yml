@@ -202,4 +202,4 @@ level_stairs:
   direction: S
   visible_treads: 4
   kind: up
-  size: 2  # positionを左上とする2×2マス。省略した既存マップは1マス
+  size: 1  # 階層移動階段は1マス

@@ -30,19 +30,19 @@ def test_changing_any_cell_to_wall_removes_the_entire_level_stair():
     assert all(dungeon.level_stairs[y][x] is None for x, y in ((1, 1), (2, 1), (1, 2), (2, 2)))
 
 
-def test_generated_stairs_are_four_safe_tiles_and_fixed_floor_matches():
+def test_generated_and_fixed_stairs_are_one_safe_tile():
     journey = DungeonJourney('tutorial_dungeon', {5: 'tutorial_gateway'}, 'Player', 7)
     for number in (1, 4, 5):
         floor = journey.floor(number)
         up = journey.stair_cells(number, UP)
         down = journey.stair_cells(number, DOWN)
-        assert len(up) == 4 and len(set(up)) == 4
-        assert len(down) == (0 if number == 5 else 4)
+        assert len(up) == 1
+        assert len(down) == (0 if number == 5 else 1)
         assert set(up).isdisjoint(down)
         assert all(floor.dungeon.actors[y][x] is None and floor.dungeon.items[y][x] is None
                    for x, y in (*up, *down))
         assert journey.arrival_position(number, 'descend') not in floor.stairs
-    assert set(journey.stair_cells(5, UP)) == {(8, 12), (9, 12), (8, 13), (9, 13)}
+    assert set(journey.stair_cells(5, UP)) == {(8, 12)}
 
 
 def test_each_down_stair_cell_transfers_to_next_floor():

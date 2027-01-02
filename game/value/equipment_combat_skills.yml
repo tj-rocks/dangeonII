@@ -1,0 +1,4 @@
+# 装備スキルの仮値。確率は0〜1、会心倍率はダメージに掛ける。
+critical_chance: 0.05
+critical_multiplier: 1.5
+full_strength_count: 2

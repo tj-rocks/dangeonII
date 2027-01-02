@@ -13,6 +13,7 @@ battle:
   slower: f5
   faster: f6
   restart: r
+  equipment_debug: f7  # 戦闘試遊の装備確認画面
   scenes:
   - f1
   - f2

@@ -256,7 +256,7 @@ class MagicSystem:
                     damage = max(battle.damage_calculator.minimum_damage, base * effect['damage_percent'] // 100)
                     hits.append((battle.player, enemy, damage, False, False, False))
                 target = battle.position(enemies[0])
-                battle._apply_hits(hits)
+                battle._apply_hits(hits, weapon_skills=False)
         elif kind == 'knockback':
             found = False
             for distance in range(1, effect['range_tiles'] + 1):

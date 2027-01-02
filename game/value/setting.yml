@@ -58,7 +58,7 @@ dungeon:
       enabled: true
       direction: south
       visible_treads: 4
-      size: 2  # 階層移動階段の1辺のマス数（探索階の上り・下りで共通。size×sizeの全マスを踏むと移動）
+      size: 1  # 階層移動階段の1辺のマス数（探索階の上り・下りで共通。size×sizeの全マスを踏むと移動）
     stair_attempts: 64
     layout_attempts: 32
     seed: null

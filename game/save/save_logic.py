@@ -59,6 +59,7 @@ class SaveData:
         if equipment is None:
             return None
         equipment = dict(equipment)
+        equipment.setdefault('armor', None)
         if 'staff' not in equipment:
             weapon = equipment['weapon']
             weapons = load_settings('weapons.yml')
@@ -69,16 +70,34 @@ class SaveData:
 
     def _check_equipment(self, equipment):
         """新旧セーブの装備情報を同じ条件で検証する。"""
-        if equipment is not None and (not isinstance(equipment, dict) or set(equipment) not in ({'weapon', 'shield'}, {'weapon', 'shield', 'staff'})
+        if equipment is not None and (not isinstance(equipment, dict) or not {'weapon', 'shield'} <= set(equipment)
+                or not set(equipment) <= {'weapon', 'shield', 'staff', 'armor'}
                 or any(value is not None and (not isinstance(value, str) or not value) for value in equipment.values())):
             raise ValueError(f'{self.path}: 装備データが不正です')
 
     def save_equipment(self, player):
+        """装備・所持武器と装備変更後のHP・魔法回数をまとめて保存する。"""
         data = self.load()
-        data['player_equipment'] = {'weapon': player.weapon_id, 'shield': player.shield_id, 'staff': player.staff_id}
+        data['player_equipment'] = {'weapon': player.weapon_id, 'shield': player.shield_id,
+                                    'staff': player.staff_id, 'armor': player.armor_id}
+        data['weapon_instances'] = player.weapon_instances
+        data['owned_equipment'] = player.owned_equipment
+        data['magic'] = {'selected': player.selected_magic, 'uses': dict(player.magic_uses)}
+        if isinstance(data.get('player_state'), dict):
+            data['player_state']['hp'] = player.hp
         self._save(data)
 
-    def load_magic(self):
+    def load_owned_equipment(self):
+        return self.load().get('owned_equipment')
+
+    def load_generated_weapons(self):
+        weapons = self.load().get('weapon_instances', {})
+        if not isinstance(weapons, dict) or any(not isinstance(value, dict) or value.get('id') != key
+                                               for key, value in weapons.items()):
+            raise ValueError(f'{self.path}: 武器の所持データが不正です')
+        return weapons
+
+    def load_magic(self, player=None):
         magic = self.load().get('magic')
         if magic is None:
             return None
@@ -86,7 +105,7 @@ class SaveData:
         if (not isinstance(magic, dict) or set(magic) != {'selected', 'uses'}
                 or magic['selected'] not in config['order'] or not isinstance(magic['uses'], dict)
                 or set(magic['uses']) != set(config['order'])
-                or any(type(magic['uses'][key]) is not int or not 0 <= magic['uses'][key] <= config['effects'][key]['max_uses']
+                or any(type(magic['uses'][key]) is not int or not 0 <= magic['uses'][key] <= (player.magic_capacity(key) if player is not None else config['effects'][key]['max_uses'])
                        for key in config['order'])):
             raise ValueError(f'{self.path}: 魔法の選択・使用回数が不正です')
         return magic
@@ -135,12 +154,14 @@ class SaveData:
 
     def save_player_state(self, player, map_id, position):
         data = self.load()
+        data['weapon_instances'] = player.weapon_instances
+        data['owned_equipment'] = player.owned_equipment
         data['player_state'] = {**data.get('player_state', {}), 'hp': player.hp, 'gold': player.gold,
                                 'map': map_id, 'position': list(position),
                                 'inventory': dict(player.inventory),
                                 'active_quest': player.active_quest,
                                 'guild_rank': player.guild_rank, 'guild_points': player.guild_points,
-                                'equipment': {'weapon': player.weapon_id, 'shield': player.shield_id, 'staff': player.staff_id},
+                                'equipment': {'weapon': player.weapon_id, 'shield': player.shield_id, 'staff': player.staff_id, 'armor': player.armor_id},
                                 'collected_items': sorted(player.collected_items)}
         self._save(data)
 

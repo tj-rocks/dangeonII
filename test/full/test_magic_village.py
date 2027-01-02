@@ -23,9 +23,9 @@ def test_village_keeps_weapon_equipped_but_does_not_draw_or_cast(monkeypatch, tm
     monkeypatch.setattr(game_main, 'load_settings', lambda name: settings if name == 'setting.yml' else original_settings(name))
     visible = []
     original_equipment = game_main.DungeonRenderer.set_equipment
-    def record_equipment(renderer, weapon, shield, staff=None):
+    def record_equipment(renderer, weapon, shield, staff=None, weapon_definition=None):
         visible.append((weapon, shield, staff))
-        return original_equipment(renderer, weapon, shield, staff)
+        return original_equipment(renderer, weapon, shield, staff, weapon_definition)
     monkeypatch.setattr(game_main.DungeonRenderer, 'set_equipment', record_equipment)
     equipped = []
     original_magic_init = MagicSystem.__init__

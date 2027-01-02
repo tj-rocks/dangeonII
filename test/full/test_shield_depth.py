@@ -30,6 +30,25 @@ def test_walk_shield_is_behind_body_and_weapon(shield_action, monkeypatch):
     assert target.get_at((45, 45))[:3] == (30, 60, 240)
 
 
+@pytest.mark.parametrize('direction', ['SE', 'SW', 'NE', 'NW'])
+def test_walk_shield_follows_upper_body_offsets(shield_action, monkeypatch, direction):
+    parts = load_settings('renderer.yml')['player_sprite']['parts']
+    offsets = load_settings('player.yml')['walk']['breathing']['offsets_y']
+    source = parts['walk_flip_sources'].get(direction, parts['direction_map'][direction])
+    observed = []
+    monkeypatch.setattr(shield_action, '_draw_shield',
+                        lambda *args, **kwargs: observed.append(kwargs['sink']))
+    target = pygame.Surface((200, 200), pygame.SRCALPHA)
+    body = pygame.Surface(shield_action._size, pygame.SRCALPHA)
+    for index, frame in enumerate(parts['frames']['walk'][source]):
+        shield_action.draw_walk(target, (40, 40), direction, index, body)
+        folder, number = frame.rsplit('/', 1)
+        expected = round(offsets.get(folder, {}).get(number, 0)
+                         * shield_action._size[1] / shield_action._canvas[1])
+        assert observed[-1] == expected
+    assert len(set(observed)) > 1
+
+
 def test_attack_shield_is_behind_body_and_weapon(shield_action, monkeypatch):
     events = []
     monkeypatch.setattr(shield_action, '_draw_shield', lambda *args, **kwargs: events.append('shield'))

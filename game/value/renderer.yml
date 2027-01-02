@@ -362,6 +362,7 @@ battle:
     retreat_tiles: 0.5
     retreat_peak: 0.35
     waist_sink_pixels: 8
+    tilt_degrees: {N: 15, NE: -15, E: -15, SE: -15, S: -15, SW: 15, W: 15, NW: 15}  # 回避時に後ろへ傾く角度
     guard_waist_sink_pixels: 3
     color: [55, 155, 255]
     height_pixels: 28

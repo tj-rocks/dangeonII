@@ -43,6 +43,7 @@ def test_weapon_type_scales_phases_range_and_distance_damage():
 @pytest.mark.parametrize('distance', [1, 2, 3])
 def test_equipped_spear_applies_distance_damage_to_actual_hit(monkeypatch, distance):
     session = make()
+    session.player.state.owned_equipment['weapon'].append('training_spear')
     session.player.state.equip('weapon', 'training_spear')
     session.sync_weapon()
     enemy = session.enemies[0]
@@ -683,6 +684,7 @@ def test_enemy_with_longer_reach_can_be_evaded_without_moving():
 @pytest.mark.parametrize('obstacle', [None, 'enemy', 'wall', 'step'])
 def test_counter_steps_exactly_one_tile_only_through_an_open_cell(obstacle):
     session = make('duo')
+    session.player.state.owned_equipment['weapon'].append('training_dagger')
     session.player.state.equip('weapon', 'training_dagger')
     session.sync_weapon()
     enemy, blocker = session.enemies

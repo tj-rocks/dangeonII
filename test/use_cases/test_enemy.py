@@ -433,6 +433,7 @@ def test_generated_floor_supports_approach_counter_and_resuming_exploration(gene
     exploration = Exploration(dungeon, 90, encounter=encounter)
     battle = exploration.battle
     assert battle.world is dungeon
+    battle.player.state.owned_equipment['weapon'].append('training_dagger')
     battle.player.state.equip('weapon', 'training_dagger')
     battle.sync_weapon()
     enemy = battle.enemies[0]

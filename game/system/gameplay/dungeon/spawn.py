@@ -108,7 +108,7 @@ def spawn_floor(dungeon: Dungeon, start: GridPoint, random: Random, player_name:
             candidates = [cell for cell in candidates if cell not in reserved_cells]
     dungeon.place(Player(player_name), *start)
     for name in item_names:
-        dungeon.place(Item(name), *candidates.pop())
+        dungeon.place(name if isinstance(name, Item) else Item(name), *candidates.pop())
     if enemy_distance is not None:
         candidates = reserved_enemies
         enemy_names = enemy_names[:len(candidates)]

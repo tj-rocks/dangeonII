@@ -24,6 +24,34 @@ event_list:
   none: イベントアイテムはありません
   count: 所持数
 
+# 生成武器を装備一覧で選んだときに出す性能表示
+weapon_detail:
+  rank: ランク
+  base_attack: 基準攻撃
+  skill: スキル
+  no_skill: なし
+  discard_confirm: 捨てると元に戻せません。捨てますか？
+  discarded: 捨てました
+  stats_per_line: 4
+  stats: {attack: 攻撃, defense: 防御, speed: 素早さ, detection: 感知, regen: リジェネ, hp: HP, mp: MP}
+
+equipment_menu:
+  slots:
+    - {id: armor, name: 鎧}
+    - {id: shield, name: 盾}
+    - {id: weapon, name: 武器}
+    - {id: staff, name: 魔法}
+  empty: 所持している装備はありません
+  equipped: 装備中
+  equip: 装備する
+  unequip: 外す
+  discard: 捨てる
+  equipped_discard: 先に装備を外してください
+  no_image: 画像なし
+  hint: 上下で選択　決定で進む　左でもどる
+  image_size: 144
+  list_width: 240
+
 quest_status:
   none: 受注中の依頼はありません
   name: 依頼名

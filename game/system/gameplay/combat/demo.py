@@ -5,11 +5,12 @@ from game.system.configuration import load_settings
 
 
 def run_combat_demo(log_detail: int | None = None) -> None:
-    """敵1体とHPを減らさず戦う試遊。保存データは変更しない。"""
+    """敵1体と戦い、生成装備を試す。保存データは変更しない。"""
     import pygame
     from game.system.gameplay.combat.battle import BattleSession
     from game.system.gameplay.player_state import PlayerState
     from game.system.gameplay.magic import MagicSystem
+    from game.system.gameplay.combat.equipment_debug import BattleEquipmentDebug
     from game.save import SaveData
     from game.system.operate import BattleReactionOperate
     from game.system.renderer import BattleRenderer, MagicUI
@@ -30,21 +31,33 @@ def run_combat_demo(log_detail: int | None = None) -> None:
         window = settings['window']
         screen = pygame.display.set_mode((window['width'], window['height']))
         pygame.display.set_caption('Battle playtest')
-        renderer = BattleRenderer(screen)
         magic_ui = MagicUI(load_settings('renderer.yml'))
         music = Music()
-        def new_session():
-            state = PlayerState.create()
-            equipment = SaveData().load_equipment()
-            if equipment is not None:
-                for slot in ('weapon', 'shield', 'staff'):
-                    state.equip(slot, equipment[slot])
-            session = BattleSession(playback['scene'], player_state=state, training=True)
+        def new_session(state=None, *, training=True):
+            if state is None:
+                state = PlayerState.create()
+                savedata = SaveData()
+                for weapon in savedata.load_generated_weapons().values():
+                    state.add_generated_weapon(weapon)
+                equipment = savedata.load_equipment()
+                owned = savedata.load_owned_equipment()
+                if owned is None:
+                    state.initialize_legacy_equipment(equipment)
+                else:
+                    state.set_owned_equipment(owned)
+                if equipment is not None:
+                    for slot, item_id in equipment.items():
+                        state.equip(slot, item_id)
+            else:
+                state.hp = state.max_hp
+            session = BattleSession(playback['scene'], player_state=state, training=training)
             magic = MagicSystem(session.world, state)
             session.magic = magic
             return session, magic
 
         battle, magic = new_session()
+        renderer = BattleRenderer(screen, battle.player.state)
+        equipment_debug = BattleEquipmentDebug(battle.player.state, renderer, battle, magic)
         if len(battle.enemies) != 1:
             raise ValueError('battle_playtest.sceneは敵1体のシーンを指定してください')
         controls = BattleReactionOperate(combat=True)
@@ -56,7 +69,8 @@ def run_combat_demo(log_detail: int | None = None) -> None:
         while running:
             begin_trace_frame()
             elapsed = clock.tick(window['fps']) * speeds[speed_index]
-            magic.advance(elapsed, battle)
+            if not equipment_debug.opened:
+                magic.advance(elapsed, battle)
             now_ms = pygame.time.get_ticks()
             controls.update_input_lock(now_ms, action_pending=battle.space_action_pending,
                                        step_pending=battle.fixed_step_pending)
@@ -65,6 +79,19 @@ def run_combat_demo(log_detail: int | None = None) -> None:
             if (turn := controls.take_turn()) is not None:
                 battle.face_player(turn)
             for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+                    break
+                if (event.type == pygame.KEYDOWN and not getattr(event, 'repeat', False)
+                        and event.key == equipment_debug.toggle_key):
+                    equipment_debug.opened = not equipment_debug.opened
+                    battle.cancel_attack_input()
+                    battle.release_guard(cancel_dodge=True)
+                    controls = BattleReactionOperate(combat=True)
+                    continue
+                if equipment_debug.opened:
+                    equipment_debug.handle_event(event)
+                    continue
                 command = controls.track(event, now_ms=now_ms)
                 if (turn := controls.take_turn()) is not None:
                     battle.face_player(turn)
@@ -95,15 +122,21 @@ def run_combat_demo(log_detail: int | None = None) -> None:
                 elif command == 'faster':
                     speed_index = min(len(speeds) - 1, speed_index + 1)
                 elif command == 'restart':
-                    battle, magic = new_session()
+                    battle, magic = new_session(battle.player.state, training=battle.training)
+                    equipment_debug.battle, equipment_debug.magic = battle, magic
             if not running:
                 break
             direction = controls.held_direction
-            if direction is not None:
+            if direction is not None and not equipment_debug.opened:
                 battle.move(battle.player, direction)
             music.battle_sounds(battle)
             renderer.draw(battle, controls, speed=speeds[speed_index])
             magic_ui.draw_battle(screen, renderer, magic)
+            hint = f'{pygame.key.name(equipment_debug.toggle_key)}: 装備デバッグ'
+            label = renderer.small_font.render(hint, True, renderer.config['text'])
+            screen.blit(label, label.get_rect(topright=(screen.get_width() - 12, 12)))
+            if equipment_debug.opened:
+                equipment_debug.draw(screen)
             pygame.display.flip()
     finally:
         pygame.quit()

@@ -102,6 +102,7 @@
 - pytestの設定ファイルは`test/pytest.ini`に置く。プロジェクトルートから実行する場合は`-c test/pytest.ini`を指定する。
 - 通常・回帰用の実行コマンドは`python -m pytest -c test/pytest.ini test/regression -v`。
 - 全数用の実行コマンドは`python -m pytest -c test/pytest.ini test -v`。
+- 開発中の確認は`python -m tool.run_tests <変更したファイル...>`で、変更箇所に関係するテストだけを実行する（引数省略はgitの差分、`--smoke`は回帰とユースケースのみ、`--full`は全数）。全数はコミット・mainへの反映前や共通部分の変更時に限る。対応表は`test/scope.yml`で管理し、新しいソースの分類やテストファイルを増やしたら更新する。
 - 新しいテストを追加するときは、回帰用か全数時のみかを判断して配置する。回帰用を無条件に増やさない。
 
 - 長押し移動はキー押下状態で継続し、OSのキーリピート待ちを挟まない。移動中もキー解放とフォーカス喪失を処理する。

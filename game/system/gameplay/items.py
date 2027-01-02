@@ -17,7 +17,7 @@ class ItemEvent:
 
     def acquire(self, item_id):
         item = self.definitions[item_id]
-        if sum(self.player.inventory.values()) >= self.capacity:
+        if sum(self.player.inventory.values()) + len(self.player.weapon_instances) >= self.capacity:
             return False, 'インベントリがいっぱいです'
         self.player.inventory[item_id] = self.player.inventory.get(item_id, 0) + 1
         return True, f'{item["name"]}を取得しました'

@@ -1,0 +1,52 @@
+# tool/run_tests.py が「変更したファイル → 実行するテスト」を決める表。パターンはfnmatch形式（*は/も含む）。
+# どのsourcesにも当たらないファイルを変更したときは、安全側で全数を実行する。
+always: [test/regression, test/use_cases]  # autoで必ず実行する基本確認
+ignore: ['*.md', 'docs/*', 'game/save/savedata.yml', '*.log', '*__pycache__*', 'tmp_sprites/*', '*.aseprite']
+full: [game/system/configuration.py, 'game/system/logs/*', test/conftest.py, test/pytest.ini, test/scope.yml,
+       'test/requirements*', 'requirements*']
+# testsはtest/full内のファイル名（test_と.pyを除く）。どの分類にも無いテストは常に実行する。
+categories:
+  combat:
+    sources: ['game/system/gameplay/combat/*', 'game/system/gameplay/enemy/*', game/system/operate.py,
+              game/value/enemies.yml, 'game/value/enemy*', 'game/value/*combat*', game/value/weapon_types.yml,
+              game/value/weapon_actions.yml, game/value/player.yml, game/value/operate.yml,
+              game/system/gameplay/player_state.py, game/system/renderer.py, game/value/renderer.yml]
+    tests: [battle, charge_split, 'combat_*', feint_recovery, tap_attack_pose, attack_weapon_render,
+            operate_settings, enemy_detection_and_spawn]
+  equipment:
+    sources: [game/system/gameplay/weapon_generation.py, game/system/gameplay/player_state.py,
+              game/system/gameplay/items.py, game/system/ui/menu.py, 'game/value/weapon*', game/value/shields.yml,
+              'game/value/armor*', 'game/value/equipment*', 'game/value/regeneration*', 'game/save/*.py',
+              game/main.py, game/system/renderer.py, 'game/assets/equipment/*', 'tool/*tuner.py', 'tool/weapon*']
+    tests: ['equipment*', 'staff_*', 'weapon_*', shield_depth, sword_tuner, savedata]
+  magic:
+    sources: [game/system/gameplay/magic.py, game/value/magic.yml, game/system/gameplay/player_state.py,
+              game/system/gameplay/items.py, 'game/save/*.py', game/main.py]
+    tests: ['magic*', tip_glow, savedata]
+  guild:
+    sources: [game/system/gameplay/guild.py, game/system/gameplay/items.py, game/system/ui/menu.py,
+              game/value/guild.yml, game/value/items.yml, game/value/menu.yml, 'game/save/*.py', game/main.py]
+    tests: ['guild*', quest_proof_drops, menu_quest_status, event_item_menu, rank_candidates]
+  dungeon:
+    sources: ['game/system/gameplay/dungeon/*', game/system/gameplay/exploration.py,
+              game/system/gameplay/light.py, game/main.py, 'game/value/dungeon*', 'game/value/maps/*',
+              game/value/setting.yml, game/value/light.yml, game/value/minimap.yml, 'tool/dungeon*']
+    tests: ['dungeon*', generation, elevation, large_level_stairs, nested_dungeon_travel, portal_travel,
+            stair_visibility, enemy_detection_and_spawn, rank_candidates, light, map_bgm]
+  render:
+    sources: [game/system/renderer.py, game/value/renderer.yml, game/system/texture_sprite.py,
+              'game/assets/texture/*']
+    tests: [wall_layers, floor_texture_seams, riser_texture_tiling, void_side_textures, texture_frame_choice,
+            contact_shadow, move_animation, player_sprites, player_zoom, light, stair_visibility, map_shadow]
+  building:
+    sources: ['tool/building*', 'game/value/building*', 'game/assets/texture/village/*']
+    tests: ['building_*', native_building_placement, rectangular_building, odd_roof_texture,
+            exterior_texture_projection, recessed_overlay_images, texture_export_folders]
+  village:
+    sources: ['tool/village*', 'game/value/village*', 'game/value/maps/*', game/value/npcs.yml,
+              'game/system/gameplay/npc*', 'game/system/gameplay/dungeon/fixed_map.py']
+    tests: ['village_*', map_objects, map_shadow, 'overlay_*', unified_overlay, texture_partition, 'shop_*',
+            npc_conversation]
+  tools:
+    sources: ['tool/*', 'game/value/tool_launcher.yml', 'game/value/character*', main.py]
+    tests: [tool_launcher, character_maker, configuration, tracing]

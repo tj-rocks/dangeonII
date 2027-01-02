@@ -1,0 +1,54 @@
+# 武器生成の仮値。補正の予算は正の配分からデメリットを差し引いた値。
+ranks:
+  F: {base_attack: 2, budget: 3}
+  E: {base_attack: 4, budget: 4}
+  D: {base_attack: 6, budget: 5}
+  C: {base_attack: 8, budget: 6}
+  B: {base_attack: 10, budget: 7}
+  A: {base_attack: 12, budget: 8}
+  S: {base_attack: 14, budget: 9}
+  SS: {base_attack: 16, budget: 10}
+skill_min_rank: B
+floor_spawn_chance: 1.0  # 生成階層に武器を1本置く確率（仮）
+# 1ポイントあたりの実際の補正。感知は負の値で発見されにくくなる。
+stat_units: {attack: 1, defense: 1, speed: 1, detection: -1, regen: 1, hp: 5, mp: 1}
+penalty_probability: 0.6
+max_penalty_points: 2
+weapon_types:
+  sword: {name: 剣, visual: training_sword}
+  dagger: {name: 短剣, visual: training_dagger}
+  spear: {name: 槍, visual: training_spear}
+  mace: {name: メイス, visual: training_mace}
+  axe: {name: 斧, visual: training_axe}
+archetypes:
+  thief:
+    name: 盗賊
+    weights: {attack: 1, defense: 1, speed: 4, detection: 5, regen: 1, hp: 1, mp: 1}
+    penalties: [defense, hp]
+    skills: [backstab]
+  warrior:
+    name: 戦士
+    weights: {attack: 4, defense: 4, speed: 1, detection: 1, regen: 1, hp: 3, mp: 1}
+    penalties: [mp, detection]
+    skills: [stun]
+  pilgrim:
+    name: 巡礼者
+    weights: {attack: 1, defense: 2, speed: 1, detection: 1, regen: 5, hp: 4, mp: 4}
+    penalties: [attack, speed]
+    skills: [lifesteal]
+  technique:
+    name: 技巧
+    weights: {attack: 2, defense: 3, speed: 5, detection: 2, regen: 1, hp: 1, mp: 1}
+    penalties: [hp, attack]
+    skills: [counter]
+  brute:
+    name: 脳筋
+    weights: {attack: 5, defense: 3, speed: 1, detection: 1, regen: 1, hp: 4, mp: 1}
+    penalties: [speed, detection, mp]
+    skills: [knockback]
+skills:
+  backstab: {name: サイド・バックアタック, chance: 0.10, power: 0, duration_ms: 0, distance: 0, color: [132, 98, 204]}
+  stun: {name: スタン, chance: 0.10, power: 0, duration_ms: 500, distance: 0, color: [230, 190, 55]}
+  lifesteal: {name: ライフスティール, chance: 0.20, power: 0.25, duration_ms: 0, distance: 0, color: [205, 80, 100]}
+  counter: {name: 自動カウンター, chance: 0.15, power: 0.6, duration_ms: 0, distance: 0, color: [60, 175, 210]}
+  knockback: {name: ノックバック, chance: 0.10, power: 0, duration_ms: 0, distance: 1, color: [220, 135, 55]}

@@ -1,4 +1,4 @@
-window: [900, 690]
+window: [900, 790]
 fps: 30
 font_size: 24
 title_size: 36
@@ -9,6 +9,7 @@ text: '#edf3f7'
 muted: '#adc1d1'
 tools:
   - {id: dungeon_maker, name: ダンジョンメーカー, description: 階層・地形・素材を設定してプレビュー, module: tool.dungeon_maker, function: run_dungeon_maker}
+  - {id: dungeon_debug, name: ダンジョン確認, description: 階層ごとの素材・敵・アイテムを確認, module: tool.dungeon_debug, function: run_dungeon_debug}
   - {id: village_editor, name: マップエディタ, description: 村や固定マップを編集, module: tool.village_editor, function: run_village_editor}
   - {id: building_builder, name: 建築ツール, description: 建物・屋根・テクスチャを制作, module: tool.building_builder, function: main}
   - {id: character_maker, name: キャラクターメーカー, description: 主人公やNPCの外見を編集, module: tool.character_maker, function: run_character_maker}

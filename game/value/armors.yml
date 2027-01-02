@@ -1,0 +1,6 @@
+# 戦闘装備。見た目の着せ替え素材は equipment.yml で別に管理する。
+training_armor:
+  name: 訓練用の鎧
+  image: assets/characters/man/body/front/pilgrim_armor_01.png
+  bonuses: {attack: 0, defense: 0, speed: 0, detection: 0, regen: 0, hp: 0, mp: 0}
+  skill: null

@@ -1,7 +1,7 @@
 """複数敵が独立した時間で行動する、描画から独立したマス戦闘。"""
 from dataclasses import dataclass, field, replace
 from math import ceil, isfinite
-from random import randrange
+from random import random, randrange
 from typing import Any, TypeAlias
 
 from game.system.configuration import load_settings
@@ -166,6 +166,7 @@ class BattleActor:
     last_evade_at: float | None = None
     last_evade_direction: GridPoint = (0, 0)
     player_detected: bool = False
+    stunned_until: float = 0
 
     @property
     def hp(self):
@@ -290,7 +291,7 @@ class BattleActorFactory:
                 reach = positive(weapon_type['reach'][key], f'weapon_type.reach.{key}')
                 percentages = weapon_type['distance_damage_percent']
                 if (not isinstance(percentages, list) or len(percentages) < reach
-                        or any(type(value) is not int or not 0 <= value <= 100 for value in percentages)):
+                        or any(type(value) is not int or value < 0 for value in percentages)):
                     raise ValueError('武器種の距離別ダメージ補正が不正です')
                 spec = replace(spec, phases_ms=(prepare, charge, strike, recovery), reach=reach)
             if recovery_ms is not None:
@@ -389,7 +390,8 @@ class BattleSession:
             profile = {**scene.player.profile, 'attack_power': state.attack_power,
                        'damage_reduction_percent': min(100, state.damage_reduction_percent)}
             if state.weapon_id is not None:
-                weapon = load_settings('weapons.yml')[state.weapon_id]
+                weapon = (state.weapon_instances[state.weapon_id] if state.weapon_id in state.weapon_instances
+                          else load_settings('weapons.yml')[state.weapon_id])
                 profile['weapon_type'] = load_settings('weapon_types.yml')[weapon['weapon_type']]
             self.player = self._create_actor(0, replace(scene.player, profile=profile))
             self.player.state = state
@@ -404,6 +406,18 @@ class BattleSession:
             self._next_enemy_id = len(self.enemies) + 1
             self.time_ms = 0.0
             self._finished_elapsed_ms = 0.0
+            self._equipment_skill_rules = load_settings('equipment_combat_skills.yml')
+            skill_rules = self._equipment_skill_rules
+            if (not isinstance(skill_rules, dict)
+                    or type(skill_rules.get('full_strength_count')) is not int
+                    or skill_rules['full_strength_count'] <= 0
+                    or type(skill_rules.get('critical_chance')) not in (int, float)
+                    or not isfinite(skill_rules['critical_chance'])
+                    or not 0 <= skill_rules['critical_chance'] <= 1
+                    or type(skill_rules.get('critical_multiplier')) not in (int, float)
+                    or not isfinite(skill_rules['critical_multiplier'])
+                    or skill_rules['critical_multiplier'] < 1):
+                raise ValueError('equipment_combat_skills.ymlの会心率・会心倍率・スキル数が不正です')
             self.defeated_positions = {}
             self._pending_guild_drops = []  # (位置, 証, 敵ID, 受注した依頼)
             self.floor_battles = None  # 同じダンジョンの探索済み階の戦闘を返す関数（探索側が設定）
@@ -762,6 +776,7 @@ class BattleSession:
 
     def can_act(self, actor: BattleActor) -> bool:
         return (not self.finished and actor.hp > 0 and actor.action is None
+                and self.time_ms >= actor.stunned_until
                 and not (actor is self.player and getattr(self, 'magic', None) is not None and self.magic.busy))
 
     @property
@@ -1092,12 +1107,15 @@ class BattleSession:
         for enemy in self.enemies:
             if enemy.hp <= 0:
                 continue
+            if self.time_ms < enemy.stunned_until:
+                continue
             if player_position is not None:
                 x, y = self.position(enemy)
                 px, py = player_position
                 distance = abs(px - x) + abs(py - y)
                 same_height = self.world.floor_height(x, y) == self.world.floor_height(px, py)
-                detection = enemy.profile.get('detection_range_tiles', self.engagement_radius)
+                detection = max(0, enemy.profile.get('detection_range_tiles', self.engagement_radius)
+                                + self.player.state.equipment_bonuses.get('detection', 0))
                 lost = enemy.profile.get('lose_sight_range_tiles', self.engagement_radius)
                 if enemy.player_detected:
                     enemy.player_detected = distance <= lost
@@ -1170,13 +1188,16 @@ class BattleSession:
 
     def sync_weapon(self) -> None:
         """現在の装備を攻撃仕様へ反映し、再訪した階層でも最新に保つ。"""
+        base_walk = load_settings('player.yml')['walk']['duration_ms']
+        self.motion['duration_ms'] = self.status_rules.walk_duration_ms(self.player.state, base_walk)
         weapon_id = self.player.state.weapon_id
         if weapon_id == self._weapon_id:
             return
         profile = dict(self.player.profile)
         profile.pop('weapon_type', None)
         if weapon_id is not None:
-            weapon = load_settings('weapons.yml')[weapon_id]
+            weapon = (self.player.state.weapon_instances[weapon_id] if weapon_id in self.player.state.weapon_instances
+                      else load_settings('weapons.yml')[weapon_id])
             profile['weapon_type'] = load_settings('weapon_types.yml')[weapon['weapon_type']]
         attacks = self._actor_factory.build_attacks(0, profile)
         # 装備変更中の攻撃を旧武器の仕様のまま継続すると、射程や威力が新旧混在する。
@@ -1281,14 +1302,31 @@ class BattleSession:
             self.held_attack_cycle = None
         action.started_ms = self.time_ms - action.strike_end_ms
 
-    def _apply_hits(self, results: list[HitResult]) -> None:
+    def _apply_hits(self, results: list[HitResult], *, weapon_skills: bool = True) -> None:
         for hit in results:
-            self._apply_hit(*hit)
+            self._apply_hit(*hit, weapon_skills=weapon_skills)
         self._register_defeats()
 
     def _apply_hit(self, actor: BattleActor, other: BattleActor, damage: int,
-                   side: bool, recovery: bool, counter: bool) -> None:
+                   side: bool, recovery: bool, counter: bool, *, weapon_skills: bool = True) -> None:
         """1件の命中を反映し、音・イベント・集計・カウンター演出・通知を行う。"""
+        critical = False
+        skills = getattr(actor.state, 'equipment_skills', {}) if actor is self.player and weapon_skills else {}
+        if skills and any(skills.get(key, {}).get('count', 0) > 0
+                          for key in ('backstab', 'stun', 'lifesteal')):
+            chance = self._equipment_skill_rules['critical_chance']
+            backstab = skills.get('backstab', {})
+            count = backstab.get('count', 0)
+            if count:
+                ax, ay = self.position(actor)
+                dx, dy = self.position(other)
+                dot = (ax - dx) * other.direction[0] + (ay - dy) * other.direction[1]
+                if dot < 0 or (dot == 0 and count >= self._equipment_skill_rules['full_strength_count']):
+                    chance += backstab.get('chance', 0)
+            critical = random() < min(1, chance)
+            if critical:
+                damage = max(self.damage_calculator.minimum_damage,
+                             int(damage * self._equipment_skill_rules['critical_multiplier']))
         if actor.action is not None:
             actor.action.hit_ids.add(other.actor_id)
         self._sound_events.append('counter' if counter else 'hit')
@@ -1317,6 +1355,55 @@ class BattleSession:
         label = 'カウンター成功・攻撃中断！ ' if counter else ''
         label += ('側面・' if side else '') + ('残心に反撃' if recovery else '命中')
         self.notify(f'{actor.name} → {other.name}：{label}' + ('' if self.training else f' {damage}ダメージ'))
+        if weapon_skills:
+            self._apply_equipment_skills(actor, other, damage, critical)
+
+    def _apply_equipment_skills(self, actor: BattleActor, other: BattleActor, damage: int, critical: bool) -> None:
+        """確定した命中に装備スキルを適用する。自動反撃は再帰しない。"""
+        rules = self._equipment_skill_rules
+
+        def strength(skill):
+            return min(1, skill.get('count', 0) / rules['full_strength_count'])
+
+        def succeeds(skill):
+            return strength(skill) > 0 and random() < min(1, skill.get('chance', 0) * strength(skill))
+
+        if actor is self.player:
+            skills = getattr(actor.state, 'equipment_skills', {})
+            stun = skills.get('stun', {})
+            # スタンは前作と同じく、重ねた数による半減をかけず合計の発動率で抽選する
+            if critical and other.hp > 0 and stun.get('duration_ms', 0) > 0 and random() < min(1, stun.get('chance', 0)):
+                other.stunned_until = max(other.stunned_until, self.time_ms + stun['duration_ms'])
+                other.action = None
+                other.move_to = None
+                other.ready_at = max(other.ready_at, other.stunned_until)
+                other.think_at = max(other.think_at, other.stunned_until)
+                self.notify(f'{other.name}がスタン！')
+            drain = skills.get('lifesteal', {})
+            if critical and not self.training and actor.hp > 0 and succeeds(drain):
+                actor.state.heal(max(0, int(damage * drain.get('power', 0) * strength(drain))))
+            knockback = skills.get('knockback', {})
+            if other.hp > 0 and knockback.get('distance', 0) > 0 and succeeds(knockback):
+                other.move_to = None
+                for _ in range(knockback['distance']):
+                    x, y = self.position(other)
+                    dx, dy = actor.direction
+                    destination = x + dx, y + dy
+                    if destination in self.reserved_enemy_cells or (getattr(self, 'magic', None) is not None
+                                                                    and self.magic.blocks(*destination)):
+                        break
+                    if not self.world.move_actor(other.entity, dx, dy).moved:
+                        break
+        elif other is self.player and other.hp > 0:
+            skill = getattr(other.state, 'equipment_skills', {}).get('counter', {})
+            if actor.hp > 0 and succeeds(skill):
+                counter_damage = max(0, int(other.attack_power * skill.get('power', 0) * strength(skill)))
+                if not self.training:
+                    actor.state.take_damage(counter_damage)
+                actor.last_hit_at = self.time_ms
+                actor.last_hit_direction = other.direction
+                self._sound_events.append('hit')
+                self.notify(f'{other.name}が自動反撃！ {counter_damage}ダメージ')
 
     def _register_defeats(self) -> None:
         """倒れた敵の位置を記録し、盤面から取り除く。"""
@@ -1397,6 +1484,8 @@ class BattleSession:
         times = []
         if actor.move_to is not None:
             times.extend(when for when in (actor.move_midpoint_at, actor.ready_at) if when > now)
+        if actor.stunned_until > now:
+            times.append(actor.stunned_until)
         action = actor.action
         if action:
             sound_at = action.active_at - self._attack_sound_lead_ms

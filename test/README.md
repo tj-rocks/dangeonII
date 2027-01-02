@@ -22,6 +22,15 @@ Playerの見た目は実ウィンドウで目視します。待機・歩行時�
 
 生成時の接続失敗ではパターン・シード・開始位置・未到達座標を表示します。通常のゲームログで確認する場合は `python main.py --log-detail 3` を使います。
 
+開発中は、変更したファイルに関係するテストだけを実行できます（対応表は `test/scope.yml`）。
+
+```bash
+python -m tool.run_tests game/value/guild.yml   # 指定した変更に応じて選ぶ
+python -m tool.run_tests                        # 未コミットの差分から選ぶ
+python -m tool.run_tests --list                 # 実行せず対象だけ見る
+python -m tool.run_tests --full                 # 全数
+```
+
 詳細な検証も含めて実行する場合は、`test` 全体を指定します。
 
 ```bash

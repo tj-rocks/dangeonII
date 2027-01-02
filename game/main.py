@@ -46,8 +46,26 @@ def _advance_npc_sequence(sequence, dialogue, controls, methods):
         controls.restrict_keys('menu', (controls.menu_key, controls.movement.settings.quit))
 
 
-def _collect_items(dungeon, result, item_events, notification, music, now_ms, current_map_id):
+def _collect_items(dungeon, result, item_events, notification, music, now_ms, current_map_id, savedata=None):
     for item, position in zip((result.item, *result.additional_items), result.item_positions):
+        if item.weapon is not None:
+            player = item_events.player
+            if len(player.weapon_instances) + sum(player.inventory.values()) >= item_events.capacity:
+                dungeon.place(item, *position)
+                notification.notify('インベントリがいっぱいです', now_ms)
+                continue
+            weapon_id = player.add_generated_weapon(item.weapon)
+            try:
+                if savedata is not None:
+                    savedata.save_equipment(player)
+            except (OSError, ValueError):
+                player.discard_equipment('weapon', weapon_id)
+                dungeon.place(item, *position)
+                notification.notify('武器を保存できませんでした', now_ms)
+                continue
+            notification.notify(f"{item.weapon['name']}を取得しました", now_ms)
+            music.sound('pickup')
+            continue
         if item.name not in item_events.definitions:
             dungeon.place(item, *position)
             continue
@@ -138,7 +156,21 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
         dialogue = DialogueWindow(load_settings('dialogue.yml'))
         notification = Notification(load_settings('notification.yml'))
         player_state = PlayerState.create(player_growth)
-        saved_magic = savedata.load_magic()
+        instances = savedata.load_generated_weapons()
+        for weapon_id, weapon in instances.items():
+            if not isinstance(weapon, dict) or weapon.get('id') != weapon_id:
+                raise ValueError('武器の個体IDが不正です')
+            player_state.add_generated_weapon(weapon)
+        saved_equipment = savedata.load_equipment()
+        owned_equipment = savedata.load_owned_equipment()
+        if owned_equipment is None:
+            player_state.initialize_legacy_equipment(saved_equipment)
+        else:
+            player_state.set_owned_equipment(owned_equipment)
+        if saved_equipment is not None:
+            for slot, item_id in saved_equipment.items():
+                player_state.equip(slot, item_id)
+        saved_magic = savedata.load_magic(player_state)
         if saved_magic is not None:
             player_state.selected_magic = saved_magic['selected']
             player_state.magic_uses = dict(saved_magic['uses'])
@@ -156,11 +188,6 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             player_state.active_quest = migrate_legacy_promotion(saved_player.get('active_quest'))  # 旧セーブの昇格試験を討伐型へ
             player_state.guild_rank = saved_player.get('guild_rank', player_state.guild_rank)  # 旧セーブは初期ランク
             player_state.guild_points = saved_player.get('guild_points', player_state.guild_points)
-        saved_equipment = savedata.load_equipment()
-        if saved_equipment is not None:
-            for slot, item_id in saved_equipment.items():
-                player_state.equip(slot, item_id)
-
         def npc_activity(dungeon, portals, now_ms):
             reserved = set(portals)
             reserved.update(tuple(portal['return_position']) for portal in portals.values())
@@ -173,7 +200,8 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                                        npc_appearances=npc_appearances)
             renderer.game_progress = savedata.load_game_progress()
             renderer.set_equipment(None if current_map_id in peaceful_maps else player_state.weapon_id,
-                                   player_state.shield_id, player_state.staff_id)
+                                   player_state.shield_id, player_state.staff_id,
+                                   player_state.weapon_instances.get(player_state.weapon_id))
             if debug_surfaces:
                 renderer.config["surface_debug"]["enabled"] = True
             return renderer
@@ -263,11 +291,12 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             and event.key == controls.movement.settings.quit):
                         running = False
                         break
-                    previous_equipment = (player_state.weapon_id, player_state.shield_id, player_state.staff_id)
+                    previous_equipment = (player_state.weapon_id, player_state.shield_id, player_state.staff_id, player_state.armor_id)
+                    previous_hp = player_state.hp
                     previous_magic = dict(player_state.magic_uses)
                     previous_inventory = dict(player_state.inventory)
                     result = current_menu.handle_event(event)
-                    if player_state.magic_uses != previous_magic:
+                    if result != 'equipment_changed' and player_state.magic_uses != previous_magic:
                         try:
                             savedata.save_magic(player_state)
                         except (OSError, ValueError) as error:
@@ -276,20 +305,36 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
                             menu.message = '魔法の回復をセーブできませんでした'
                             logger.error1('魔法のセーブに失敗: %s', error)
                     if result == 'equipment_changed':
+                        duration = PlayerStatusRules(player_settings['status_rules']).walk_duration_ms(
+                            player_state, player_settings['walk']['duration_ms'])
                         try:
                             savedata.save_equipment(player_state)
                         except (OSError, ValueError) as error:
                             player_state.equip('weapon', previous_equipment[0])
                             player_state.equip('shield', previous_equipment[1])
                             player_state.equip('staff', previous_equipment[2])
+                            player_state.equip('armor', previous_equipment[3])
+                            player_state.hp = previous_hp
+                            player_state.magic_uses = previous_magic
+                            duration = PlayerStatusRules(player_settings['status_rules']).walk_duration_ms(
+                                player_state, player_settings['walk']['duration_ms'])
                             menu.message = '装備を保存できませんでした'
                             logger.error1('装備のセーブに失敗: %s', error)
                         renderer.set_equipment(None if current_map_id in peaceful_maps else player_state.weapon_id,
-                                               player_state.shield_id, player_state.staff_id)
+                                               player_state.shield_id, player_state.staff_id,
+                                               player_state.weapon_instances.get(player_state.weapon_id))
                         if battle is not None:
                             battle.sync_weapon()
                         exploration.magic.sync_equipment()
                         music.sound('confirm')
+                    if result == 'weapon_discarded':
+                        try:
+                            savedata.save_equipment(player_state)
+                            music.sound('confirm')
+                        except (OSError, ValueError) as error:
+                            menu.restore_discarded()
+                            menu.message = '武器を捨てた結果を保存できませんでした'
+                            logger.error1('武器の破棄のセーブに失敗: %s', error)
                     if result == 'close':
                         controls.release_keys('menu')
                         if current_menu is guild_menu and npc_sequence.active:
@@ -521,7 +566,7 @@ def main(log_detail: int | None = None, debug_surfaces: bool = False, *, preview
             if moved is not None:
                 before, result = moved
                 after = dungeon.player_position
-                _collect_items(dungeon, result, menu.item_events, notification, music, now_ms, current_map_id)
+                _collect_items(dungeon, result, menu.item_events, notification, music, now_ms, current_map_id, savedata)
                 battle_move = battle is not None and battle.player.move_result is result
                 renderer.move_animation.duration_ms = (
                     battle.player.move_duration if battle_move else duration

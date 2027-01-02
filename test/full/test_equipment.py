@@ -63,7 +63,9 @@ def test_menu_equips_shield_and_renderer_loads_weapon():
     menu.open()
     menu.category_index = next(i for i, entry in enumerate(menu.entries) if entry['content'] == 'equipment')
     menu.handle_event(pygame.event.Event(pygame.KEYDOWN, key=controls.reaction_key))
-    menu.item_index = menu._equipment_choices().index(('shield', 'training_shield'))
+    menu.equipment_slot_index = 1  # 盾
+    menu.handle_event(pygame.event.Event(pygame.KEYDOWN, key=controls.reaction_key))
+    menu.handle_event(pygame.event.Event(pygame.KEYDOWN, key=controls.reaction_key))
     assert menu.handle_event(pygame.event.Event(pygame.KEYDOWN, key=controls.reaction_key)) == 'equipment_changed'
     assert player.shield_id == 'training_shield'
     menu.draw(screen)
@@ -134,7 +136,7 @@ def test_legacy_staff_equipment_is_migrated_when_read(tmp_path):
     save = SaveData(tmp_path / 'save.yml')
     original = 'player_equipment:\n  weapon: training_staff\n  shield: null\n'
     save.path.write_text(original)
-    assert save.load_equipment() == {'weapon': None, 'shield': None, 'staff': 'training_staff'}
+    assert save.load_equipment() == {'weapon': None, 'shield': None, 'staff': 'training_staff', 'armor': None}
     assert save.path.read_text() == original
 
 

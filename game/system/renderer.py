@@ -935,40 +935,40 @@ class MiniMapView:
         self._surface = pygame.Surface(self.size, pygame.SRCALPHA)
 
     def draw(self, screen, memory, dungeon):
-        """主人公を中心に切り出して描く。memoryはExploredMemory。"""
+        """階全体を枠に収め、発見済みの場所だけを描く。"""
         if not self.enabled or dungeon.player_position is None:
             return
         config, colors = self.config, self.config['colors']
         cell, marker = config['cell_pixels'], config['marker_pixels']
-        cols, rows = config['size_cells']
         px, py = dungeon.player_position
-        left, top = px - cols // 2, py - rows // 2
+        scale = min(cell, self.size[0] / dungeon.width, self.size[1] / dungeon.height)
+        left = (self.size[0] - dungeon.width * scale) / 2
+        top = (self.size[1] - dungeon.height * scale) / 2
         surface = self._surface
         surface.fill(config['background'])
         terrain, stairs, level_stairs = dungeon.terrain, dungeon.stair_blocks, dungeon.level_stairs
-        for row in range(rows):
-            y = top + row
-            if not 0 <= y < dungeon.height:
+        for x, y in memory.seen:
+            if not (0 <= x < dungeon.width and 0 <= y < dungeon.height):
                 continue
-            for column in range(cols):
-                x = left + column
-                if not 0 <= x < dungeon.width or (x, y) not in memory.seen:
-                    continue
-                level = level_stairs[y][x]
-                if level is not None:
-                    color = colors['stair_up' if level.kind == 'up' else 'stair_down']
-                elif terrain[y][x] == Tile.WALL:
-                    color = colors['wall']
-                elif stairs[y][x] is not None:
-                    color = colors['stair']
-                else:
-                    color = colors['floor']
-                surface.fill(color, (column * cell, row * cell, cell, cell))
+            level = level_stairs[y][x]
+            if level is not None:
+                color = colors['stair_up' if level.kind == 'up' else 'stair_down']
+            elif terrain[y][x] == Tile.WALL:
+                color = colors['wall']
+            elif stairs[y][x] is not None:
+                color = colors['stair']
+            else:
+                color = colors['floor']
+            if len(color) == 4 and color[3] == 0:
+                continue
+            x1, y1 = round(left + x * scale), round(top + y * scale)
+            x2, y2 = round(left + (x + 1) * scale), round(top + (y + 1) * scale)
+            surface.fill(color, (x1, y1, max(1, x2 - x1), max(1, y2 - y1)))
 
         def mark(cell_xy, color, size):
-            column, row = cell_xy[0] - left, cell_xy[1] - top
-            if 0 <= column < cols and 0 <= row < rows:
-                cx, cy = column * cell + cell // 2, row * cell + cell // 2
+            x, y = cell_xy
+            if 0 <= x < dungeon.width and 0 <= y < dungeon.height:
+                cx, cy = round(left + (x + 0.5) * scale), round(top + (y + 0.5) * scale)
                 surface.fill(color, (cx - size // 2, cy - size // 2, size, size))
 
         for item in memory.items:
@@ -978,7 +978,8 @@ class MiniMapView:
         mark((px, py), colors['player'], config['player_pixels'])
         rect = surface.get_rect(topright=(screen.get_width() - config['margin'][0], config['margin'][1]))
         screen.blit(surface, rect)
-        pygame.draw.rect(screen, config['border'], rect.inflate(2, 2), 1)
+        if len(config['border']) != 4 or config['border'][3]:
+            pygame.draw.rect(screen, config['border'], rect.inflate(2, 2), 1)
 
 
 class MagicUI:
@@ -1608,6 +1609,7 @@ class DungeonRenderer:
         self._enemy_sprites = EnemySprites(self.config['enemy_sprite'], self._hit_flash, self._attack_step, zoom)
         self._armed = armed
         self.weapon_id = load_settings('player.yml')['initial_equipment']['weapon']
+        self._weapon_definition = None  # 生成武器の定義。weapons.ymlの武器はNone
         self.shield_id = load_settings('player.yml')['initial_equipment']['shield']
         self.staff_id = None
         self._battle_sprite_parts = parts
@@ -2463,10 +2465,12 @@ class DungeonRenderer:
         if (sprites := self._npc_sprites.get(npc_id)) is not None:
             sprites.face_move(direction)
 
-    def set_equipment(self, weapon_id: str | None, shield_id: str | None, staff_id: str | None = None) -> None:
+    def set_equipment(self, weapon_id: str | None, shield_id: str | None, staff_id: str | None = None,
+                      weapon_definition: RenderConfig | None = None) -> None:
         """装備表示とキャッシュをまとめて更新する。"""
         self.weapon_id, self.shield_id = weapon_id, shield_id
         self.staff_id = staff_id
+        self._weapon_definition = weapon_definition
         self._armed = bool(weapon_id or shield_id)
         self._battle_player_sprite = None
 
@@ -2476,7 +2480,7 @@ class DungeonRenderer:
             combat = self.config['battle']
             sprite = combat['player_sprite']
             sword = dict(sprite['one_handed_sword'])
-            sword['equipment_weapon'] = (load_settings('weapons.yml')[self.weapon_id]
+            sword['equipment_weapon'] = (self._weapon_definition or load_settings('weapons.yml')[self.weapon_id]
                                          if self.weapon_id is not None else None)
             sword['equipment_staff'] = (load_settings('weapons.yml')[self.staff_id]
                                         if self.staff_id is not None else None)
@@ -2956,7 +2960,7 @@ class DungeonRenderer:
                 commands.append((depth,"wall_corner",
                                  (*self.map_to_screen(x,y,dungeon),vertex,first,second,elevation,texture)))
             if items[y][x] is not None:
-                commands.append((x + y, "item", (cx, cy, items[y][x].name)))
+                commands.append((x + y, "item", (cx, cy, items[y][x])))
             actor = actors[y][x]
             if actor is not None:
                 position = (x, y)
@@ -3056,7 +3060,24 @@ class DungeonRenderer:
             elif kind == "level_stair":
                 self._draw_level_stair(*args)
             elif kind == "item":
-                cx, cy, name = args
+                cx, cy, item = args
+                name = item.name
+                if item.weapon is not None:
+                    weapon = item.weapon
+                    key = ('weapon', weapon['id'])
+                    if key not in self._item_images:
+                        image = OneHandedSwordAction._load_equipment_image(weapon).copy()
+                        skill = weapon['skill']
+                        if skill is not None:
+                            start = min(image.get_width(), weapon['grip'][0] + 1)
+                            image.subsurface((start, 0, image.get_width() - start, image.get_height())).fill(
+                                (*skill['color'], 255), special_flags=pygame.BLEND_RGB_MULT)
+                        target = tuple(max(1, round(value * self._zoom)) for value in self.config['item_size'])
+                        size = image.get_rect().fit(pygame.Rect((0, 0), target)).size
+                        self._item_images[key] = pygame.transform.smoothscale(image, size)
+                    image = self._item_images[key]
+                    self.screen.blit(image, image.get_rect(midbottom=(cx, cy)))
+                    continue
                 photo = self._item_definitions.get(name, {}).get('photo')
                 if photo:
                     if name not in self._item_images:
@@ -3210,7 +3231,8 @@ class WeaponAction(Protocol):
 
     def draw(self, target: pygame.Surface, position: ScreenPoint, direction: str,
              phase: int, progress: float, opacity: int, *, weak: bool, lowered_sink: int | None,
-             strike_duration_ms: float = 0, swing_variant: dict | None = None, show_slash: bool = True) -> None: ...
+             strike_duration_ms: float = 0, swing_variant: dict | None = None, show_slash: bool = True,
+             evade_tilt: float = 0) -> None: ...
 
     def draw_walk(self, target: pygame.Surface, origin: ScreenPoint, direction: str, frame_index: int,
                   body: pygame.Surface) -> None: ...
@@ -3369,6 +3391,13 @@ class OneHandedSwordAction:
         glow = config['tip_glow']
         self._tip_glow = TipGlowEffect(glow) if glow['enabled'] else None
         self._walk_grips = self._load_walk_grips(parts, walk_offsets)
+        self._walk_shield_offsets = {}
+        for direction, default_source in parts['direction_map'].items():
+            source = parts['walk_flip_sources'].get(direction, default_source)
+            self._walk_shield_offsets[direction] = [
+                self._attachment_point((0, walk_offsets.get(folder, {}).get(number, 0))).y
+                for folder, number in (frame.rsplit('/', 1) for frame in parts['frames']['walk'][source])
+            ]
         radius = (max(size) + max(image.get_width() for image in self._sword_images.values())
                   + max(config['thrust_effect']['length_pixels'], config['thrust_effect']['width_pixels'],
                         config['tip_glow']['radius_pixels'] * 2))
@@ -3427,9 +3456,10 @@ class OneHandedSwordAction:
                   body: pygame.Surface) -> None:
         grip, angle = self._walk_grips[direction][frame_index]
         grip = pygame.Vector2(origin) + grip
+        shield_offset = self._walk_shield_offsets[direction][frame_index]
         shield_on_top = direction in self.config['shield_top_directions']
         if not shield_on_top:
-            self._draw_shield(target, origin, direction, 255)
+            self._draw_shield(target, origin, direction, 255, sink=shield_offset)
         layer = self._direction_tuning[direction]['sword_layer']
         under_arm = layer == 'under_arm' and direction in self._walk_arms
         if layer == 'bottom' or (layer == 'under_arm' and not under_arm):
@@ -3443,7 +3473,7 @@ class OneHandedSwordAction:
             target.blit(body, origin)
             self._draw_sword(target, grip, direction, angle, 255)
         if shield_on_top:
-            self._draw_shield(target, origin, direction, 255)
+            self._draw_shield(target, origin, direction, 255, sink=shield_offset)
 
     def _manual_arm_part(self, direction: str, flipped: bool) -> str | None:
         """画面から見た持ち手を、反転前の素材の腕へ変換する。"""
@@ -3457,7 +3487,8 @@ class OneHandedSwordAction:
     def draw(self, target: pygame.Surface, position: ScreenPoint, direction: str,
              phase: int, progress: float, opacity: int, *, weak: bool, lowered_sink: int | None,
              strike_duration_ms: float = 0, swing_variant: dict | None = None, show_slash: bool = True,
-             magic_pose: dict | None = None, magic_glow_elapsed: float | None = None) -> None:
+             magic_pose: dict | None = None, magic_glow_elapsed: float | None = None,
+             evade_tilt: float = 0) -> None:
         pose_phase = phase
         swing_progress = progress
         if phase == 2:
@@ -3473,6 +3504,7 @@ class OneHandedSwordAction:
         image = self._bodies[pose]
 
         tilt = self._body_tilt.get(direction, 0) if phase in (2, 3) and lowered_sink is None else 0
+        tilt += evade_tilt
         if magic_pose is not None:
             tilt += magic_pose['tilt_offset_degrees']
         destination = self._tilt_surface if tilt else target
@@ -3669,6 +3701,13 @@ class OneHandedSwordAction:
     @classmethod
     def _load_weapon_image(cls, item, length):
         image = cls._load_equipment_image(item)
+        skill = item.get('skill')
+        if skill is not None:
+            # 持ち手より先だけを着色し、透明度と刃の明暗を保つ。
+            image = image.copy()
+            start = min(image.get_width(), item['grip'][0] + 1)
+            blade = image.subsurface((start, 0, image.get_width() - start, image.get_height()))
+            blade.fill((*skill['color'], 255), special_flags=pygame.BLEND_RGB_MULT)
         source_length = item['image_blade_length']
         if type(source_length) is not int or source_length <= 0:
             raise ValueError('image_blade_lengthは正の整数にしてください')
@@ -3998,12 +4037,16 @@ class BattlePlayerSprite:
         if magic_phase is not None:
             phase = {'prepare': 0, 'charge': 1, 'attack': 2, 'recovery': 3}[magic_phase]
         lowered_sink = self._hit_sink if hit else None
+        evade_progress = None
         if staggered:
             lowered_sink = self._stagger_sink
-        elif (battle is not None and not hit and phase < 0
-                and self._evade_effect.progress(now_ms, battle.last_evade_at,
-                                               peak_delay_ms=battle.evade_peak_delay_ms) is not None):
-            lowered_sink = self._evade_sink
+        elif battle is not None and not hit and phase < 0:
+            evade_progress = self._evade_effect.progress(now_ms, battle.last_evade_at,
+                                                         peak_delay_ms=battle.evade_peak_delay_ms)
+            if evade_progress is not None:
+                lowered_sink = self._evade_sink
+            elif battle.guarding and magic_phase is None:
+                lowered_sink = self._guard_sink
         elif battle is not None and battle.guarding and not hit and magic_phase is None:
             lowered_sink = self._guard_sink
         walk = self._player_walk
@@ -4013,6 +4056,12 @@ class BattlePlayerSprite:
             direction = magic.cast_direction
         if direction is not None:
             walk.face_move(direction)
+        evade_tilt = 0.0
+        if evade_progress is not None:
+            peak = self._evade_effect.config['retreat_peak']
+            amount = (evade_progress / peak if evade_progress < peak
+                      else (1 - evade_progress) / (1 - peak))
+            evade_tilt = self.config['evade_effect']['tilt_degrees'][walk.direction] * amount
         moving = action is None and moving and magic_phase is None
         walk.update(now_ms if walk_time_ms is None else walk_time_ms, moving)
         if moving and lowered_sink is None:
@@ -4050,7 +4099,8 @@ class BattlePlayerSprite:
                 magic_options['magic_glow_elapsed'] = getattr(magic, 'cast_effect_elapsed_ms', None)
             weapon_action.draw(destination, position, walk.direction, phase, progress, opacity,
                                      weak=weak, lowered_sink=lowered_sink, strike_duration_ms=strike_duration,
-                                     swing_variant=variant, show_slash=magic_phase is None, **magic_options)
+                                     swing_variant=variant, show_slash=magic_phase is None,
+                                     evade_tilt=evade_tilt, **magic_options)
             return
 
         if lowered_sink is not None:
@@ -4063,13 +4113,20 @@ class BattlePlayerSprite:
         if opacity != 255:
             image = image.copy()
             image.set_alpha(opacity)
-        destination.blit(image, walk.rect(*position))
+        if evade_tilt:
+            radius = max(image.get_size()) * 2
+            canvas = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            canvas.blit(image, (radius - walk.anchor[0], radius - walk.anchor[1]))
+            rotated = pygame.transform.rotate(canvas, -evade_tilt)
+            destination.blit(rotated, rotated.get_rect(center=position))
+        else:
+            destination.blit(image, walk.rect(*position))
 
 @trace_class(info_methods=('__init__', 'draw'))
 class BattleRenderer:
     """固定戦闘マップをクォータービューで描く。論理位置は変更しない。"""
 
-    def __init__(self, screen: pygame.Surface) -> None:
+    def __init__(self, screen: pygame.Surface, player_state=None) -> None:
         self.screen = screen
         settings = load_settings('renderer.yml')
         player = load_settings('player.yml')
@@ -4083,18 +4140,20 @@ class BattleRenderer:
         self._evade_effect = EvadeEffect(self.config['evade_effect'])
         self._hit_flash = HitFlashEffect(self.config['hit_flash'])
         self._enemy_sprites = EnemySprites(settings['enemy_sprite'], self._hit_flash, self._attack_step, self._zoom)
-        parts, sword = battle_sprite_assets(settings)
         from game.save import SaveData
-        equipment = SaveData().load_equipment() or player['initial_equipment']
-        sword = dict(sword)
-        sword['equipment_weapon'] = (load_settings('weapons.yml')[equipment['weapon']]
-                                     if equipment['weapon'] is not None else None)
-        sword['equipment_staff'] = (load_settings('weapons.yml')[equipment['staff']]
-                                    if equipment.get('staff') is not None else None)
-        sword['equipment_shield'] = (load_settings('shields.yml')[equipment['shield']]
-                                     if equipment['shield'] is not None else None)
-        self._player_sprite = BattlePlayerSprite(settings, player, parts, sword, self._hit_flash, self._evade_effect)
-        self._weapon_action = self._player_sprite.weapon_action
+        savedata = SaveData() if player_state is None else None
+        equipment = (savedata.load_equipment() or player['initial_equipment']) if savedata is not None else {
+            'weapon': player_state.weapon_id, 'shield': player_state.shield_id, 'staff': player_state.staff_id}
+        weapon_id = equipment['weapon']
+        weapon_instances = savedata.load_generated_weapons() if savedata is not None else player_state.weapon_instances
+        weapon = (weapon_instances[weapon_id]
+                  if weapon_id in weapon_instances
+                  else load_settings('weapons.yml')[weapon_id] if weapon_id is not None else None)
+        self.set_equipment(
+            weapon,
+            load_settings('shields.yml')[equipment['shield']] if equipment['shield'] is not None else None,
+            load_settings('weapons.yml')[equipment['staff']] if equipment.get('staff') is not None else None,
+        )
         self._screen_x = (self.config['tile_width'] / 2, -self.config['tile_width'] / 2)
         self._screen_y = (self.config['tile_height'] / 2, self.config['tile_height'] / 2)
         self.font = pygame.font.Font(self.config['font_path'], self.config['font_size'])
@@ -4102,6 +4161,18 @@ class BattleRenderer:
         self._session = None
         self._animations = {}
         self._serials = {}
+
+    def set_equipment(self, weapon: RenderConfig | None, shield: RenderConfig | None,
+                      staff: RenderConfig | None = None) -> None:
+        """戦闘試遊の装備定義を画面に反映する。セーブデータは変更しない。"""
+        settings = load_settings('renderer.yml')
+        player = load_settings('player.yml')
+        parts, sword = battle_sprite_assets(settings)
+        sword = {**sword, 'equipment_weapon': weapon, 'equipment_shield': shield, 'equipment_staff': staff}
+        selector = getattr(getattr(self, '_player_sprite', None), '_swing_selector', None)
+        self._player_sprite = BattlePlayerSprite(settings, player, parts, sword, self._hit_flash,
+                                                 self._evade_effect, swing_selector=selector)
+        self._weapon_action = self._player_sprite.weapon_action
 
     def _depth(self, position: DrawPosition) -> float:
         x, y = position

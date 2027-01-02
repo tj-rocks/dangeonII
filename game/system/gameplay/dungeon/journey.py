@@ -16,7 +16,7 @@ from game.system.gameplay.enemy.catalog import resolve_enemies
 from game.system.gameplay.rank_candidates import filter_items_for_rank
 from game.system.logs.tracing import logger, trace_class
 
-from .dungeon import Dungeon, Enemy, Player, Tile
+from .dungeon import Dungeon, Enemy, Item, Player, Tile
 from .fixed_map import build_fixed_map, load_fixed_map
 from .generation import PatternDungeonGenerator
 from .spawn import build_encounter, enemy_spawn_range, spawn_floor, validate_spawn_settings
@@ -290,6 +290,16 @@ class DungeonJourney:
             logger.warn1('階層ランク%s外のアイテムを初期配置から除外: %s個', entry['weapon_rank'],
                          len(items) - len(allowed_items))
         items = allowed_items
+        weapon_settings = load_settings('weapon_generation.yml')
+        chance = weapon_settings['floor_spawn_chance']
+        if type(chance) not in (int, float) or not 0 <= chance <= 1:
+            raise ValueError('floor_spawn_chanceは0以上1以下の数値にしてください')
+        if random.random() < chance:
+            from game.system.gameplay.weapon_generation import generate_weapon
+            archetype = random.choice(list(weapon_settings['archetypes']))
+            weapon_type = random.choice(list(weapon_settings['weapon_types']))
+            weapon = generate_weapon(entry['weapon_rank'], archetype, weapon_type, random)
+            items.append(Item('generated_weapon', weapon=weapon))
         start = self._nearest_safe_cell(dungeon, self._stair_cells(stairs, UP), stairs, occupied=False)
         spawn_floor(dungeon, start, random, self.player.name, items, enemies, excluded=excluded,
                     avoid_occupied=True, enemy_distance=enemy_spawn_range(encounter))
